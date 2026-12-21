@@ -12,13 +12,21 @@ export type Layout = Record<string, TextSpot | CheckSpot>;
 /** A name from layout.json, or a position for lines the template has no field for. */
 export type Target = string | TextSpot;
 
-export interface Option { value: string; label: string; hint?: string; pdf?: string }
+export interface Option {
+  value: string;
+  label: string;
+  hint?: string;
+  pdf?: string;
+  show?: When;
+  /** In a 'multi': choosing this clears the others ("none of these"). */
+  exclusive?: boolean;
+}
 
 export interface Field {
   key: string;
   label: string;
-  /** Default: 'text'. 'heading' and 'note' only display their label. */
-  type?: 'text' | 'date' | 'select' | 'choice' | 'multi' | 'check' | 'heading' | 'note';
+  /** Default: 'text'. 'heading' and 'note' only display their label; 'quick' is a button that runs `set`. */
+  type?: 'text' | 'date' | 'select' | 'choice' | 'multi' | 'check' | 'heading' | 'note' | 'quick';
   hint?: string;
   /** Columns out of 6. */
   w?: 1 | 2 | 3 | 4 | 6;
@@ -27,6 +35,14 @@ export interface Field {
   show?: When;
   /** Take the answer from another question instead of asking. */
   mirror?: { when: When; key: string | ((data: Data) => string) };
+  /** Work the answer out instead of asking (undefined = not known yet). */
+  derive?: { when: When; get: (data: Data) => Value };
+  /** Suggest answers to other, still editable questions. */
+  fills?: (value: string, data: Data) => Record<string, string>;
+  /** For 'quick': the answers one tap fills in. */
+  set?: (data: Data) => Record<string, string>;
+  /** Text that depends on the answers, for 'note'. */
+  text?: (data: Data) => string;
   pdf?: Target;
   options?: Option[];
   groups?: [string, Option[]][];
@@ -40,11 +56,14 @@ export interface Field {
   notBefore?: string;
 }
 
-export interface Section { code: string; title: string; fields: Field[] }
-export interface Step { title: string; intro: string; sections: Section[]; final?: boolean }
+export interface Section { title?: string; fields: Field[] }
+/** One screen. Consecutive steps with the same `group` are one entry in the sidebar. */
+export interface Step { group: string; title: string; intro?: string; sections: Section[]; show?: When; final?: boolean }
 export interface Form {
   id: string;
   title: string;
+  /** What to have at hand before starting. */
+  prepare: string[];
   fileName: (data: Data) => string;
   defaults: () => Data;
   steps: Step[];

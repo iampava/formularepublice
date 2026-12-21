@@ -1,6 +1,6 @@
 import './style.css';
-import { errorFor, isVisible, stepErrors } from './core/model';
-import type { Data, Field, Layout, Option, Step } from './core/types';
+import { answer, errorFor, isVisible, optionsFor, stepErrors } from './core/model';
+import type { Data, Field, Layout, Option, Step, Value } from './core/types';
 import form from './forms/indemnizatie-crestere-copil/form';
 import layoutJson from './forms/indemnizatie-crestere-copil/layout.json';
 import templateUrl from './forms/indemnizatie-crestere-copil/template.pdf?url';
@@ -23,20 +23,25 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
 // ---- State: only in this tab (sessionStorage), gone when the tab closes.
 
 const STORE = `formular:${form.id}`;
-const load = (): { data: Data; step: number; seen: number[] } => {
+interface State { data: Data; step: number; seen: number[] }
+/** `step` -1 is the start page. */
+const load = (): State => {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORE) ?? '');
-    if (saved?.data && form.steps[saved.step]) return saved;
+    if (saved?.data && (saved.step === -1 || form.steps[saved.step])) return saved;
   } catch { /* nothing saved, or storage is blocked */ }
-  return { data: form.defaults(), step: 0, seen: [] };
+  return { data: form.defaults(), step: -1, seen: [] };
 };
-let { data, step: current, seen } = load();
-const visited = new Set<number>(seen);
+const saved = load();
+let { data, step: current } = saved;
+const visited = new Set<number>(saved.seen);
 const save = () => {
   try {
     sessionStorage.setItem(STORE, JSON.stringify({ data, step: current, seen: [...visited] }));
   } catch { /* the form still works, it just won't survive a refresh */ }
 };
+/** Indexes of the steps that apply to this user. */
+const path = () => form.steps.flatMap((s, i) => (!s.show || s.show(data) ? [i] : []));
 
 // ---- Fields
 
@@ -46,24 +51,46 @@ const refresh = () => refreshers.forEach((f) => f());
 const touched = new Set<string>();
 
 function setValue(field: Field, value: unknown) {
-  data[field.key] = value;
+  data = answer(field, value as Value, data);
   save();
   refresh();
 }
 
 function optionInputs(field: Field, name: string, describedBy: string) {
   const multi = field.type === 'multi';
-  const short = field.options!.every((o) => o.label.length < 14 && !o.hint);
+  const short = field.options!.every((o) => o.label.length < 12 && !o.hint);
   return h('div', { class: short && !multi ? 'options inline' : 'options' }, ...field.options!.map((o) => {
     const input = h('input', { type: multi ? 'checkbox' : 'radio', name, value: o.value, 'aria-describedby': describedBy });
-    input.checked = multi ? (data[field.key] ?? []).includes(o.value) : data[field.key] === o.value;
     input.addEventListener('change', () => {
       if (!multi) return setValue(field, o.value);
-      const rest = (data[field.key] ?? []).filter((v: string) => v !== o.value);
+      const alone = field.options!.filter((x) => x.exclusive).map((x) => x.value);
+      const rest = (data[field.key] ?? []).filter((v: string) => v !== o.value && !o.exclusive && !alone.includes(v));
       setValue(field, input.checked ? [...rest, o.value] : rest);
     });
-    return h('label', { class: 'option' }, input, h('span', {}, o.label, o.hint && h('small', {}, o.hint)));
+    const label = h('label', { class: 'option' }, input, h('span', {}, o.label, o.hint && h('small', {}, o.hint)));
+    refreshers.push(() => {
+      input.checked = multi ? (data[field.key] ?? []).includes(o.value) : data[field.key] === o.value;
+      label.hidden = !optionsFor(field, data).includes(o);
+    });
+    return label;
   }));
+}
+
+/** Typed dates: 5032024 or 05.03.2024 -> shown as zz.ll.aaaa, stored as ISO once complete. */
+const showDate = (v = '') => (/^\d{4}-\d\d-\d\d$/.test(v) ? v.split('-').reverse().join('.') : v);
+function typeDate(raw: string): { shown: string; value: string } {
+  const parts = raw.split(/[.\/\-\s]+/);
+  const digits = parts.length === 3 && parts[2].length === 4
+    ? parts[0].padStart(2, '0') + parts[1].padStart(2, '0') + parts[2]
+    : raw.replace(/\D/g, '').slice(0, 8);
+  // Someone typing separators themselves ("5.3.") is left alone until the year is complete.
+  if (digits.length < 8) {
+    const plain = /^\d*$/.test(raw.replace(/^(\d\d)\.(\d)/, '$1$2').replace(/^(\d{4})\.(\d)/, '$1$2'));
+    const shown = plain ? [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('.') : raw;
+    return { shown, value: shown };
+  }
+  const [d, m, y] = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)];
+  return { shown: `${d}.${m}.${y}`, value: `${y}-${m}-${d}` };
 }
 
 function control(field: Field, id: string, describedBy: string) {
@@ -71,26 +98,33 @@ function control(field: Field, id: string, describedBy: string) {
   if (field.type === 'select') {
     const toOption = (o: Option) => h('option', { value: o.value }, o.label);
     const select = h('select', { id, 'aria-describedby': describedBy }, h('option', { value: '' }, 'Alegeți…'),
-      ...field.groups!.map(([label, options]) => h('optgroup', { label }, ...options.map(toOption))));
-    select.value = data[field.key] ?? '';
+      ...(field.options?.map(toOption) ?? field.groups!.map(([label, options]) => h('optgroup', { label }, ...options.map(toOption)))));
     select.addEventListener('change', () => setValue(field, select.value));
     select.addEventListener('blur', touch);
+    refreshers.push(() => { select.value = data[field.key] ?? ''; });
     return [select];
   }
+  const isDate = field.type === 'date';
   const input = h('input', {
     id,
-    type: field.type === 'date' ? 'date' : field.check === 'email' ? 'email' : field.tel ? 'tel' : 'text',
-    inputmode: field.numeric && 'numeric',
+    type: field.check === 'email' ? 'email' : field.tel ? 'tel' : 'text',
+    inputmode: (field.numeric || isDate) && 'numeric',
+    placeholder: isDate && 'zz.ll.aaaa',
     // Only the applicant's own details should be offered by browser autofill.
     autocomplete: (/^a/.test(field.key) && field.auto) || 'off',
     list: field.suggest && `${id}-list`,
-    min: field.type === 'date' && '1900-01-01',
-    max: field.type === 'date' && '2099-12-31',
     'aria-describedby': describedBy,
   });
-  input.value = data[field.key] ?? '';
-  input.addEventListener('input', () => setValue(field, input.value));
-  input.addEventListener('blur', touch);
+  input.addEventListener('input', () => {
+    if (!isDate) return setValue(field, input.value);
+    const atEnd = input.selectionStart === input.value.length;
+    const { shown, value } = typeDate(input.value);
+    if (atEnd) input.value = shown;
+    setValue(field, value);
+  });
+  input.addEventListener('blur', () => { if (isDate) input.value = showDate(data[field.key]); touch(); });
+  // Suggestions from other questions may change this value while the user is elsewhere.
+  refreshers.push(() => { if (document.activeElement !== input) input.value = isDate ? showDate(data[field.key]) : data[field.key] ?? ''; });
   return [input, field.suggest && h('datalist', { id: `${id}-list` }, ...field.suggest.map((s) => h('option', { value: s })))];
 }
 
@@ -101,7 +135,24 @@ function renderField(field: Field): HTMLElement {
     return el;
   };
   if (field.type === 'heading') return show(h('h3', { class: 'w6' }, field.label));
-  if (field.type === 'note') return show(h('p', { class: 'note w6' }, field.label));
+  if (field.type === 'note') {
+    const note = h('p', { class: 'note w6' }, field.label);
+    if (field.text) refreshers.push(() => { if (isVisible(field, data)) note.textContent = field.text!(data); });
+    return show(note);
+  }
+
+  if (field.type === 'quick') {
+    const button = h('button', { type: 'button', class: 'quick', onclick: () => {
+      data = { ...data, ...field.set!(data) };
+      save();
+      refresh();
+    } }, field.label);
+    refreshers.push(() => {
+      const chosen = isVisible(field, data) && Object.entries(field.set!(data)).every(([k, v]) => data[k] === v);
+      button.setAttribute('aria-pressed', String(chosen));
+    });
+    return show(h('div', { class: 'w6' }, button));
+  }
 
   const errorEl = h('p', { class: 'error', id: `${id}-e` });
   const hint = field.hint && h('p', { class: 'hint' }, field.hint);
@@ -114,7 +165,7 @@ function renderField(field: Field): HTMLElement {
   } else {
     const optional = !field.req && !field.options && h('span', { class: 'optional' }, ' (opțional)');
     const cls = `field w${field.w ?? 6}`;
-    el = field.options
+    el = field.options && field.type !== 'select'
       ? h('fieldset', { class: cls, id }, h('legend', {}, field.label), hint, optionInputs(field, id, `${id}-e`), errorEl)
       : h('div', { class: cls }, h('label', { for: id }, field.label, optional), ...control(field, id, `${id}-e`), hint, errorEl);
   }
@@ -130,44 +181,58 @@ function renderField(field: Field): HTMLElement {
 // ---- Steps
 
 function go(step: number, focusKey?: string) {
-  visited.add(current);
+  if (current >= 0) visited.add(current);
   current = step;
   save();
   render();
   const target = focusKey && document.getElementById(`f-${focusKey}`);
-  if (target) {
-    target.scrollIntoView({ block: 'center' });
-    (target.matches('input, select') ? target : target.querySelector('input'))?.focus({ preventScroll: true });
-  } else {
+  if (target) focusField(target);
+  else {
     window.scrollTo(0, 0);
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
   }
 }
 
+function focusField(target: HTMLElement) {
+  target.scrollIntoView({ block: 'center' });
+  (target.matches('input, select') ? target : target.querySelector<HTMLElement>('input'))?.focus({ preventScroll: true });
+}
+
 const touchStep = (step: Step) => step.sections.forEach((s) => s.fields.forEach((f) => touched.add(f.key)));
+const nextStep = () => path().find((i) => i > current) ?? current;
+const previousStep = () => path().findLast((i) => i < current) ?? -1;
 
 function next(step: Step, banner: HTMLElement) {
   touchStep(step);
   refresh();
   const errors = stepErrors(step, data);
-  if (!errors.length) return go(current + 1);
+  if (!errors.length) return go(nextStep());
   banner.replaceChildren(
-    h('span', {}, errors.length === 1 ? 'Un câmp trebuie verificat.' : `${errors.length} câmpuri trebuie verificate.`),
-    h('button', { type: 'button', class: 'link', onclick: () => go(current, errors[0].field.key) }, 'Arată primul'),
-    h('button', { type: 'button', class: 'link', onclick: () => go(current + 1) }, 'Continuă oricum'),
+    h('span', {}, errors.length === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${errors.length} câmpuri de completat sau corectat.`),
+    h('button', { type: 'button', class: 'link', onclick: () => go(nextStep()) }, 'Completez mai târziu'),
   );
   banner.hidden = false;
+  focusField(document.getElementById(`f-${errors[0].field.key}`)!);
 }
 
 function progress() {
-  return h('nav', { class: 'steps', 'aria-label': 'Pașii formularului' }, h('ol', {}, ...form.steps.map((s, i) => {
-    const seenIt = visited.has(i) && i !== current && !s.final;
-    const count = seenIt ? stepErrors(s, data).length : 0;
-    const state = i === current ? 'current' : seenIt ? (count ? 'todo' : 'done') : '';
-    return h('li', { class: state }, h('button', { type: 'button', 'aria-current': i === current && 'step', onclick: () => go(i) },
-      h('span', { class: 'dot', 'aria-hidden': 'true' }, state === 'done' ? '✓' : String(i + 1)),
-      h('span', { class: 'name' }, s.title, count > 0 && h('small', {}, count === 1 ? 'un câmp de verificat' : `${count} câmpuri de verificat`))));
-  })));
+  const steps = path();
+  const groups = [...new Set(steps.map((i) => form.steps[i].group))];
+  const now = form.steps[current].group;
+  const inGroup = steps.filter((i) => form.steps[i].group === now);
+  return h('nav', { class: 'steps', 'aria-label': 'Etapele cererii' },
+    h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Progres', 'aria-valuemin': '0', 'aria-valuemax': String(steps.length - 1), 'aria-valuenow': String(steps.indexOf(current)) },
+      h('span', { style: `width:${(100 * steps.indexOf(current)) / (steps.length - 1)}%` })),
+    h('p', { class: 'where' }, now, inGroup.length > 1 && ` · ${inGroup.indexOf(current) + 1} din ${inGroup.length}`),
+    h('ol', {}, ...groups.map((group, n) => {
+      const mine = steps.filter((i) => form.steps[i].group === group);
+      const done = mine.every((i) => visited.has(i) && !form.steps[i].final);
+      const missing = mine.filter((i) => visited.has(i)).reduce((sum, i) => sum + stepErrors(form.steps[i], data).length, 0);
+      const state = group === now ? 'current' : missing ? 'todo' : done ? 'done' : '';
+      return h('li', { class: state }, h('button', { type: 'button', 'aria-current': group === now && 'step', onclick: () => go(mine[0]) },
+        h('span', { class: 'dot', 'aria-hidden': 'true' }, state === 'done' ? '✓' : String(n + 1)),
+        h('span', {}, group, state === 'todo' && h('small', {}, 'de completat'))));
+    })));
 }
 
 // ---- PDF
@@ -205,18 +270,14 @@ function downloadPanel() {
 }
 
 function review() {
-  const problems = form.steps.map((s, i) => ({ s, i, errors: s.final ? [] : stepErrors(s, data) })).filter((p) => p.errors.length);
+  const problems = path().map((i) => ({ i, step: form.steps[i], errors: stepErrors(form.steps[i], data) })).filter((p) => !p.step.final && p.errors.length);
   const attachments = form.attachments(data);
   return [
-    h('section', { class: 'card' }, h('h2', {}, 'Verificare'),
-      problems.length
-        ? h('div', {}, h('p', {}, 'Puteți descărca cererea și așa, dar aceste câmpuri sunt goale sau par greșite:'),
-          ...problems.map(({ s, i, errors }) => h('details', { open: problems.length === 1 }, h('summary', {}, `${s.title}: ${errors.length}`),
-            h('ul', {}, ...errors.map(({ field, error }) => {
-              const code = s.sections.find((x) => x.fields.includes(field))?.code;
-              return h('li', {}, h('button', { type: 'button', class: 'link', onclick: () => { touchStep(s); go(i, field.key); } }, `${code ? `${code} · ` : ''}${field.label}`), ` ${error}`);
-            })))))
-        : h('p', { class: 'ok' }, 'Toate câmpurile obligatorii sunt completate.')),
+    problems.length > 0 && h('section', { class: 'card' }, h('h2', {}, 'Mai lipsește ceva'),
+      h('p', {}, 'Puteți descărca cererea și așa și completa restul de mână.'),
+      h('ul', { class: 'plain' }, ...problems.map(({ i, step, errors }) => h('li', {},
+        h('button', { type: 'button', class: 'link', onclick: () => { touchStep(step); go(i, errors[0].field.key); } }, step.title),
+        ` ${errors.map((e) => e.field.label.toLocaleLowerCase('ro').replace(/^(cnp|iban)$/, (x) => x.toUpperCase())).join(', ')}`)))),
     h('section', { class: 'card' }, h('h2', {}, 'După descărcare'),
       h('ul', { class: 'plain' },
         h('li', {}, 'Tipăriți cererea și semnați-o la pagina 4.'),
@@ -227,40 +288,49 @@ function review() {
   ];
 }
 
-function render() {
-  refreshers = [];
-  const step = form.steps[current];
+function reset() {
+  if (!confirm('Ștergeți toate datele introduse?')) return;
+  data = form.defaults();
+  touched.clear();
+  visited.clear();
+  current = -1;
+  go(-1);
+}
+
+function startPage() {
+  return h('main', { class: 'start' },
+    h('h1', { tabindex: '-1' }, form.title),
+    h('p', { class: 'intro' }, 'Răspundeți la câteva întrebări, pe rând. La final primiți formularul oficial completat, gata de tipărit și semnat.'),
+    h('section', { class: 'card' }, h('h2', {}, 'Să aveți la îndemână'), h('ul', { class: 'plain' }, ...form.prepare.map((p) => h('li', {}, p)))),
+    h('button', { type: 'button', class: 'primary big', onclick: () => go(0) }, 'Începe'),
+    h('p', { class: 'intro after' }, 'Datele rămân pe dispozitivul dvs. Nu le trimitem nicăieri și dispar când închideți pagina.'));
+}
+
+function stepPage(step: Step) {
   const banner = h('div', { class: 'banner', role: 'alert', hidden: true });
   const sections = step.sections.map((s) => {
-    const card = h('section', { class: 'card' },
-      h('h2', {}, s.code && h('span', { class: 'code', title: `Secțiunea ${s.code} din formular` }, s.code), s.title),
-      h('div', { class: 'grid' }, ...s.fields.map(renderField)));
+    const card = h('section', { class: 'card' }, s.title && h('h2', {}, s.title), h('div', { class: 'grid' }, ...s.fields.map(renderField)));
     refreshers.push(() => { card.hidden = !s.fields.some((f) => isVisible(f, data)); });
     return card;
   });
-  const reset = () => {
-    if (!confirm('Ștergeți toate datele introduse?')) return;
-    data = form.defaults();
-    touched.clear();
-    visited.clear();
-    go(0);
-    visited.clear();
-    save();
-    render();
-  };
+  const submit = (e: Event) => { e.preventDefault(); if (!step.final) next(step, banner); };
+  return h('main', {},
+    h('h1', { tabindex: '-1' }, step.title),
+    step.intro && h('p', { class: 'intro' }, step.intro),
+    h('form', { novalidate: true, onsubmit: submit },
+      ...(step.final ? review() : []), ...sections, step.final && downloadPanel(), banner,
+      h('div', { class: 'nav' },
+        h('button', { type: 'button', onclick: () => go(previousStep()) }, 'Înapoi'),
+        !step.final && h('button', { type: 'submit', class: 'primary' }, 'Continuă'))));
+}
+
+function render() {
+  refreshers = [];
+  const started = current >= 0;
   document.getElementById('app')!.replaceChildren(
-    h('header', { class: 'top' }, h('div', {}, h('strong', {}, form.title), h('span', {}, 'Datele rămân în browserul dvs. PDF-ul se creează pe acest dispozitiv.')),
-      h('button', { type: 'button', class: 'quiet', onclick: reset }, 'Șterge datele')),
-    h('div', { class: 'shell' }, progress(),
-      h('main', {},
-        h('p', { class: 'where' }, `Pasul ${current + 1} din ${form.steps.length}`),
-        h('h1', { tabindex: '-1' }, step.title),
-        h('p', { class: 'intro' }, step.intro),
-        ...(step.final ? review() : []), ...sections, step.final && downloadPanel(), banner,
-        h('div', { class: 'nav' },
-          current > 0 && h('button', { type: 'button', onclick: () => go(current - 1) }, 'Înapoi'),
-          !step.final && h('button', { type: 'button', class: 'primary', onclick: () => next(step, banner) }, 'Continuă')),
-        h('footer', {}, 'Aplicație neoficială. Formularul folosit este modelul DAS Iași din 2021; întrebați instituția dacă îl acceptă în continuare.'))));
+    h('header', { class: 'top' }, h('strong', {}, form.title), started && h('button', { type: 'button', class: 'quiet', onclick: reset }, 'Șterge datele')),
+    h('div', { class: started ? 'shell' : 'shell single' }, started && progress(), started ? stepPage(form.steps[current]) : startPage()),
+    h('footer', {}, 'Aplicație neoficială. Folosește modelul DAS Iași din 2021; întrebați instituția dacă îl acceptă în continuare.'));
   refresh();
 }
 

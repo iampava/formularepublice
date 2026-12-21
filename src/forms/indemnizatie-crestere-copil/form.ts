@@ -1,7 +1,8 @@
 // Definition of the form: questions, when they are asked, and the PDF field each answer goes to.
 // `pdf` names refer to layout.json. `mirror` = take the answer from another question.
 
-import type { Data, Field, Form, Option, Section, When } from '../../core/types';
+import { cnp } from '../../core/validators';
+import type { Data, Field, Form, Option, Step, When } from '../../core/types';
 
 const T = (n: number) => `Text${n}`;
 const C = (n: number) => `Check Box${n}`;
@@ -58,274 +59,380 @@ const PERIOADE = [
 
 const always: When = () => true;
 const and = (...fns: When[]): When => (d) => fns.every((f) => f(d));
+const has = (d: Data, key: string, value: string) => (d[key] ?? []).includes(value);
 
 /** Apply a common `show` and per-key mirror to a list of fields. */
 const only = (when: When, fields: Field[]): Field[] => fields.map((f): Field => ({ ...f, show: f.show ? and(when, f.show) : when }));
 const mirrorFrom = (when: When, from: string, to: RegExp, fields: Field[]): Field[] =>
   fields.map((f) => ({ ...f, mirror: { when, key: f.key.replace(to, from) } }));
 
-/** Name, citizenship, id document. `t` = number of the first PDF text field. */
-const person = (p: string, t: number, [roBox, otherBox]: [number, number]): Field[] => [
-  { key: `${p}_nume`, label: 'Nume', w: 3, req: true, pdf: T(t), auto: 'family-name' },
-  { key: `${p}_prenume`, label: 'Prenume', w: 3, req: true, pdf: T(t + 1), auto: 'given-name' },
-  { key: `${p}_cet`, label: 'Cetățenie', type: 'choice', w: 3, req: true, options: [opt('ro', 'Română', roBox), opt('alta', 'Altă țară', otherBox)] },
-];
-// Page 1 has no input for the country's dotted line, so `a` overrides `pdf` with a position.
-const country = (p: string, n: number): Field => ({ key: `${p}_tara`, label: 'Țara de cetățenie', w: 3, req: true, pdf: T(n), show: (d) => d[`${p}_cet`] === 'alta' });
-const idDoc = (p: string, t: number): Field[] => [
-  { key: `${p}_cnp`, label: 'CNP', w: 3, req: (d) => d[`${p}_cet`] !== 'alta', check: 'cnp', numeric: true, pdf: T(t) },
-  { key: `${p}_act`, label: 'Act de identitate', type: 'select', w: 3, req: true, pdf: T(t + 1), groups: [['Cetățeni români', ACTE_RO], ['Cetățeni străini sau apatrizi', ACTE_STRAINI]] },
-  { key: `${p}_seria`, label: 'Seria', w: 1, req: (d) => ['CI', 'BI'].includes(d[`${p}_act`]), pdf: T(t + 2) },
-  { key: `${p}_nr`, label: 'Număr', w: 2, req: true, pdf: T(t + 3) },
-];
-const issued = (p: string, t: number): Field[] => [
-  { key: `${p}_eliberat`, label: 'Eliberat de', w: 3, req: true, pdf: T(t), hint: 'Ex.: SPCLEP Iași' },
-  { key: `${p}_data`, label: 'La data de', type: 'date', w: 3, req: true, pdf: T(t + 1) },
-];
-const inBucuresti = (k: string): When => (d) => /^bucure/i.test(`${d[`${k}_jud`] ?? ''}`.trim()) || /^bucure/i.test(`${d[`${k}_loc`] ?? ''}`.trim());
-const address = (k: string, t: number, [loc, jud] = [t + 6, t + 7]): Field[] => [
-  { key: `${k}_str`, label: 'Strada', w: 4, req: true, pdf: T(t), auto: 'address-line1' },
-  { key: `${k}_nr`, label: 'Nr.', w: 2, pdf: T(t + 1) },
-  { key: `${k}_bl`, label: 'Bloc', w: 2, pdf: T(t + 2) },
-  { key: `${k}_sc`, label: 'Scara', w: 2, pdf: T(t + 3) },
-  { key: `${k}_ap`, label: 'Apartament', w: 2, pdf: T(t + 4) },
-  { key: `${k}_loc`, label: 'Localitatea', w: 3, req: true, pdf: T(loc) },
-  { key: `${k}_jud`, label: 'Județ', w: 3, req: true, pdf: T(jud), suggest: JUDETE },
-  { key: `${k}_sector`, label: 'Sector', w: 2, req: true, check: 'sector', numeric: true, pdf: T(t + 5), show: inBucuresti(k) },
-];
-const contact = (p: string, t: number): Field[] => [
-  { key: `${p}_mobil`, label: 'Telefon mobil', w: 3, req: p === 'a', check: 'phone', tel: true, pdf: T(t + 1), auto: 'tel' },
-  { key: `${p}_mail`, label: 'E-mail', w: 3, check: 'email', pdf: T(t + 3), auto: 'email' },
-  { key: `${p}_tel`, label: 'Telefon fix', w: 3, check: 'phone', tel: true, pdf: T(t) },
-  { key: `${p}_fax`, label: 'Fax', w: 3, check: 'phone', tel: true, pdf: T(t + 2) },
-];
-const abroad = (p: string, [nu, da]: [number, number], t: number): Field[] => [
-  { key: `${p}_afara`, label: 'Reședința (locul de ședere obișnuită) este în afara României?', type: 'choice', req: true, options: nuDa(nu, da) },
-  { key: `${p}_afaraLoc`, label: 'Localitatea', w: 3, req: true, pdf: T(t), show: (d) => d[`${p}_afara`] === 'da' },
-  { key: `${p}_afaraTara`, label: 'Țara', w: 3, req: true, pdf: T(t + 1), show: (d) => d[`${p}_afara`] === 'da' },
-];
-const period = (k: string, from: number, to: number, show = always, req: boolean | When = true): Field[] => [
-  { key: `${k}_de`, label: 'De la', type: 'date', w: 3, req, pdf: T(from), show },
-  { key: `${k}_pana`, label: 'Până la', type: 'date', w: 3, req, pdf: T(to), show, notBefore: `${k}_de` },
-];
-const worked = (p: string, [nu, da, ro, ue]: [number, number, number, number], t: number): Field[] => [
-  { key: `${p}_lucrat`, label: 'A lucrat 12 luni succesive în ultimele 24 de luni dinaintea nașterii copilului?', type: 'choice', req: true, options: nuDa(nu, da) },
-  { key: `${p}_unde`, label: 'Unde a lucrat?', type: 'multi', req: true, show: (d) => d[`${p}_lucrat`] === 'da', options: [opt('ro', 'În România', ro), opt('ue', 'În UE sau SEE, Elveția', ue)] },
-  ...only((d) => d[`${p}_lucrat`] === 'da' && (d[`${p}_unde`] ?? []).includes('ro'), [
-    { key: `${p}_l1`, type: 'heading', label: 'Perioada lucrată în România' }, ...period(`${p}_ro`, t, t + 1)]),
-  ...only((d) => d[`${p}_lucrat`] === 'da' && (d[`${p}_unde`] ?? []).includes('ue'), [
-    { key: `${p}_l2`, type: 'heading', label: 'Perioada lucrată în UE, SEE sau Elveția' }, ...period(`${p}_ue`, t + 2, t + 3)]),
-];
-const assimilated = (p: string, [nu, da]: [number, number], t: number, rows: number): Field[] => [
-  { key: `${p}_asim`, label: 'A fost 12 luni succesive din ultimele 24 într-una din perioadele asimilate, înainte de nașterea copilului?', type: 'choice', req: true, options: nuDa(nu, da), hint: 'De exemplu: șomaj, concediu medical, concediu de creștere a copilului, studii la zi.' },
-  ...Array.from({ length: rows }, (_, i): Field[] => {
-    const k = `${p}_asim${i + 1}`;
-    const show = (d: Data) => d[`${p}_asim`] === 'da' && (i === 0 || Boolean(d[`${p}_asim${i}_cod`]));
-    const has: boolean | When = i === 0 || ((d: Data) => Boolean(d[`${k}_cod`]));
-    return [
-      { key: `${k}_cod`, label: i ? `Altă perioadă asimilată (opțional)` : 'Perioada asimilată', type: 'select', req: i === 0, groups: [['Conform anexei', PERIOADE]], pdf: T(t + i * 3), show },
-      ...period(k, t + i * 3 + 1, t + i * 3 + 2, show, has),
-    ];
-  }).flat(),
-];
-
 const self: When = (d) => d.calitate === 'indreptatit';
 const notSelf: When = (d) => Boolean(d.calitate) && !self(d);
+/** Chapter C is only for applicants acting for someone else, unless the user asks for a copy of A. */
 const copyToC: When = (d) => self(d) && Boolean(d.copiazaC);
 const other: When = (d) => d.altParinte === 'da';
 const cFields = (fields: Field[]) => only(notSelf, mirrorFrom(copyToC, 'a', /^c/, fields));
 
-const child = (i: number): Section => {
+/** A Nu/Da pair on paper that we ask as one tick in a checklist. No tick on paper until the list is answered. */
+const fromList = (key: string, label: string, list: string, item: string, nu: number, da: number, applies = always): Field => ({
+  key, label, type: 'choice', options: nuDa(nu, da),
+  derive: { when: always, get: (d) => (applies(d) && d[list]?.length ? (has(d, list, item) ? 'da' : 'nu') : undefined) },
+});
+
+const surname = (d: Data, v: string): Record<string, string> =>
+  self(d) ? Object.fromEntries([1, 2, 3, 4].map((i) => [`copil${i}_nume`, v])) : {};
+
+// ---- An adult. Order follows the Romanian identity card. `t` = number of the first PDF text field.
+
+const identity = (p: string, t: number, boxes: [number, number], country: Field['pdf']): Field[] => [
+  { key: `${p}_nume`, label: 'Nume', w: 3, req: true, pdf: T(t), auto: 'family-name', fills: p === 'a' ? (v, d) => surname(d, v) : undefined },
+  { key: `${p}_prenume`, label: 'Prenume', w: 3, req: true, pdf: T(t + 1), auto: 'given-name' },
+  { key: `${p}_cet`, label: 'Cetățenie', type: 'choice', req: true, options: [opt('ro', 'Română', boxes[0]), opt('alta', 'Altă țară', boxes[1])] },
+  { key: `${p}_tara`, label: 'Țara', req: true, pdf: country, show: (d) => d[`${p}_cet`] === 'alta' },
+];
+const idCard = (p: string, t: number): Field[] => [
+  { key: `${p}_cnp`, label: 'CNP', req: (d) => d[`${p}_cet`] !== 'alta', check: 'cnp', numeric: true, pdf: T(t) },
+  { key: `${p}_act`, label: 'Tipul actului', type: 'select', req: true, pdf: T(t + 1), groups: [['Cetățeni români', ACTE_RO], ['Cetățeni străini sau apatrizi', ACTE_STRAINI]] },
+  { key: `${p}_seria`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(d[`${p}_act`]), pdf: T(t + 2), hint: 'Ex.: MZ' },
+  { key: `${p}_nr`, label: 'Numărul', w: 4, req: true, pdf: T(t + 3), hint: 'Ex.: 123456' },
+  { key: `${p}_eliberat`, label: 'Emis de', w: 3, req: true, pdf: T(t + 4), hint: 'Ex.: SPCLEP Iași' },
+  { key: `${p}_data`, label: 'Data emiterii', type: 'date', w: 3, req: true, pdf: T(t + 5), hint: 'Pe buletin: prima dată de la „Valabilitate”' },
+];
+const inBucuresti = (k: string): When => (d) => /^bucure/i.test(`${d[`${k}_jud`] ?? ''}`.trim()) || /^bucure/i.test(`${d[`${k}_loc`] ?? ''}`.trim());
+const address = (k: string, t: number, [loc, jud] = [t + 6, t + 7]): Field[] => [
+  { key: `${k}_jud`, label: 'Județul', w: 3, req: true, pdf: T(jud), suggest: JUDETE },
+  { key: `${k}_loc`, label: 'Localitatea', w: 3, req: true, pdf: T(loc) },
+  { key: `${k}_sector`, label: 'Sectorul', w: 3, req: true, check: 'sector', numeric: true, pdf: T(t + 5), show: inBucuresti(k) },
+  { key: `${k}_str`, label: 'Strada', w: 4, req: true, pdf: T(t), auto: 'address-line1' },
+  { key: `${k}_nr`, label: 'Nr.', w: 2, pdf: T(t + 1) },
+  { key: `${k}_bl`, label: 'Bloc', w: 2, pdf: T(t + 2) },
+  { key: `${k}_sc`, label: 'Scara', w: 2, pdf: T(t + 3) },
+  { key: `${k}_ap`, label: 'Apart.', w: 2, pdf: T(t + 4) },
+];
+const contact = (p: string, t: number): Field[] => [
+  { key: `${p}_mobil`, label: 'Telefon mobil', req: p === 'a', check: 'phone', tel: true, pdf: T(t + 1), auto: 'tel' },
+  { key: `${p}_mail`, label: 'E-mail', check: 'email', pdf: T(t + 3), auto: 'email' },
+];
+/** Landline and fax: on paper, but few people have them. */
+const moreContact = (p: string, t: number): Field[] => [
+  { key: `${p}_altTel`, type: 'check', label: 'Am și telefon fix sau fax' },
+  { key: `${p}_tel`, label: 'Telefon fix', w: 3, check: 'phone', tel: true, pdf: T(t), show: (d) => Boolean(d[`${p}_altTel`]) },
+  { key: `${p}_fax`, label: 'Fax', w: 3, check: 'phone', tel: true, pdf: T(t + 2), show: (d) => Boolean(d[`${p}_altTel`]) },
+];
+const abroadPlace = (p: string, t: number, show: When): Field[] => only(show, [
+  { key: `${p}_afaraH`, type: 'heading', label: 'Locuința din străinătate' },
+  { key: `${p}_afaraLoc`, label: 'Localitatea', w: 3, req: true, pdf: T(t) },
+  { key: `${p}_afaraTara`, label: 'Țara', w: 3, req: true, pdf: T(t + 1) },
+]);
+
+// ---- Work history
+
+const period = (k: string, from: number, to: number, show = always): Field[] => [
+  { key: `${k}_de`, label: 'De la', type: 'date', w: 3, req: true, pdf: T(from), show },
+  { key: `${k}_pana`, label: 'Până la', type: 'date', w: 3, req: true, pdf: T(to), show, notBefore: `${k}_de` },
+];
+/** Newest birth date (ISO) among the children, read from their CNPs. */
+function birthDate(d: Data): string | undefined {
+  const dates = [1, 2, 3, 4].slice(0, Number(d.nrCopii || 1)).map((i) => String(d[`copil${i}_cnp`] ?? ''));
+  if (!dates.every((c) => /^[56]\d{12}$/.test(c) && !cnp(c))) return undefined;
+  return dates.map((c) => `20${c.slice(1, 3)}-${c.slice(3, 5)}-${c.slice(5, 7)}`).sort().at(-1);
+}
+/** The given number of years ending the day before the birth. */
+function yearsBefore(d: Data, years: number): [string, string] | undefined {
+  const born = birthDate(d);
+  if (!born) return undefined;
+  const from = new Date(`${born}T00:00:00Z`);
+  from.setUTCFullYear(from.getUTCFullYear() - years);
+  const to = new Date(`${born}T00:00:00Z`);
+  to.setUTCDate(to.getUTCDate() - 1);
+  return [from.toISOString().slice(0, 10), to.toISOString().slice(0, 10)];
+}
+const ro = (iso: string) => iso.split('-').reverse().join('.');
+const windowNote = (key: string): Field => ({
+  key, type: 'note', label: '', show: (d) => Boolean(birthDate(d)),
+  text: (d) => `Contează doar cei 2 ani dinaintea nașterii: ${yearsBefore(d, 2)!.map(ro).join(' – ')}.`,
+});
+/** A period with a one-tap "last 12 months before the birth". */
+const yearPeriod = (k: string, from: number, to: number, show: When): Field[] => [
+  { key: `${k}_12`, type: 'quick', label: 'Ultimele 12 luni înainte de naștere', show: and(show, (d) => Boolean(birthDate(d))),
+    set: (d) => { const [de, pana] = yearsBefore(d, 1)!; return { [`${k}_de`]: de, [`${k}_pana`]: pana }; } },
+  { key: `${k}_12n`, type: 'note', label: 'După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.', show: and(show, (d) => !birthDate(d)) },
+  ...period(k, from, to, show),
+];
+
+const worked = (p: string, [nu, da, inRo, inUe]: [number, number, number, number], t: number): Field[] => {
+  const place = (where: string, title: string, from: number): Field[] => {
+    const here: When = (d) => d[`${p}_lucrat`] === 'da' && has(d, `${p}_unde`, where);
+    return [{ key: `${p}_${where}_h`, type: 'heading', label: title, show: here }, ...yearPeriod(`${p}_${where}`, from, from + 1, here)];
+  };
+  return [
+    { key: `${p}_lucrat`, label: `${p === 'd' ? 'Ați' : 'A'} lucrat cel puțin 12 luni la rând în cei 2 ani dinaintea nașterii copilului?`, type: 'choice', req: true, options: nuDa(nu, da) },
+    { key: `${p}_unde`, label: 'Unde?', type: 'multi', req: true, show: (d) => d[`${p}_lucrat`] === 'da', options: [opt('ro', 'În România', inRo), opt('ue', 'În UE, SEE sau Elveția', inUe)] },
+    ...place('ro', 'Perioada lucrată în România', t),
+    ...place('ue', 'Perioada lucrată în UE, SEE sau Elveția', t + 2),
+  ];
+};
+const assimilated = (p: string, [nu, da]: [number, number], t: number, rows: number): Field[] => [
+  { key: `${p}_asim`, label: `${p === 'd' ? 'Ați' : 'A'} avut 12 luni la rând de șomaj, concediu medical, concediu de creștere a copilului, studii la zi sau altă perioadă asimilată?`, type: 'choice', req: true, options: nuDa(nu, da), hint: 'Tot în cei 2 ani dinaintea nașterii. Formularul le numește „perioade asimilate”.' },
+  ...Array.from({ length: rows }, (_, i): Field[] => {
+    const k = `${p}_asim${i + 1}`;
+    const show = (d: Data) => d[`${p}_asim`] === 'da' && (i === 0 || Boolean(d[`${p}_asim${i}_cod`]));
+    return [
+      { key: `${k}_cod`, label: i ? 'Încă o perioadă (opțional)' : 'Ce fel de perioadă?', type: 'select', req: i === 0, groups: [['Conform anexei', PERIOADE]], pdf: T(t + i * 3), show },
+      ...(i === 0 ? yearPeriod(k, t + 1, t + 2, show) : period(k, t + i * 3 + 1, t + i * 3 + 2, and(show, (d) => Boolean(d[`${k}_cod`])))),
+    ];
+  }).flat(),
+];
+
+// ---- Children
+
+const childStep = (i: number): Step => {
   const t = 71 + (i - 1) * 6;
   const c = 49 + (i - 1) * 8;
   const p = `copil${i}`;
   return {
-    code: `E${i}`,
-    title: `Copilul ${i}`,
-    fields: only((d) => i <= Number(d.nrCopii || 1), [
+    group: 'Copilul', title: i === 1 ? 'Datele copilului' : `Datele copilului ${i}`,
+    intro: 'Le găsiți în certificatul de naștere.',
+    show: (d) => i <= Number(d.nrCopii || 1),
+    sections: [{ fields: only((d) => i <= Number(d.nrCopii || 1), [
       { key: `${p}_nume`, label: 'Nume', w: 3, req: true, pdf: T(t) },
       { key: `${p}_prenume`, label: 'Prenume', w: 3, req: true, pdf: T(t + 1) },
-      { key: `${p}_cnp`, label: 'CNP', w: 3, req: true, check: 'cnp', numeric: true, pdf: T(t + 2) },
-      { key: `${p}_act`, label: 'Act de identitate', type: 'select', w: 3, req: true, pdf: T(t + 3), groups: [['Cel mai des', [CERTIFICAT]], ['Cetățeni români', ACTE_RO], ['Cetățeni străini sau apatrizi', ACTE_STRAINI]] },
-      { key: `${p}_seria`, label: 'Seria', w: 1, pdf: T(t + 4) },
-      { key: `${p}_nr`, label: 'Număr', w: 2, req: true, pdf: T(t + 5) },
-      { key: `${p}_calitate`, label: 'Persoana îndreptățită este, pentru acest copil:', type: 'choice', req: true, options: [
-        opt('parinte', 'Părinte', c), opt('tutore', 'Tutore', c + 2), opt('adoptiv', 'Părinte adoptiv', c + 4),
-        opt('incredintare', 'Persoană care are copilul în încredințare', c + 1), opt('plasament', 'Persoană care are copilul în plasament', c + 3),
-        opt('urgenta', 'Persoană care are copilul în plasament în regim de urgență', c + 5)] },
-      { key: `${p}_diz`, label: 'Copilul este persoană cu dizabilitate?', type: 'choice', req: true, options: nuDa(c + 6, c + 7) },
-    ]),
+      { key: `${p}_cnp`, label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: T(t + 2) },
+      { key: `${p}_act`, label: 'Tipul actului', type: 'select', req: true, pdf: T(t + 3), groups: [['Cel mai des', [CERTIFICAT]], ['Cetățeni români', ACTE_RO], ['Cetățeni străini sau apatrizi', ACTE_STRAINI]] },
+      { key: `${p}_seria`, label: 'Seria', w: 2, pdf: T(t + 4) },
+      { key: `${p}_nr`, label: 'Numărul', w: 4, req: true, pdf: T(t + 5) },
+      { key: `${p}_calitate`, label: 'Persoana care cere dreptul este', type: 'select', req: true,
+        options: [opt('parinte', 'Părinte', c), opt('adoptiv', 'Părinte adoptiv', c + 4), opt('tutore', 'Tutore', c + 2),
+          opt('incredintare', 'Persoană care are copilul în încredințare', c + 1), opt('plasament', 'Persoană care are copilul în plasament', c + 3),
+          opt('urgenta', 'Persoană care are copilul în plasament în regim de urgență', c + 5)] },
+      { key: `${p}_diz`, label: 'Copilul are certificat de handicap?', type: 'choice', req: true, options: nuDa(c + 6, c + 7) },
+    ]) }],
   };
 };
 
-const benefit = (k: string, box: number, t: number, label: string) => ({ k, box, t, label });
 const BENEFICII = [
-  benefit('mat', 84, 98, 'Indemnizație de maternitate'),
-  benefit('cic', 85, 100, 'Indemnizație de creștere a copilului'),
-  benefit('stim', 86, 102, 'Stimulent lunar / de inserție'),
-  benefit('lun', 87, 104, 'Indemnizație lunară'),
-  benefit('spr', 88, 106, 'Sprijin lunar'),
+  { k: 'mat', box: 84, t: 98, label: 'Indemnizație de maternitate' },
+  { k: 'cic', box: 85, t: 100, label: 'Indemnizație de creștere a copilului' },
+  { k: 'stim', box: 86, t: 102, label: 'Stimulent lunar / de inserție' },
+  { k: 'lun', box: 87, t: 104, label: 'Indemnizație lunară' },
+  { k: 'spr', box: 88, t: 106, label: 'Sprijin lunar' },
 ];
 
+/** Bank codes inside a Romanian IBAN. Unknown ones are simply typed by the user. */
+const BANCI: Record<string, string> = {
+  BTRL: 'Banca Transilvania', RNCB: 'BCR', BRDE: 'BRD', INGB: 'ING Bank', RZBR: 'Raiffeisen Bank', BACX: 'UniCredit Bank',
+  CECE: 'CEC Bank', UGBI: 'Garanti BBVA', REVO: 'Revolut Bank', BREL: 'Libra Internet Bank',
+};
+
+const studies = (key: string, label: string, show: When, boxes?: number[]): Field => ({
+  key, label, type: 'choice', req: true, show,
+  options: ['Fără studii', 'Generale', 'Medii', 'Superioare'].map((l, i) => opt(l, l, boxes?.[i])),
+});
+
 const form: Form = {
-  id: 'indemnizatie-crestere-copil',
+  id: 'indemnizatie-crestere-copil-2',
   title: 'Cerere pentru indemnizația de creștere a copilului',
+  prepare: ['actul dvs. de identitate', 'certificatul de naștere al copilului', 'IBAN-ul, dacă vreți banii în cont', 'actul de identitate al celuilalt părinte, dacă dă și el declarația'],
   fileName: (d) => ['cerere-indemnizatie', d.a_nume, d.a_prenume].filter(Boolean).join('-'),
   defaults: () => {
     const now = new Date();
     const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    return { a_cet: 'ro', a_act: 'CI', a_same: true, c_cet: 'ro', c_same: true, z_cet: 'ro', z_same: true, nrCopii: '1',
-      copil1_act: 'CN', copil2_act: 'CN', copil3_act: 'CN', copil4_act: 'CN', dataSemnarii: today };
+    const children = Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`copil${i}_act`, 'CN'], [`copil${i}_calitate`, 'parinte']]));
+    return { ...children, a_cet: 'ro', a_act: 'CI', a_same: true, c_cet: 'ro', c_act: 'CI', c_same: true, z_cet: 'ro', z_act: 'CI',
+      z_caSolicitant: true, z_same: true, nrCopii: '1', titularEu: true, dataSemnarii: today };
   },
   steps: [
     {
-      title: 'Solicitant',
-      intro: 'Datele persoanei care depune cererea, așa cum apar în actul de identitate.',
+      group: 'Despre dvs.', title: 'Pentru cine depuneți cererea?',
+      sections: [{ fields: [
+        { key: 'calitate', type: 'choice', label: 'Depun cererea', req: true, options: [
+          opt('indreptatit', 'Pentru mine', 5, 'Eu voi primi indemnizația. Formularul spune „persoană îndreptățită”.'),
+          opt('reprezentant', 'Pentru altcineva, ca reprezentant legal', 6),
+          opt('mandatar', 'Pentru altcineva, ca mandatar', 7, 'Am împuternicire să depun cererea.')] }] }],
+    },
+    {
+      group: 'Despre dvs.', title: 'Cum vă numiți?', intro: 'Exact ca în buletin.',
+      sections: [{ fields: identity('a', 1, [1, 2], { page: 0, x: 350, y: 461, w: 164 }) }], // no PDF input for this dotted line
+    },
+    {
+      group: 'Despre dvs.', title: 'Datele din buletin',
+      sections: [{ fields: idCard('a', 3) }],
+    },
+    {
+      group: 'Despre dvs.', title: 'Unde locuiți?', intro: 'Adresa din buletin.',
       sections: [
-        { code: 'B', title: 'În ce calitate depuneți cererea?', fields: [
-          { key: 'calitate', type: 'choice', label: 'Calitatea solicitantului', req: true, options: [
-            opt('indreptatit', 'Persoană îndreptățită', 5, 'Cer dreptul pentru mine, de exemplu ca părinte.'),
-            opt('reprezentant', 'Reprezentant legal al persoanei îndreptățite', 6),
-            opt('mandatar', 'Mandatar al persoanei îndreptățite', 7)] },
+        { fields: [...address('a2', 9), { key: 'a_same', type: 'check', label: 'Locuiesc și primesc corespondența la această adresă' }] },
+        { title: 'Adresa la care locuiți sau primiți corespondența', fields: mirrorFrom((d) => d.a_same, 'a2', /^a4/, address('a4', 19, [152, 153])) },
+      ],
+    },
+    {
+      group: 'Despre dvs.', title: 'Cum vă putem contacta?', intro: 'Instituția vă caută aici dacă lipsește ceva din dosar.',
+      sections: [{ fields: [...contact('a', 25), ...moreContact('a', 25),
+        // Applying for yourself: asked in "Situații mai rare".
+        { key: 'a_afara', label: 'Locuiți de obicei în afara României?', type: 'choice', req: true, show: notSelf, options: nuDa(3, 4),
+          derive: { when: (d) => !notSelf(d), get: (d) => (d.rare?.length ? (has(d, 'rare', 'afara') ? 'da' : 'nu') : undefined) } },
+        ...only(notSelf, abroadPlace('a_n', 17, (d) => d.a_afara === 'da')).map((f) => ({ ...f, pdf: undefined }))] }],
+    },
+
+    {
+      group: 'Persoana reprezentată', title: 'Cum se numește persoana pe care o reprezentați?', intro: 'Persoana care va primi indemnizația, exact ca în actul de identitate.', show: notSelf,
+      sections: [{ fields: cFields(identity('c', 29, [8, 9], T(31))) }],
+    },
+    { group: 'Persoana reprezentată', title: 'Actul ei de identitate', show: notSelf, sections: [{ fields: cFields(idCard('c', 32)) }] },
+    {
+      group: 'Persoana reprezentată', title: 'Unde locuiește?', intro: 'Adresa din actul de identitate.', show: notSelf,
+      sections: [
+        { fields: [...cFields(address('c2', 38)), { key: 'c_same', type: 'check', show: notSelf, label: 'Locuiește și primește corespondența la această adresă' }] },
+        { title: 'Adresa la care locuiește sau primește corespondența', fields: address('c4', 48).map((f) => ({ ...f,
+          show: f.show ? and(notSelf, f.show) : notSelf,
+          // Copy of the applicant's A4, or this person's own C2 when both addresses match.
+          mirror: { when: (d: Data) => copyToC(d) || (notSelf(d) && d.c_same), key: (d: Data) => f.key.replace('c4', copyToC(d) ? 'a4' : 'c2') } })) },
+      ],
+    },
+    {
+      group: 'Persoana reprezentată', title: 'Contact și studii', show: notSelf,
+      sections: [{ fields: [
+        ...cFields([...contact('c', 56), ...moreContact('c', 56)]),
+        { ...studies('studii', 'Ultimele studii absolvite', notSelf, [12, 13, 14, 15]), mirror: { when: copyToC, key: 'studii_c' } },
+        { key: 'c_diz', type: 'choice', label: 'Este persoană cu dizabilitate?', req: true, show: notSelf, options: nuDa(16, 17), mirror: { when: copyToC, key: 'diz_c' } }] }],
+    },
+
+    {
+      group: 'Copilul', title: 'Ce doriți să cereți?', intro: 'Puteți alege mai multe.',
+      sections: [{ fields: [
+        { key: 'drepturi', type: 'multi', label: 'Cer', req: true, options: [
+          opt('2ani', 'Indemnizația de creștere a copilului, până la 2 ani', 41),
+          opt('aloc', 'Alocația de stat pentru copii', 48, 'Se poate cere odată cu indemnizația, în aceeași cerere.'),
+          opt('stim', 'Stimulentul de inserție', 43),
+          opt('3ani', 'Indemnizația de creștere, până la 3 ani', 42, 'Pentru copilul cu dizabilitate.'),
+          opt('i37', 'Indemnizația lunară, între 3 și 7 ani', 44, 'Pentru copilul cu dizabilitate.'),
+          opt('redus', 'Indemnizația lunară pentru program de lucru redus', 45),
+          opt('s03', 'Sprijinul lunar pentru îngrijire, 0 – 3(2) ani', 46),
+          opt('s37', 'Sprijinul lunar pentru îngrijire, 3(2) – 7 ani', 47)] },
+        { key: 'nrCopii', type: 'choice', label: 'Pentru câți copii?', req: true, options: ['1', '2', '3', '4'].map((n) => opt(n, n)) }] }],
+    },
+    childStep(1), childStep(2), childStep(3), childStep(4),
+
+    {
+      group: 'Munca', title: 'Cu ce vă ocupați?', intro: 'Dacă depuneți cererea pentru altcineva, răspundeți pentru acea persoană.',
+      sections: [{ fields: [
+        { key: 'ocupatie', type: 'multi', label: 'Bifați tot ce se potrivește', req: true, options: [
+          opt('salariat', 'Salariat', 22), opt('independent', 'Independent', 21), opt('student', 'Student', 19), opt('elev', 'Elev', 18),
+          opt('somer', 'Șomer', 23), opt('casnic', 'Casnic(ă)', 27), opt('fara', 'Fără loc de muncă', 26), opt('agricol', 'Lucrător agricol', 20),
+          opt('ocazional', 'Lucrător ocazional', 24), opt('pensionar', 'Pensionar', 25), opt('altele', 'Altceva', 28)] },
+        { key: 'ocupatieAlta', label: 'Ce anume?', req: true, pdf: T(60), show: (d) => has(d, 'ocupatie', 'altele') }] }],
+    },
+    {
+      group: 'Munca', title: 'Înainte de nașterea copilului', intro: 'De aceste răspunsuri depinde dreptul la indemnizație.',
+      sections: [
+        { fields: [windowNote('n1'), ...worked('d', [31, 32, 33, 34], 61),
+          { key: 'venituri', type: 'multi', label: 'Ce venituri au fost în cele 12 luni?', req: true, show: (d) => d.d_lucrat === 'da', options: [
+            opt('sal', 'Salariu', 35, 'Sau venituri asimilate salariilor.'), opt('ind', 'Activități independente', 36, 'De exemplu PFA.'),
+            opt('agr', 'Agricultură, silvicultură, piscicultură', 37), opt('asim', 'Venituri din perioade asimilate', 38)] }] },
+        { fields: assimilated('d', [39, 40], 65, 2) },
+      ],
+    },
+
+    {
+      group: 'Situații mai rare', title: 'Se aplică ceva din lista de mai jos?', intro: 'Pentru cei mai mulți răspunsul este „Nimic din listă”. Dacă depuneți cererea pentru altcineva, răspundeți pentru acea persoană.',
+      sections: [
+        { fields: [
+          { key: 'rare', type: 'multi', label: 'Persoana care va primi indemnizația', req: true, options: [
+            { ...opt('niciuna', 'Nimic din listă'), exclusive: true },
+            opt('primit', 'A mai primit indemnizații pentru copii', undefined, 'Maternitate, creșterea copilului, stimulent, sprijin lunar.'),
+            opt('afara', 'Locuiește de obicei în afara României'),
+            opt('munca', 'Lucrează în afara României'),
+            opt('asistent', 'Este asistent personal', undefined, 'Al unei persoane cu handicap grav.'),
+            opt('art42', 'Primește indemnizația de la art. 42 din Legea 448/2006', undefined, 'Se acordă în locul unui asistent personal.')] },
+          fromList('c_afara', 'Reședința în străinătate', 'rare', 'afara', 10, 11, (d) => notSelf(d) || copyToC(d)),
+          fromList('d_afara', 'Lucrează în străinătate', 'rare', 'munca', 29, 30),
+          fromList('asistent', 'Asistent personal', 'rare', 'asistent', 91, 90),
+          fromList('art42', 'Indemnizația art. 42', 'rare', 'art42', 93, 92),
+          ...abroadPlace('r', 0, (d) => has(d, 'rare', 'afara')).map((f) => ({ ...f, pdf: undefined })),
+          { key: 'gTip', type: 'multi', label: 'Ce a mai primit?', req: true, show: (d) => has(d, 'rare', 'primit'), options: BENEFICII.map((b) => opt(b.k, b.label, b.box)) },
+          ...BENEFICII.flatMap((b) => only((d) => has(d, 'rare', 'primit') && has(d, 'gTip', b.k), [
+            { key: `g_${b.k}_t`, type: 'heading', label: b.label }, ...period(`g_${b.k}`, b.t, b.t + 1)])),
+          { key: 'g', label: 'Fără beneficii anterioare', type: 'choice', options: [opt('nu', 'Nu', 89)],
+            derive: { when: always, get: (d) => (d.rare?.length && !has(d, 'rare', 'primit') ? 'nu' : undefined) } },
+          // Where on paper the address abroad goes: A3 for the applicant, C3 for the person they act for.
+          ...(['Loc', 'Tara'] as const).flatMap((part, i): Field[] => [
+            { key: `a_afara${part}`, label: 'Reședința în străinătate (A3)', pdf: T(17 + i), derive: { when: always, get: (d) =>
+              (self(d) ? (has(d, 'rare', 'afara') ? d[`r_afara${part}`] : undefined) : d.a_afara === 'da' ? d[`a_n_afara${part}`] : undefined) } },
+            { key: `c_afara${part}`, label: 'Reședința în străinătate (C3)', pdf: T(46 + i), derive: { when: always, get: (d) =>
+              ((notSelf(d) || copyToC(d)) && has(d, 'rare', 'afara') ? d[`r_afara${part}`] : undefined) } }]),
         ] },
-        { code: 'A1', title: 'Date personale', fields: [...person('a', 1, [1, 2]), { ...country('a', 0), pdf: { page: 0, x: 350, y: 461, w: 164 } }, ...idDoc('a', 3), ...issued('a', 7)] },
-        { code: 'A2', title: 'Adresa din actul de identitate', fields: address('a2', 9) },
-        { code: 'A3', title: 'Reședința în străinătate', fields: abroad('a', [3, 4], 17) },
-        { code: 'A4', title: 'Adresa de reședință sau corespondență', fields: [
-          { key: 'a_same', type: 'check', label: 'Aceeași cu adresa din actul de identitate' },
-          ...mirrorFrom((d) => d.a_same, 'a2', /^a4/, address('a4', 19, [152, 153]))] },
-        { code: 'A5', title: 'Date de contact', fields: contact('a', 25) },
+      ],
+    },
+
+    {
+      group: 'Plata', title: 'Cum doriți să primiți banii?',
+      sections: [{ fields: [
+        { key: 'plata', type: 'choice', label: 'Doresc banii', req: true, options: [opt('cont', 'În cont bancar', 82), opt('posta', 'Prin mandat poștal', 81), opt('altele', 'Altfel', 83)] },
+        ...only((d) => d.plata === 'cont', [
+          { key: 'iban', label: 'IBAN', req: true, check: 'iban', pdf: T(96), hint: 'Îl găsiți în aplicația băncii. Începe cu RO.',
+            fills: (v: string) => ({ banca: BANCI[v.replace(/\s/g, '').slice(4, 8).toUpperCase()] ?? '' }) },
+          { key: 'banca', label: 'Banca', req: true, pdf: T(97) },
+          { key: 'titularEu', type: 'check', label: 'Contul este pe numele meu' },
+          { key: 'titular', label: 'Pe numele cui este contul?', req: true, pdf: T(95),
+            derive: { when: (d: Data) => d.plata === 'cont' && d.titularEu, get: (d: Data) => [d.a_nume, d.a_prenume].filter(Boolean).join(' ') || undefined } }]),
+        // The template has no input for this dotted line, so its position is given directly.
+        { key: 'plataAlta', label: 'Cum anume?', req: true, show: (d) => d.plata === 'altele', pdf: { page: 3, x: 94, y: 719, w: 392 } }] }],
+    },
+
+    {
+      group: 'Celălalt părinte', title: 'Declarația celuilalt părinte',
+      intro: 'Formularul are o pagină pentru soțul sau soția persoanei care primește indemnizația.',
+      sections: [{ fields: [
+        { key: 'altParinte', type: 'choice', label: 'Completați și această pagină?', req: true, options: [opt('da', 'Da'), opt('nu', 'Nu', undefined, 'Pagina rămâne goală.')] },
+        ...only(other, identity('z', 109, [94, 95], T(111)))] }],
+    },
+    { group: 'Celălalt părinte', title: 'Buletinul celuilalt părinte', show: other, sections: [{ fields: only(other, idCard('z', 112)) }] },
+    {
+      group: 'Celălalt părinte', title: 'Adresă și contact', show: other,
+      sections: [
+        { fields: [
+          { key: 'z_caSolicitant', type: 'check', show: other, label: 'Are în buletin aceeași adresă ca mine' },
+          ...only(other, mirrorFrom((d) => other(d) && d.z_caSolicitant, 'a2', /^z2/, address('z2', 118))),
+          { key: 'z_same', type: 'check', show: other, label: 'Locuiește la adresa din buletin' }] },
+        { title: 'Adresa la care locuiește sau primește corespondența', fields: only(other, mirrorFrom((d) => other(d) && d.z_same, 'z2', /^z3/, address('z3', 126))) },
+        { fields: only(other, [...contact('z', 134), ...moreContact('z', 134)]) },
       ],
     },
     {
-      title: 'Persoana îndreptățită',
-      intro: 'Capitolul C se completează doar când solicitantul nu este chiar persoana îndreptățită.',
+      group: 'Celălalt părinte', title: 'Munca celuilalt părinte', show: other,
       sections: [
-        { code: 'C', title: 'Capitolul C', fields: [
-          { key: 'cInfo', type: 'note', show: (d) => !d.calitate, label: 'Alegeți mai întâi, la pasul 1, în ce calitate depuneți cererea.' },
-          { key: 'cInfo2', type: 'note', show: self, label: 'Ați indicat că sunteți chiar persoana îndreptățită, deci puteți lăsa capitolul necompletat, conform notei din formular.' },
-          { key: 'copiazaC', type: 'check', show: self, label: 'Completează totuși capitolul C cu datele mele', hint: 'Bifați dacă instituția vă cere să apară datele și aici.' },
-          { key: 'cInfo3', type: 'note', show: notSelf, label: 'Introduceți datele persoanei pe care o reprezentați.' }] },
-        { code: 'C1', title: 'Date personale', fields: cFields([...person('c', 29, [8, 9]), country('c', 31), ...idDoc('c', 32), ...issued('c', 36)]) },
-        { code: 'C2', title: 'Adresa din actul de identitate', fields: cFields(address('c2', 38)) },
-        { code: 'C3', title: 'Reședința în străinătate', fields: cFields(abroad('c', [10, 11], 46)) },
-        { code: 'C4', title: 'Adresa de reședință sau corespondență', fields: [
-          { key: 'c_same', type: 'check', show: notSelf, label: 'Aceeași cu adresa din actul de identitate' },
-          ...address('c4', 48).map((f) => ({ ...f,
-            show: f.show ? and(notSelf, f.show) : notSelf,
-            // Copy of the applicant's A4, or this person's own C2 when both addresses match.
-            mirror: { when: (d: Data) => copyToC(d) || (notSelf(d) && d.c_same), key: (d: Data) => f.key.replace('c4', copyToC(d) ? 'a4' : 'c2') } }))] },
-        { code: 'C5', title: 'Date de contact', fields: cFields(contact('c', 56)) },
-        { code: 'C6', title: 'Situația școlară', fields: [
-          { key: 'studii', type: 'choice', label: 'Studii absolvite', req: true, show: (d) => notSelf(d) || copyToC(d), options: [opt('fara', 'Fără studii', 12), opt('gen', 'Generale', 13), opt('medii', 'Medii', 14), opt('sup', 'Superioare', 15)] }] },
-        { code: 'C7', title: 'Dizabilitate', fields: [
-          { key: 'c_diz', type: 'choice', label: 'Persoana îndreptățită este persoană cu dizabilitate?', req: true, show: (d) => notSelf(d) || copyToC(d), options: nuDa(16, 17) }] },
+        { fields: only(other, [
+          { key: 'z_rare', type: 'multi', label: 'Se aplică ceva din lista de mai jos?', req: true, options: [
+            { ...opt('niciuna', 'Nimic din listă'), exclusive: true },
+            opt('afara', 'Locuiește de obicei în afara României'), opt('munca', 'Lucrează în afara României'),
+            opt('benef', 'Primește indemnizație pentru creșterea copilului sau stimulent')] },
+          windowNote('n2'), ...worked('z', [100, 101, 102, 103], 138)]) },
+        { fields: [...only(other, assimilated('z', [104, 105], 142, 3)),
+          fromList('z_afara', 'Reședința în străinătate', 'z_rare', 'afara', 96, 97, other),
+          fromList('z_lucreazaAfara', 'Lucrează în străinătate', 'z_rare', 'munca', 98, 99, other),
+          fromList('z_benef', 'Primește indemnizație', 'z_rare', 'benef', 106, 107, other)] },
       ],
     },
+
     {
-      title: 'Situația profesională',
-      intro: 'Situația profesională a solicitantului / persoanei îndreptățite, înainte de nașterea copilului și acum.',
-      sections: [
-        { code: 'D1', title: 'Ocupația', fields: [
-          { key: 'ocupatie', type: 'multi', label: 'Bifați tot ce se potrivește', req: true, options: [
-            opt('salariat', 'Salariat', 22), opt('independent', 'Independent', 21), opt('elev', 'Elev', 18), opt('student', 'Student', 19),
-            opt('agricol', 'Lucrător agricol', 20), opt('ocazional', 'Lucrător ocazional', 24), opt('somer', 'Șomer', 23), opt('pensionar', 'Pensionar', 25),
-            opt('fara', 'Fără loc de muncă', 26), opt('casnic', 'Casnic(ă)', 27), opt('altele', 'Altele', 28)] },
-          { key: 'ocupatieAlta', label: 'Precizați ocupația', req: true, pdf: T(60), show: (d) => (d.ocupatie ?? []).includes('altele') }] },
-        { code: 'D2', title: 'Munca în străinătate', fields: [
-          { key: 'd_afara', type: 'choice', label: 'Lucrează în afara României?', req: true, options: nuDa(29, 30) }] },
-        { code: 'D3', title: 'Perioada lucrată', fields: worked('d', [31, 32, 33, 34], 61) },
-        { code: 'D4', title: 'Veniturile din cele 12 luni', fields: [
-          { key: 'venituri', type: 'multi', label: 'În cele 12 luni lucrate a realizat venituri din:', req: true, show: (d) => d.d_lucrat === 'da', options: [
-            opt('sal', 'Salarii și asimilate salariilor', 35), opt('ind', 'Activități independente', 36),
-            opt('agr', 'Activități agricole, silvicultură și piscicultură', 37), opt('asim', 'Venituri realizate în perioadele asimilate', 38)] }] },
-        { code: 'D5', title: 'Perioade asimilate', fields: assimilated('d', [39, 40], 65, 2) },
-      ],
-    },
-    {
-      title: 'Drepturi și copii',
-      intro: 'Ce solicitați și pentru care copii.',
-      sections: [
-        { code: 'D', title: 'Drepturile solicitate', fields: [
-          { key: 'drepturi', type: 'multi', label: 'Vă rog să aprobați acordarea următoarelor drepturi', req: true, options: [
-            opt('2ani', 'Indemnizație de creștere a copilului până la 2 ani', 41),
-            opt('3ani', 'Indemnizație de creștere a copilului până la 3 ani (copil cu dizabilitate)', 42),
-            opt('stim', 'Stimulent de inserție', 43),
-            opt('i37', 'Indemnizație lunară pentru îngrijirea copilului între 3 și 7 ani (copil cu dizabilitate)', 44),
-            opt('redus', 'Indemnizație lunară pentru program de lucru redus', 45),
-            opt('s03', 'Sprijin lunar pentru îngrijire copil 0 – 3(2) ani', 46),
-            opt('s37', 'Sprijin lunar pentru îngrijire copil 3(2) – 7 ani', 47),
-            opt('aloc', 'Alocația de stat pentru copii', 48, 'Se poate cere în același formular.')] }] },
-        { code: 'E', title: 'Copiii', fields: [
-          { key: 'nrCopii', type: 'choice', label: 'Pentru câți copii depuneți cererea?', req: true, options: ['1', '2', '3', '4'].map((n) => opt(n, n)) }] },
-        child(1), child(2), child(3), child(4),
-      ],
-    },
-    {
-      title: 'Plată și beneficii',
-      intro: 'Cum doriți să primiți banii și ce beneficii a mai primit persoana îndreptățită.',
-      sections: [
-        { code: 'F', title: 'Modalitatea de plată', fields: [
-          { key: 'plata', type: 'choice', label: 'Doresc plata prin', req: true, options: [opt('cont', 'Cont bancar', 82), opt('posta', 'Mandat poștal', 81), opt('altele', 'Altă modalitate', 83)] },
-          ...only((d) => d.plata === 'cont', [
-            { key: 'titular', label: 'Numele titularului de cont', w: 3, req: true, pdf: T(95) },
-            { key: 'banca', label: 'Banca', w: 3, req: true, pdf: T(97) },
-            { key: 'iban', label: 'IBAN', req: true, check: 'iban', pdf: T(96), hint: '24 de caractere, începe cu RO' }]),
-          // The template has no input for this dotted line, so its position is given directly.
-          { key: 'plataAlta', label: 'Precizați modalitatea', req: true, show: (d) => d.plata === 'altele', pdf: { page: 3, x: 94, y: 719, w: 392 } }] },
-        { code: 'G', title: 'Beneficii primite anterior', fields: [
-          { key: 'g', type: 'choice', label: 'Persoana îndreptățită a mai beneficiat de indemnizații, stimulent sau sprijin lunar?', req: true, options: [opt('nu', 'Nu', 89), opt('da', 'Da')] },
-          { key: 'gTip', type: 'multi', label: 'De care dintre ele?', req: true, show: (d) => d.g === 'da', options: BENEFICII.map((b) => opt(b.k, b.label, b.box)) },
-          ...BENEFICII.flatMap((b) => only((d) => d.g === 'da' && (d.gTip ?? []).includes(b.k), [
-            { key: `g_${b.k}_t`, type: 'heading', label: b.label }, ...period(`g_${b.k}`, b.t, b.t + 1)]))] },
-        { code: 'H', title: 'Asistent personal', fields: [
-          { key: 'asistent', type: 'choice', label: 'Persoana îndreptățită este asistent personal?', req: true, options: nuDa(91, 90) },
-          { key: 'art42', type: 'choice', label: 'Beneficiază de indemnizația prevăzută la art. 42 din Legea nr. 448/2006?', req: true, options: nuDa(93, 92) }] },
-      ],
-    },
-    {
-      title: 'Celălalt părinte',
-      intro: 'Declarația celuilalt părinte (soț/soție al/a persoanei îndreptățite), pagina 5 din formular.',
-      sections: [
-        { code: '', title: 'Declarația', fields: [
-          { key: 'altParinte', type: 'choice', label: 'Completați declarația celuilalt părinte?', req: true, options: [opt('da', 'Da'), opt('nu', 'Nu, las pagina necompletată')] }] },
-        { code: 'A1', title: 'Date personale', fields: only(other, [...person('z', 109, [94, 95]), country('z', 111), ...idDoc('z', 112), ...issued('z', 116)]) },
-        { code: 'A2', title: 'Adresa din actul de identitate', fields: [
-          { key: 'z_caSolicitant', type: 'check', show: other, label: 'Aceeași cu adresa din actul de identitate al solicitantului' },
-          ...only(other, mirrorFrom((d) => other(d) && d.z_caSolicitant, 'a2', /^z2/, address('z2', 118)))] },
-        { code: 'A3', title: 'Adresa de reședință sau corespondență', fields: [
-          { key: 'z_same', type: 'check', show: other, label: 'Aceeași cu adresa din actul de identitate' },
-          ...only(other, mirrorFrom((d) => other(d) && d.z_same, 'z2', /^z3/, address('z3', 126)))] },
-        { code: 'A4', title: 'Date de contact', fields: only(other, contact('z', 134)) },
-        { code: 'B–C', title: 'Reședința și munca', fields: only(other, [
-          { key: 'z_afara', type: 'choice', label: 'Are reședința (locul de ședere obișnuită) în afara României?', req: true, options: nuDa(96, 97) },
-          { key: 'z_lucreazaAfara', type: 'choice', label: 'Lucrează în afara României?', req: true, options: nuDa(98, 99) }]) },
-        { code: 'D', title: 'Perioada lucrată', fields: only(other, worked('z', [100, 101, 102, 103], 138)) },
-        { code: 'E', title: 'Perioade asimilate', fields: only(other, assimilated('z', [104, 105], 142, 3)) },
-        { code: 'F', title: 'Alte beneficii', fields: only(other, [
-          { key: 'z_benef', type: 'choice', label: 'Beneficiază de indemnizație pentru creșterea copilului sau de stimulent (lunar / de inserție)?', req: true, options: nuDa(106, 107) }]) },
-      ],
-    },
-    {
-      title: 'Descarcă PDF',
-      final: true,
-      intro: 'Verificați ce lipsește, apoi descărcați cererea, tipăriți-o și semnați-o.',
-      sections: [
-        { code: '', title: 'Data de pe cerere', fields: [
-          { key: 'dataSemnarii', type: 'date', long: true, label: 'Data semnării', w: 3, req: true, pdf: T(108) },
-          { key: 'z_dataSemnarii', type: 'date', long: true, label: 'Data semnării', pdf: T(151), mirror: { when: other, key: 'dataSemnarii' }, show: () => false }] },
-      ],
+      group: 'Gata', title: 'Descărcați cererea', final: true,
+      sections: [{ title: 'Ultimele detalii', fields: [
+        { key: 'dataSemnarii', type: 'date', long: true, label: 'Data semnării', req: true, pdf: T(108) },
+        { key: 'z_dataSemnarii', type: 'date', long: true, label: 'Data semnării', pdf: T(151), mirror: { when: other, key: 'dataSemnarii' }, show: () => false },
+        { key: 'copiazaC', type: 'check', show: self, label: 'Instituția îmi cere completat și capitolul C', hint: 'De obicei rămâne gol când cereți pentru dvs. Dacă bifați, îl completăm cu datele deja introduse.' },
+        studies('studii_c', 'Ultimele studii absolvite', copyToC),
+        { key: 'diz_c', type: 'choice', label: 'Aveți o dizabilitate?', req: true, show: copyToC, options: [opt('nu', 'Nu'), opt('da', 'Da')] }] }],
     },
   ],
   /** Attachments that the form itself asks for, given the answers. */
   attachments: (d) => {
     const list = [];
     const jobs = (d.ocupatie ?? []).filter((o: string) => ['elev', 'student', 'salariat', 'somer', 'pensionar'].includes(o));
-    if (jobs.length) list.push('Adeverință privind situația profesională, de la unitatea școlară, angajator sau organele competente (D1)');
-    if (d.d_lucrat === 'da') list.push('Adeverință de la angajator pentru cele 12 luni lucrate, cu CUI-ul pentru România (D3)');
-    if ((notSelf(d) || copyToC(d)) && d.c_diz === 'da') list.push('Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință (C7)');
+    if (jobs.length) list.push('Adeverință privind situația profesională, de la unitatea școlară, angajator sau organele competente');
+    if (d.d_lucrat === 'da') list.push('Adeverință de la angajator pentru cele 12 luni lucrate, cu CUI-ul pentru România');
+    if ((notSelf(d) ? d.c_diz : copyToC(d) && d.diz_c) === 'da') list.push('Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință');
     for (let i = 1; i <= Number(d.nrCopii || 1); i++) {
-      if (d[`copil${i}_diz`] === 'da') list.push(`Copie după certificatul de încadrare în grad de handicap, copilul ${i} (E${i})`);
+      if (d[`copil${i}_diz`] === 'da') list.push(`Copie după certificatul de încadrare în grad de handicap pentru copilul ${i}`);
     }
     return list;
   },

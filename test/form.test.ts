@@ -2,7 +2,7 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import form from '../src/forms/indemnizatie-crestere-copil/form';
-import { allFields, errorFor, resolve } from '../src/core/model';
+import { allFields, answer, errorFor, isVisible, resolve } from '../src/core/model';
 import { planMarks, fillPdf } from '../src/core/pdf';
 import { PDFDocument } from 'pdf-lib';
 import type { Data } from '../src/core/types';
@@ -56,6 +56,52 @@ test('chapter C: empty, copied or filled in', () => {
   const mandatar = { ...data, calitate: 'mandatar', copiazaC: true };
   assert.equal(textAt(mandatar, 'Text29'), 'IONESCU');
   assert.equal(textAt(mandatar, 'Text48'), 'DOI');
+});
+
+const withChecksum = (c: string) => [...'0123456789'].map((x) => c + x).find((x) => !v.cnp(x))!;
+
+test('one tap fills the 12 months before the newest child was born', () => {
+  const quick = field('d_ro_12');
+  const data = { nrCopii: '1', d_lucrat: 'da', d_unde: ['ro'], copil1_cnp: withChecksum('524022922001') };
+  assert.ok(isVisible(quick, data));
+  assert.deepEqual(quick.set!(data), { d_ro_de: '2023-03-01', d_ro_pana: '2024-02-28' });
+  assert.ok(!isVisible(quick, { ...data, copil1_cnp: '' }));
+});
+
+test('the "rare situations" checklist answers the Nu/Da pairs', () => {
+  const ticks = (data: Data) => planMarks(form, { ...form.defaults(), calitate: 'indreptatit', ...data }).filter((m) => m.tick).map((m) => String(m.target).replace('Check Box', ''));
+  const pairs = ['3', '4', '29', '30', '89', '90', '91', '92', '93'];
+  const only = (t: string[]) => t.filter((x) => pairs.includes(x)).sort();
+  assert.deepEqual(only(ticks({})), []); // unanswered: nothing is declared
+  assert.ok(!ticks({ rare: ['niciuna'] }).includes('10')); // chapter C stays empty
+  assert.ok(ticks({ rare: ['niciuna'], copiazaC: true }).includes('10'));
+  assert.deepEqual(only(ticks({ rare: ['niciuna'] })), ['29', '3', '89', '91', '93']);
+  assert.deepEqual(only(ticks({ rare: ['afara', 'munca', 'primit', 'asistent', 'art42'] })), ['30', '4', '90', '92']);
+});
+
+test('the address abroad goes to the right person', () => {
+  const abroad = { rare: ['afara'], r_afaraLoc: 'Torino', a_afara: 'da', a_n_afaraLoc: 'Paris' };
+  assert.equal(textAt({ calitate: 'indreptatit', ...abroad }, 'Text17'), 'TORINO');
+  assert.equal(textAt({ calitate: 'indreptatit', ...abroad }, 'Text46'), undefined);
+  assert.equal(textAt({ calitate: 'mandatar', ...abroad }, 'Text17'), 'PARIS');
+  assert.equal(textAt({ calitate: 'mandatar', ...abroad }, 'Text46'), 'TORINO');
+});
+
+test('suggestions follow the source until the user changes them', () => {
+  let data: Data = { ...form.defaults(), calitate: 'indreptatit' };
+  data = answer(field('a_nume'), 'Pop', data);
+  data = answer(field('a_nume'), 'Popa', data);
+  assert.equal(data.copil1_nume, 'Popa');
+  data = answer(field('copil1_nume'), 'Ionescu', data);
+  data = answer(field('a_nume'), 'Popescu', data);
+  assert.equal(data.copil1_nume, 'Ionescu');
+  data = answer(field('iban'), 'RO49 BTRL 1B31 0075 9384 0000', data);
+  assert.equal(data.banca, 'Banca Transilvania');
+});
+
+test('impossible or half-typed dates are caught and never printed', () => {
+  assert.notEqual(v.date('2024-02-30'), '');
+  assert.equal(textAt({ ...form.defaults(), a_data: '05.03' }, 'Text8'), undefined);
 });
 
 test('a period cannot end before it starts', () => {

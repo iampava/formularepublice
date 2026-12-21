@@ -7,7 +7,22 @@ export const allFields = (form: Form) => form.steps.flatMap((s) => s.sections.fl
 const isMirrored = (field: Field, data: Data) => Boolean(field.mirror?.when(data));
 
 /** Should the user be asked for this field right now? */
-export const isVisible = (field: Field, data: Data): boolean => !isMirrored(field, data) && (!field.show || field.show(data));
+export const isVisible = (field: Field, data: Data): boolean =>
+  !isMirrored(field, data) && !field.derive?.when(data) && (!field.show || field.show(data));
+
+export const optionsFor = (field: Field, data: Data) => (field.options ?? []).filter((o) => !o.show || o.show(data));
+
+/** Sets an answer and refreshes the suggestions it feeds, unless the user has changed those. Returns new data. */
+export function answer(field: Field, value: Value, data: Data): Data {
+  const next: Data = { ...data, [field.key]: value };
+  if (field.fills) {
+    const before = field.fills(String(data[field.key] ?? ''), data);
+    for (const [key, suggestion] of Object.entries(field.fills(String(value ?? ''), next))) {
+      if (!data[key] || data[key] === before[key]) next[key] = suggestion;
+    }
+  }
+  return next;
+}
 
 /** The value that ends up in the PDF: hidden answers are dropped, mirrored ones are followed. */
 export function resolve(form: Form, field: Field, data: Data): Value {
@@ -18,14 +33,20 @@ export function resolve(form: Form, field: Field, data: Data): Value {
     if (!source) throw new Error(`Întrebare necunoscută: ${from}`);
     return resolve(form, source, data);
   }
-  return isVisible(field, data) ? data[field.key] : undefined;
+  if (field.derive?.when(data)) return field.derive.get(data);
+  if (!isVisible(field, data)) return undefined;
+  const value = data[field.key];
+  if (!Array.isArray(value)) return value;
+  const offered = optionsFor(field, data).map((o) => o.value);
+  return value.filter((v) => offered.includes(v));
 }
 
 const isEmpty = (v: Value) => v === undefined || v === null || v === false || String(v).trim() === '' || (Array.isArray(v) && !v.length);
 
 export function errorFor(field: Field, data: Data): string {
   if (!isVisible(field, data)) return '';
-  const v = data[field.key];
+  let v = data[field.key];
+  if (Array.isArray(v)) v = v.filter((x) => optionsFor(field, data).some((o) => o.value === x));
   if (isEmpty(v)) {
     const required = typeof field.req === 'function' ? field.req(data) : field.req;
     if (!required) return '';

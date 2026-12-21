@@ -1,6 +1,7 @@
 import { PDFDocument, PDFDict, PDFName, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { allFields, resolve } from './model';
+import { date } from './validators';
 import type { Data, Form, Layout, Target } from './types';
 
 export type Mark = { target: Target; text?: string; tick?: boolean };
@@ -21,6 +22,7 @@ export function planMarks(form: Form, data: Data): Mark[] {
     if (!field.pdf) continue;
     let text = String(value).normalize('NFC').trim();
     if (field.type === 'date') {
+      if (date(text)) continue; // half-typed
       const [y, m, d] = text.split('-');
       text = field.long ? `${d}.${m}.${y}` : d + m + y.slice(2);
     } else if (field.check === 'iban' || field.check === 'phone') {

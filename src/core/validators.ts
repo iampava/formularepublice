@@ -25,7 +25,10 @@ export function email(v: string): string {
 }
 
 export function date(v: string): string {
-  return /^(19|20)\d{2}-\d{2}-\d{2}$/.test(v) ? '' : 'Data nu este validă.';
+  const bad = 'Scrieți data ca zi.lună.an, de exemplu 05.03.2024.';
+  if (!/^(19|20)\d{2}-\d{2}-\d{2}$/.test(v)) return bad;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v) ? '' : 'Această dată nu există.';
 }
 
 export function sector(v: string): string {
