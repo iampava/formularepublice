@@ -1,9 +1,10 @@
 ---
 import { catalog } from '@formulare/forms';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import PaperPreview from '@/components/PaperPreview.astro';
 import { SuggestForm } from '@/components/SuggestForm';
 import Base from '@/layouts/Base.astro';
+import { officialForms } from '@/lib/official';
 import { formPath } from '@/lib/paths';
 
 const institutions = [...new Set(catalog.map((f) => f.institution))].sort();
@@ -55,6 +56,20 @@ const facts = [
           </ul>
         </div>
       ))}
+      <div class="mt-14">
+        <h3 class="text-2xl font-bold">Direct pe site-ul ANAF</h3>
+        <p class="mt-2 max-w-prose text-muted-foreground">Pe portalul ANAF completați în browser, fără Adobe Reader. La depunerea online vă trebuie de obicei cont în Spațiul Privat Virtual.</p>
+        <ul class="mt-5 divide-y border-y">
+          {officialForms.map((f) => (
+            <li>
+              <a href={f.url} target="_blank" rel="noopener" class="group flex items-center justify-between gap-4 py-5">
+                <span><strong class="text-lg font-semibold group-hover:underline">{f.title}</strong><span class="block text-muted-foreground">{f.description}</span></span>
+                <ExternalLink className="size-5 shrink-0 text-primary" aria-hidden /><span class="sr-only">(se deschide într-o filă nouă)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
 
     <section class="mx-auto grid max-w-6xl gap-10 px-5 pt-28 md:grid-cols-3">
