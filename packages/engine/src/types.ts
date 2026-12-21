@@ -5,7 +5,7 @@ export type Value = string | string[] | boolean | undefined;
 export type Data = Record<string, any>;
 export type When = (data: Data) => boolean;
 
-/** A measured place on the PDF (points, origin bottom-left). See tools/build_layout.py. */
+/** A measured place on the PDF (points, origin bottom-left). Measured by packages/importer. */
 export interface TextSpot { page: number; x: number; y: number; w: number; cells?: number }
 export interface CheckSpot { page: number; /** Centre x, centre y, half-size of the X. */ check: [number, number, number] }
 export type Layout = Record<string, TextSpot | CheckSpot>;
