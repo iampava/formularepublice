@@ -37,13 +37,14 @@ export function planMarks(form: Form, data: Data): Mark[] {
 
 export interface FillInput {
   form: Form;
+  title: string;
   data: Data;
   layout: Layout;
   template: ArrayBuffer | Uint8Array;
   fontBytes: ArrayBuffer | Uint8Array;
 }
 
-export async function fillPdf({ form, data, template, layout, fontBytes }: FillInput): Promise<Uint8Array> {
+export async function fillPdf({ form, title, data, template, layout, fontBytes }: FillInput): Promise<Uint8Array> {
   const doc = await PDFDocument.load(template);
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(fontBytes);
@@ -94,6 +95,6 @@ export async function fillPdf({ form, data, template, layout, fontBytes }: FillI
       page.drawText(str, { x: spot.x + 2, y: spot.cells ? y + 1.8 : y, size, font, color: INK });
     }
   }
-  doc.setTitle(form.title);
+  doc.setTitle(title);
   return doc.save();
 }

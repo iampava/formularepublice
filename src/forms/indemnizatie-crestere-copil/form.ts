@@ -2,31 +2,16 @@
 // `pdf` names refer to layout.json. `mirror` = take the answer from another question.
 
 import { cnp } from '../../core/validators';
+import * as kit from '../../core/kit';
+import { ACTE_RO, ACTE_STRAINI, CERTIFICAT, addressFields, always, and, bankFromIban, has, mirrorFrom, only } from '../../core/kit';
 import type { Data, Field, Form, Option, Step, When } from '../../core/types';
 
 const T = (n: number) => `Text${n}`;
 const C = (n: number) => `Check Box${n}`;
-const opt = (value: string, label: string, box?: number, hint?: string): Option => ({ value, label, hint, pdf: box ? C(box) : undefined });
-const nuDa = (nu: number, da: number) => [opt('nu', 'Nu', nu), opt('da', 'Da', da)];
-
-const ACTE_RO = [
-  opt('CI', 'CI – carte de identitate'),
-  opt('BI', 'BI – buletin de identitate'),
-  opt('CIP', 'CIP – carte de identitate provizorie'),
-  opt('P', 'P – pașaport'),
-];
-const ACTE_STRAINI = [
-  opt('PST', 'PST – permis de ședere temporară'),
-  opt('PSTL', 'PSTL – permis de ședere pe termen lung'),
-  opt('DI', 'DI – document de identitate'),
-  opt('CR', 'CR – carte de rezidență'),
-  opt('CRP', 'CRP – carte de rezidență permanentă'),
-];
-const CERTIFICAT = opt('CN', 'CN – certificat de naștere');
-
-const JUDETE = ('Alba,Arad,Argeș,Bacău,Bihor,Bistrița-Năsăud,Botoșani,Brașov,Brăila,București,Buzău,Caraș-Severin,Călărași,' +
-  'Cluj,Constanța,Covasna,Dâmbovița,Dolj,Galați,Giurgiu,Gorj,Harghita,Hunedoara,Ialomița,Iași,Ilfov,Maramureș,Mehedinți,' +
-  'Mureș,Neamț,Olt,Prahova,Satu Mare,Sălaj,Sibiu,Suceava,Teleorman,Timiș,Tulcea,Vaslui,Vâlcea,Vrancea').split(',');
+const opt = (value: string, label: string, box?: number, hint?: string): Option => kit.opt(value, label, box ? C(box) : undefined, hint);
+const nuDa = (nu: number, da: number) => kit.nuDa(C(nu), C(da));
+const fromList = (key: string, label: string, list: string, item: string, nu: number, da: number, applies?: When) =>
+  kit.fromList(key, label, list, item, C(nu), C(da), applies);
 
 const PERIOADE = [
   'Indemnizație de șomaj sau stagiu de cotizare în concedieri colective',
@@ -57,27 +42,12 @@ const PERIOADE = [
   return opt(code, `${code} – ${label}`);
 });
 
-const always: When = () => true;
-const and = (...fns: When[]): When => (d) => fns.every((f) => f(d));
-const has = (d: Data, key: string, value: string) => (d[key] ?? []).includes(value);
-
-/** Apply a common `show` and per-key mirror to a list of fields. */
-const only = (when: When, fields: Field[]): Field[] => fields.map((f): Field => ({ ...f, show: f.show ? and(when, f.show) : when }));
-const mirrorFrom = (when: When, from: string, to: RegExp, fields: Field[]): Field[] =>
-  fields.map((f) => ({ ...f, mirror: { when, key: f.key.replace(to, from) } }));
-
 const self: When = (d) => d.calitate === 'indreptatit';
 const notSelf: When = (d) => Boolean(d.calitate) && !self(d);
 /** Chapter C is only for applicants acting for someone else, unless the user asks for a copy of A. */
 const copyToC: When = (d) => self(d) && Boolean(d.copiazaC);
 const other: When = (d) => d.altParinte === 'da';
 const cFields = (fields: Field[]) => only(notSelf, mirrorFrom(copyToC, 'a', /^c/, fields));
-
-/** A Nu/Da pair on paper that we ask as one tick in a checklist. No tick on paper until the list is answered. */
-const fromList = (key: string, label: string, list: string, item: string, nu: number, da: number, applies = always): Field => ({
-  key, label, type: 'choice', options: nuDa(nu, da),
-  derive: { when: always, get: (d) => (applies(d) && d[list]?.length ? (has(d, list, item) ? 'da' : 'nu') : undefined) },
-});
 
 const surname = (d: Data, v: string): Record<string, string> =>
   self(d) ? Object.fromEntries([1, 2, 3, 4].map((i) => [`copil${i}_nume`, v])) : {};
@@ -98,17 +68,8 @@ const idCard = (p: string, t: number): Field[] => [
   { key: `${p}_eliberat`, label: 'Emis de', w: 3, req: true, pdf: T(t + 4), hint: 'Ex.: SPCLEP Iași' },
   { key: `${p}_data`, label: 'Data emiterii', type: 'date', w: 3, req: true, pdf: T(t + 5), hint: 'Pe buletin: prima dată de la „Valabilitate”' },
 ];
-const inBucuresti = (k: string): When => (d) => /^bucure/i.test(`${d[`${k}_jud`] ?? ''}`.trim()) || /^bucure/i.test(`${d[`${k}_loc`] ?? ''}`.trim());
-const address = (k: string, t: number, [loc, jud] = [t + 6, t + 7]): Field[] => [
-  { key: `${k}_jud`, label: 'Județul', w: 3, req: true, pdf: T(jud), suggest: JUDETE },
-  { key: `${k}_loc`, label: 'Localitatea', w: 3, req: true, pdf: T(loc) },
-  { key: `${k}_sector`, label: 'Sectorul', w: 3, req: true, check: 'sector', numeric: true, pdf: T(t + 5), show: inBucuresti(k) },
-  { key: `${k}_str`, label: 'Strada', w: 4, req: true, pdf: T(t), auto: 'address-line1' },
-  { key: `${k}_nr`, label: 'Nr.', w: 2, pdf: T(t + 1) },
-  { key: `${k}_bl`, label: 'Bloc', w: 2, pdf: T(t + 2) },
-  { key: `${k}_sc`, label: 'Scara', w: 2, pdf: T(t + 3) },
-  { key: `${k}_ap`, label: 'Apart.', w: 2, pdf: T(t + 4) },
-];
+const address = (k: string, t: number, [loc, jud] = [t + 6, t + 7]): Field[] =>
+  addressFields(k, { str: T(t), nr: T(t + 1), bl: T(t + 2), sc: T(t + 3), ap: T(t + 4), sector: T(t + 5), loc: T(loc), jud: T(jud) });
 const contact = (p: string, t: number): Field[] => [
   { key: `${p}_mobil`, label: 'Telefon mobil', req: p === 'a', check: 'phone', tel: true, pdf: T(t + 1), auto: 'tel' },
   { key: `${p}_mail`, label: 'E-mail', check: 'email', pdf: T(t + 3), auto: 'email' },
@@ -218,20 +179,12 @@ const BENEFICII = [
   { k: 'spr', box: 88, t: 106, label: 'Sprijin lunar' },
 ];
 
-/** Bank codes inside a Romanian IBAN. Unknown ones are simply typed by the user. */
-const BANCI: Record<string, string> = {
-  BTRL: 'Banca Transilvania', RNCB: 'BCR', BRDE: 'BRD', INGB: 'ING Bank', RZBR: 'Raiffeisen Bank', BACX: 'UniCredit Bank',
-  CECE: 'CEC Bank', UGBI: 'Garanti BBVA', REVO: 'Revolut Bank', BREL: 'Libra Internet Bank',
-};
-
 const studies = (key: string, label: string, show: When, boxes?: number[]): Field => ({
   key, label, type: 'choice', req: true, show,
   options: ['Fără studii', 'Generale', 'Medii', 'Superioare'].map((l, i) => opt(l, l, boxes?.[i])),
 });
 
 const form: Form = {
-  id: 'indemnizatie-crestere-copil-2',
-  title: 'Cerere pentru indemnizația de creștere a copilului',
   prepare: ['actul dvs. de identitate', 'certificatul de naștere al copilului', 'IBAN-ul, dacă vreți banii în cont', 'actul de identitate al celuilalt părinte, dacă dă și el declarația'],
   fileName: (d) => ['cerere-indemnizatie', d.a_nume, d.a_prenume].filter(Boolean).join('-'),
   defaults: () => {
@@ -370,7 +323,7 @@ const form: Form = {
         { key: 'plata', type: 'choice', label: 'Doresc banii', req: true, options: [opt('cont', 'În cont bancar', 82), opt('posta', 'Prin mandat poștal', 81), opt('altele', 'Altfel', 83)] },
         ...only((d) => d.plata === 'cont', [
           { key: 'iban', label: 'IBAN', req: true, check: 'iban', pdf: T(96), hint: 'Îl găsiți în aplicația băncii. Începe cu RO.',
-            fills: (v: string) => ({ banca: BANCI[v.replace(/\s/g, '').slice(4, 8).toUpperCase()] ?? '' }) },
+            fills: (v: string) => ({ banca: bankFromIban(v) }) },
           { key: 'banca', label: 'Banca', req: true, pdf: T(97) },
           { key: 'titularEu', type: 'check', label: 'Contul este pe numele meu' },
           { key: 'titular', label: 'Pe numele cui este contul?', req: true, pdf: T(95),
@@ -424,7 +377,8 @@ const form: Form = {
         { key: 'diz_c', type: 'choice', label: 'Aveți o dizabilitate?', req: true, show: copyToC, options: [opt('nu', 'Nu'), opt('da', 'Da')] }] }],
     },
   ],
-  /** Attachments that the form itself asks for, given the answers. */
+  after: (d) => ['Tipăriți cererea și semnați-o la pagina 4.', ...(other(d) ? ['Celălalt părinte semnează declarația de la pagina 5.'] : []),
+    'Lăsați liberă caseta „Certificare primar” de pe prima pagină.'],
   attachments: (d) => {
     const list = [];
     const jobs = (d.ocupatie ?? []).filter((o: string) => ['elev', 'student', 'salariat', 'somer', 'pensionar'].includes(o));

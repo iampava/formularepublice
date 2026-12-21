@@ -1,9 +1,7 @@
 import './style.css';
 import { answer, errorFor, isVisible, optionsFor, stepErrors } from './core/model';
-import type { Data, Field, Layout, Option, Step, Value } from './core/types';
-import form from './forms/indemnizatie-crestere-copil/form';
-import layoutJson from './forms/indemnizatie-crestere-copil/layout.json';
-import templateUrl from './forms/indemnizatie-crestere-copil/template.pdf?url';
+import type { Data, Field, Form, Layout, Option, Step, Value } from './core/types';
+import { catalog, loadForm, type Entry } from './forms';
 import fontUrl from './fonts/FormulareSans-Bold.ttf?url';
 
 type Child = Node | string | false | null | undefined;
@@ -22,22 +20,26 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, 
 
 // ---- State: only in this tab (sessionStorage), gone when the tab closes.
 
-const STORE = `formular:${form.id}`;
+let entry: Entry;
+let form: Form;
+let layout: Layout;
+let templateUrl: string;
+const store = () => `formular:${entry.id}:2`;
 interface State { data: Data; step: number; seen: number[] }
 /** `step` -1 is the start page. */
 const load = (): State => {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(STORE) ?? '');
+    const saved = JSON.parse(sessionStorage.getItem(store()) ?? '');
     if (saved?.data && (saved.step === -1 || form.steps[saved.step])) return saved;
   } catch { /* nothing saved, or storage is blocked */ }
   return { data: form.defaults(), step: -1, seen: [] };
 };
-const saved = load();
-let { data, step: current } = saved;
-const visited = new Set<number>(saved.seen);
+let data: Data = {};
+let current = -1;
+const visited = new Set<number>();
 const save = () => {
   try {
-    sessionStorage.setItem(STORE, JSON.stringify({ data, step: current, seen: [...visited] }));
+    sessionStorage.setItem(store(), JSON.stringify({ data, step: current, seen: [...visited] }));
   } catch { /* the form still works, it just won't survive a refresh */ }
 };
 /** Indexes of the steps that apply to this user. */
@@ -246,7 +248,7 @@ const fileName = () => `${form.fileName(data).normalize('NFD').replace(/\p{M}/gu
 
 async function makePdf() {
   const [{ fillPdf }, template, fontBytes] = await Promise.all([import('./core/pdf'), bytes(templateUrl), bytes(fontUrl)]);
-  const pdf = await fillPdf({ form, data, layout: layoutJson as unknown as Layout, template, fontBytes });
+  const pdf = await fillPdf({ form, title: entry.title, data, layout, template, fontBytes });
   return new Blob([pdf as Uint8Array<ArrayBuffer>], { type: 'application/pdf' });
 }
 
@@ -280,9 +282,7 @@ function review() {
         ` ${errors.map((e) => e.field.label.toLocaleLowerCase('ro').replace(/^(cnp|iban)$/, (x) => x.toUpperCase())).join(', ')}`)))),
     h('section', { class: 'card' }, h('h2', {}, 'După descărcare'),
       h('ul', { class: 'plain' },
-        h('li', {}, 'Tipăriți cererea și semnați-o la pagina 4.'),
-        data.altParinte === 'da' && h('li', {}, 'Celălalt părinte semnează declarația de la pagina 5.'),
-        h('li', {}, 'Lăsați liberă caseta „Certificare primar” de pe prima pagină.')),
+        ...form.after(data).map((t) => h('li', {}, t))),
       attachments.length > 0 && h('div', {}, h('h3', {}, 'De atașat, conform formularului'), h('ul', { class: 'plain' }, ...attachments.map((a) => h('li', {}, a))),
         h('p', { class: 'hint' }, 'Instituția poate cere și alte documente.'))),
   ];
@@ -299,7 +299,7 @@ function reset() {
 
 function startPage() {
   return h('main', { class: 'start' },
-    h('h1', { tabindex: '-1' }, form.title),
+    h('h1', { tabindex: '-1' }, entry.title),
     h('p', { class: 'intro' }, 'Răspundeți la câteva întrebări, pe rând. La final primiți formularul oficial completat, gata de tipărit și semnat.'),
     h('section', { class: 'card' }, h('h2', {}, 'Să aveți la îndemână'), h('ul', { class: 'plain' }, ...form.prepare.map((p) => h('li', {}, p)))),
     h('button', { type: 'button', class: 'primary big', onclick: () => go(0) }, 'Începe'),
@@ -324,14 +324,48 @@ function stepPage(step: Step) {
         !step.final && h('button', { type: 'submit', class: 'primary' }, 'Continuă'))));
 }
 
+function frame(footer: string, ...body: Child[]) {
+  document.getElementById('app')!.replaceChildren(
+    h('header', { class: 'top' }, h('a', { href: '#/' }, 'Formulare România'), current >= 0 && h('button', { type: 'button', class: 'quiet', onclick: reset }, 'Șterge datele')),
+    ...body.filter((c): c is Node => c instanceof Node),
+    h('footer', {}, footer));
+}
+
 function render() {
   refreshers = [];
   const started = current >= 0;
-  document.getElementById('app')!.replaceChildren(
-    h('header', { class: 'top' }, h('strong', {}, form.title), started && h('button', { type: 'button', class: 'quiet', onclick: reset }, 'Șterge datele')),
-    h('div', { class: started ? 'shell' : 'shell single' }, started && progress(), started ? stepPage(form.steps[current]) : startPage()),
-    h('footer', {}, 'Aplicație neoficială. Folosește modelul DAS Iași din 2021; întrebați instituția dacă îl acceptă în continuare.'));
+  frame(`Aplicație neoficială. Formular: ${entry.source}. Întrebați instituția dacă îl acceptă în continuare.`,
+    h('div', { class: started ? 'shell' : 'shell single' }, started && progress(), started ? stepPage(form.steps[current]) : startPage()));
   refresh();
 }
 
-render();
+// ---- Home page and routing: #/ or #/<form id>
+
+function home() {
+  current = -1;
+  document.title = 'Formulare România';
+  frame('Aplicație neoficială, fără legătură cu instituțiile statului.', h('div', { class: 'shell single' }, h('main', { class: 'start' },
+    h('h1', { tabindex: '-1' }, 'Ce formular aveți de completat?'),
+    h('p', { class: 'intro' }, 'Răspundeți la întrebări simple și primiți formularul oficial completat, gata de tipărit. Datele rămân pe dispozitivul dvs.'),
+    h('ul', { class: 'forms' }, ...catalog.map((f) => h('li', {}, h('a', { href: `#/${f.id}` },
+      h('small', {}, f.institution), h('strong', {}, f.title), h('span', {}, f.description))))))));
+}
+
+async function route() {
+  const found = catalog.find((f) => f.id === location.hash.slice(2));
+  if (!found) return home();
+  const loaded = await loadForm(found.id);
+  entry = found;
+  ({ form, layout, templateUrl } = loaded);
+  const saved = load();
+  ({ data, step: current } = saved);
+  visited.clear();
+  saved.seen.forEach((i) => visited.add(i));
+  touched.clear();
+  document.title = entry.title;
+  render();
+  window.scrollTo(0, 0);
+}
+
+window.addEventListener('hashchange', route);
+void route();

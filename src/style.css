@@ -22,10 +22,14 @@ button, input, select { font: inherit; color: inherit; }
 h1:focus { outline: none; }
 
 .top { background: var(--blue); color: #fff; padding: 14px 24px; display: flex; gap: 16px; align-items: center; justify-content: space-between; }
-.top strong, .top span { display: block; }
-.top span { font-size: .875rem; color: #cbd9e6; }
+.top a { color: #fff; font-weight: 650; text-decoration: none; }
 .shell { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px; }
 .shell.single { grid-template-columns: minmax(0, 600px); justify-content: center; }
+.forms { list-style: none; display: grid; gap: 12px; }
+.forms a { display: block; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 18px 20px; color: inherit; text-decoration: none; }
+.forms a:hover { border-color: var(--blue); }
+.forms small, .forms span { display: block; color: var(--muted); }
+.forms strong { font-size: 1.1rem; color: var(--blue); }
 .start .card { margin-bottom: 24px; }
 
 .steps { position: sticky; top: 24px; align-self: start; }
