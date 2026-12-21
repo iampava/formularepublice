@@ -1,0 +1,30 @@
+// pnpm preview-form <id>
+// Fills in every place of a form's layout.json, to check the positions by eye: .import/<id>/filled.pdf and filled-<n>.png
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { createServer } from 'vite';
+import type { Field, Form, Layout } from '@formulare/engine/types';
+import { renderPages } from './analyze.ts';
+import { ROOT, fail, formDir, workDir } from './paths.ts';
+
+const id = process.argv[2];
+if (!id || !existsSync(join(formDir(id), 'layout.json'))) fail('Usage: pnpm preview-form <id>, where packages/forms/forms/<id>/layout.json exists');
+const read = (name: string) => readFileSync(join(formDir(id), name));
+
+const layout: Layout = JSON.parse(read('layout.json').toString());
+const fields = Object.entries(layout).map(([key, spot]): Field => ('check' in spot
+  ? { key, label: key, type: 'choice', options: [{ value: 'x', label: 'x', pdf: key }] }
+  : { key, label: key, pdf: key }));
+const data = Object.fromEntries(Object.entries(layout).map(([key, spot]) => [key, 'check' in spot ? 'x' : 'Șț'.repeat(20).slice(0, spot.cells ?? 6)]));
+const form: Form = { prepare: [], fileName: () => '', defaults: () => ({}), attachments: () => [], after: () => [], steps: [{ group: '', title: '', sections: [{ fields }] }] };
+
+// The engine's imports have no file extensions, so it needs Vite to load.
+const vite = await createServer({ root: join(ROOT, 'packages/importer'), configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, ws: false } });
+const { fillPdf } = await vite.ssrLoadModule('@formulare/engine/pdf') as typeof import('@formulare/engine/pdf');
+const pdf = await fillPdf({ form, title: 'preview', data, layout, template: read('template.pdf'), fontBytes: readFileSync(join(ROOT, 'packages/engine/assets/FormulareSans-Bold.ttf')) });
+await vite.close();
+
+const dir = workDir(id);
+mkdirSync(dir, { recursive: true });
+writeFileSync(join(dir, 'filled.pdf'), pdf);
+for (const file of await renderPages(join(dir, 'filled.pdf'), dir, { prefix: 'filled' })) console.log(file);

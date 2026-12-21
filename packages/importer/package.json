@@ -4,8 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "preview": "vitest run --config tools/preview.config.ts",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
   },
-  "dependencies": { "@formulare/engine": "workspace:*" }
+  "dependencies": {
+    "@formulare/engine": "workspace:*",
+    "@napi-rs/canvas": "^1.2.1",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "pdf-lib": "^1.17.1"
+  }
 }

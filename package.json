@@ -11,7 +11,10 @@
     "build": "pnpm --filter @formulare/web build",
     "preview": "pnpm --filter @formulare/web preview",
     "typecheck": "pnpm -r --parallel typecheck",
-    "test": "pnpm -r --parallel test"
+    "test": "pnpm -r --parallel test",
+    "import-form": "node packages/importer/src/import-form.ts",
+    "preview-form": "node packages/importer/src/preview-form.ts",
+    "render-pdf": "node packages/importer/src/render-pdf.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
