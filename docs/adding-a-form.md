@@ -1,5 +1,9 @@
 # Adding a form
 
+The quick way: `pnpm import-form form.pdf --source "where it comes from"`, or give the PDF to Claude Code in this repository and say
+"add this form". Both follow this guide (see `.claude/skills/add-form/`). The first needs Claude Code installed; add `--analyze-only`
+to only measure the PDF.
+
 Create `packages/forms/forms/<id>/` with these files. Nothing else needs changing: the home page and tests find it by itself.
 
 | File | What it is |
@@ -17,19 +21,34 @@ Text the visitor reads is Romanian. Everything else is English: folder names, qu
 
 ## 1. Template and layout
 
-Look at every page first (`pdftoppm -r 100 -png`).
+```bash
+pnpm import-form form.pdf --analyze-only
+```
 
-- **PDF with fields** (`pdfinfo` says `Form: AcroForm`): `python3 packages/importer/tools/build_layout.py template.pdf > layout.json` measures the printed boxes.
-- **Flat PDF**: write `layout.json` by hand, with descriptive names. `python3 packages/importer/tools/grid.py template.pdf <page> out.png [crop]` shows coordinates.
-- **XFA / "Please wait..." PDF**: not usable. Find the flat version, usually the annex of the order that approved the form.
+writes to `.import/<file name>/` (not committed):
+
+- `layout.json`: a draft of every place to fill in, in reading order, measured from the printed boxes (input fields in PDFs are often misplaced);
+- `inventory.md`: the same places with kind, number of boxes and nearest label;
+- `page-<n>.png`: the pages with every place numbered. Compare these with the inventory first.
+
+Copy `template.pdf` and `layout.json` to the form's folder. Give the places descriptive names, delete what isn't a place, and add what is missing.
+The analysis can't know about big empty text areas, blanks without a line or box, or tables drawn with characters; on scanned pages it also mistakes some print for places.
+
+PDFs that can't be used are refused with an explanation. The common one is XFA ("Please wait..."): find the flat version, usually the annex of the order that approved the form.
 
 Coordinates are points from the bottom-left corner; `page` starts at 0. `{page, x, y, w}` is a line of text (y = the printed line),
-`cells: n` puts one character per box, `{page, check: [centreX, centreY, halfSize]}` is a tick box.
-
-Check with every place filled in, and look at the result up close:
+`cells: n` puts one character per box, `{page, check: [centreX, centreY, halfSize]}` is a tick box. To read off coordinates:
 
 ```bash
-FORM=<id> OUT=<dir> pnpm --filter @formulare/importer preview
+pnpm render-pdf template.pdf --page 2 --crop 50,600,300,700 --grid
+```
+
+Printed boxes can outnumber the characters that belong in them (a CNP has 13 digits even where 14 boxes are drawn): then use only as many as needed, from the left.
+
+Check with every place filled in, and look up close at `.import/<id>/filled.pdf` and `filled-<n>.png`:
+
+```bash
+pnpm preview-form <id>
 ```
 
 ## 2. Questions: simpler than the paper
