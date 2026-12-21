@@ -1,0 +1,20 @@
+// Every folder in forms/ is a form. Nothing to register by hand.
+import type { Form, Layout, Meta } from '@formulare/engine/types';
+
+const metas = import.meta.glob<Meta>('./forms/*/meta.json', { eager: true, import: 'default' });
+const forms = import.meta.glob<Form>('./forms/*/form.ts', { import: 'default' });
+const layouts = import.meta.glob<Layout>('./forms/*/layout.json', { import: 'default' });
+const templates = import.meta.glob<string>('./forms/*/template.pdf', { query: '?url', import: 'default' });
+
+/** What a page needs to know to list or link to a form; does not load the form itself. */
+export interface Entry extends Meta { id: string }
+
+export const catalog: Entry[] = Object.entries(metas)
+  .map(([path, meta]) => ({ id: path.split('/')[2], ...meta }))
+  .sort((a, b) => a.title.localeCompare(b.title, 'ro'));
+
+export async function loadForm(id: string) {
+  const at = (file: string) => `./forms/${id}/${file}`;
+  const [form, layout, templateUrl] = await Promise.all([forms[at('form.ts')](), layouts[at('layout.json')](), templates[at('template.pdf')]()]);
+  return { form, layout, templateUrl };
+}

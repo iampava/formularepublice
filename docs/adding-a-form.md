@@ -1,23 +1,25 @@
 # Adding a form
 
-Create `src/forms/<id>/` with these files. Nothing else needs changing: the home page and tests find it by itself.
+Create `packages/forms/forms/<id>/` with these files. Nothing else needs changing: the home page and tests find it by itself.
 
 | File | What it is |
 | --- | --- |
 | `template.pdf` | the official blank PDF, unmodified |
 | `layout.json` | where each answer goes on it |
 | `form.ts` | questions, conditions, and which layout place each answer goes to |
-| `meta.json` | `title`, `description`, `institution`, `source` (which official version, with order number/year) |
+| `meta.json` | `slug` (page address, Romanian), `title`, `description`, `institution`, `source` (which official version, with order number/year) |
 | `form.test.ts` | tests for this form's own rules |
 
-`src/forms/indemnizatie-crestere-copil/` is the reference example. Shared pieces are in `src/core/kit.ts`; types are documented in `src/core/types.ts`.
+`packages/forms/forms/child-raising-allowance/` is the reference example. Shared pieces are in `packages/engine/src/kit.ts`; types are documented in `packages/engine/src/types.ts`.
+
+Text the visitor reads is Romanian. Everything else is English: folder names, question keys, option values, comments, tests.
 
 ## 1. Template and layout
 
 Look at every page first (`pdftoppm -r 100 -png`).
 
-- **PDF with fields** (`pdfinfo` says `Form: AcroForm`): `python3 tools/build_layout.py template.pdf > layout.json` measures the printed boxes.
-- **Flat PDF**: write `layout.json` by hand, with descriptive names. `python3 tools/grid.py template.pdf <page> out.png [crop]` shows coordinates.
+- **PDF with fields** (`pdfinfo` says `Form: AcroForm`): `python3 packages/importer/tools/build_layout.py template.pdf > layout.json` measures the printed boxes.
+- **Flat PDF**: write `layout.json` by hand, with descriptive names. `python3 packages/importer/tools/grid.py template.pdf <page> out.png [crop]` shows coordinates.
 - **XFA / "Please wait..." PDF**: not usable. Find the flat version, usually the annex of the order that approved the form.
 
 Coordinates are points from the bottom-left corner; `page` starts at 0. `{page, x, y, w}` is a line of text (y = the printed line),
@@ -26,7 +28,7 @@ Coordinates are points from the bottom-left corner; `page` starts at 0. `{page, 
 Check with every place filled in, and look at the result up close:
 
 ```bash
-FORM=<id> OUT=<dir> npx vitest run --config tools/preview.config.ts
+FORM=<id> OUT=<dir> pnpm --filter @formulare/importer preview
 ```
 
 ## 2. Questions: simpler than the paper
@@ -44,5 +46,5 @@ This is the point of the project. A form that merely mirrors the paper is not do
 
 ## 3. Check
 
-`npm test` and `npm run build`, then complete the form in a real browser as a typical person would, download the PDF and look at every page.
+`pnpm test`, `pnpm typecheck` and `pnpm build`, then complete the form in a real browser as a typical person would, download the PDF and look at every page.
 Use made-up data only.

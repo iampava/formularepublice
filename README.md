@@ -1,27 +1,33 @@
 # Formulare România
 
-Aplicație web statică pentru completarea ușoară a formularelor oficiale. Utilizatorul răspunde la întrebări,
-iar aplicația scrie răspunsurile pe PDF-ul original. Totul se întâmplă în browser: datele nu sunt trimise nicăieri
-și sunt păstrate doar cât timp fila este deschisă (`sessionStorage`).
+A static website that makes Romanian government forms easy to fill in. People answer simple questions; the site writes
+the answers onto the official PDF, ready to print and sign. Everything happens in the browser: answers are never sent
+anywhere and are only kept while the tab is open (`sessionStorage`).
 
-Primul formular: **cererea pentru indemnizația de creștere a copilului** (Anexa 1 la HG 52/2011, varianta DAS Iași 2021).
+The site is in Romanian. Everything else in this repository (code, comments, docs) is in English.
 
-## Dezvoltare
+## Packages
+
+| Path | What it does |
+| --- | --- |
+| `apps/web` | The website: Astro, React, React Hook Form, Tailwind, shadcn/ui |
+| `packages/forms` | One folder per form: the blank PDF, where answers go on it, and the questions |
+| `packages/engine` | Form logic and PDF writing, shared by all forms. No UI |
+| `packages/importer` | Turns a blank PDF into a new folder in `packages/forms` |
+
+## Getting started
 
 ```bash
-npm install
+pnpm install
 ```
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
-`npm test` rulează testele, `npm run build` generează site-ul în `dist/`, care poate fi găzduit pe orice server de fișiere statice.
+`pnpm test`, `pnpm typecheck` and `pnpm build` check everything. The built site is in `apps/web/dist` and can be hosted on
+any static file server.
 
-## Structură
+## Adding a form
 
-- `src/forms/<formular>/`: câte un dosar pentru fiecare formular (PDF-ul original, poziția căsuțelor, întrebările)
-- `src/core/`: logica comună (vizibilitate, validări, scrierea în PDF, piese reutilizabile)
-- `src/main.ts`: interfața, generată din definiția formularului
-
-Cum se adaugă un formular nou: [docs/adding-a-form.md](docs/adding-a-form.md).
+See [docs/adding-a-form.md](docs/adding-a-form.md).

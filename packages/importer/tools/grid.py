@@ -1,7 +1,7 @@
 """Render a PDF page with a coordinate grid (points, origin bottom-left, as in layout.json).
 
 For templates without form fields, read positions off this image.
-Usage: python3 tools/grid.py template.pdf <page, from 1> out.png [x0 y0 x1 y1]   (optional crop, in points)
+Usage: python3 packages/importer/tools/grid.py template.pdf <page, from 1> out.png [x0 y0 x1 y1]   (optional crop, in points)
 """
 import sys
 

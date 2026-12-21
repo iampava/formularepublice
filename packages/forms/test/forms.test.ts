@@ -1,24 +1,25 @@
-// Checks that hold for every form in src/forms/.
+// Checks that hold for every form in forms/.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { describe, test } from 'vitest';
-import { allFields } from '../src/core/model';
-import { fillPdf } from '../src/core/pdf';
-import type { Form, Layout, Meta } from '../src/core/types';
+import { allFields } from '@formulare/engine/model';
+import { fillPdf } from '@formulare/engine/pdf';
+import type { Form, Layout, Meta } from '@formulare/engine/types';
 
-const root = new URL('../src/forms/', import.meta.url);
-const fontBytes = readFileSync(new URL('../src/fonts/FormulareSans-Bold.ttf', import.meta.url));
+const root = new URL('../forms/', import.meta.url);
+const fontBytes = readFileSync(new URL('../../engine/assets/FormulareSans-Bold.ttf', import.meta.url));
 
 for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)) {
   const file = (name: string) => readFileSync(new URL(`${id}/${name}`, root));
   describe(id, async () => {
-    const form: Form = (await import(`../src/forms/${id}/form.ts`)).default;
+    const form: Form = (await import(`../forms/${id}/form.ts`)).default;
     const layout: Layout = JSON.parse(file('layout.json').toString());
     const meta: Meta = JSON.parse(file('meta.json').toString());
     const fields = allFields(form);
 
     test('meta.json is complete', () => {
+      assert.match(meta.slug, /^[a-z0-9-]+$/);
       for (const key of ['title', 'description', 'institution', 'source'] as const) assert.ok(meta[key], key);
     });
 

@@ -3,7 +3,7 @@
 The template's widget rectangles are only approximately placed, so we render each
 page and look for the printed comb (baseline + vertical ticks) near every widget.
 
-Usage: python3 tools/build_layout.py src/forms/<form>/template.pdf > src/forms/<form>/layout.json
+Usage: python3 packages/importer/tools/build_layout.py packages/forms/forms/<form>/template.pdf > packages/forms/forms/<form>/layout.json
 Needs: pypdf, pdf2image (poppler), numpy
 """
 import json

@@ -59,8 +59,8 @@ export interface Field {
 export interface Section { title?: string; fields: Field[] }
 /** One screen. Consecutive steps with the same `group` are one entry in the sidebar. */
 export interface Step { group: string; title: string; intro?: string; sections: Section[]; show?: When; final?: boolean }
-/** meta.json: what the home page shows, without loading the form itself. */
-export interface Meta { title: string; description: string; institution: string; /** Which official version this is. */ source: string }
+/** meta.json: what the home page shows, without loading the form itself. All text is Romanian. */
+export interface Meta { /** Page address, in Romanian. */ slug: string; title: string; description: string; institution: string; /** Which official version this is. */ source: string }
 
 export interface Form {
   /** What to have at hand before starting. */

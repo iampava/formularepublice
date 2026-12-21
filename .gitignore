@@ -1,3 +1,6 @@
 node_modules/
 dist/
+.astro/
+.import/
 __pycache__/
+.claude/worktrees/
