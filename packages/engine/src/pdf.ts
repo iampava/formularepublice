@@ -95,6 +95,10 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
       page.drawText(str, { x: spot.x + 2, y: spot.cells ? y + 1.8 : y, size, font, color: INK });
     }
   }
+  if (form.pages) {
+    const keep = form.pages(data);
+    for (let i = pages.length - 1; i >= 0; i--) if (!keep.includes(i)) doc.removePage(i);
+  }
   doc.setTitle(title);
   return doc.save();
 }

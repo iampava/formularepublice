@@ -49,7 +49,7 @@ export interface Field {
   suggest?: string[];
   numeric?: boolean;
   tel?: boolean;
-  /** HTML autocomplete token. */
+  /** HTML autocomplete token. Only for the user's own details, never for other people's. */
   auto?: string;
   /** Dates only: DD.MM.YYYY on a plain line instead of DDMMYY in boxes. */
   long?: boolean;
@@ -68,6 +68,8 @@ export interface Form {
   fileName: (data: Data) => string;
   defaults: () => Data;
   steps: Step[];
+  /** Pages to keep in the download, from 0. Default: all of them. */
+  pages?: (data: Data) => number[];
   /** Papers the form itself asks for. */
   attachments: (data: Data) => string[];
   /** What to do with the printed form. */

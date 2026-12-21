@@ -55,8 +55,8 @@ const surname = (d: Data, v: string): Record<string, string> =>
 // ---- An adult. Order follows the Romanian identity card. `t` = number of the first PDF text field.
 
 const identity = (p: string, t: number, boxes: [number, number], country: Field['pdf']): Field[] => [
-  { key: `${p}_lastName`, label: 'Nume', w: 3, req: true, pdf: T(t), auto: 'family-name', fills: p === 'applicant' ? (v, d) => surname(d, v) : undefined },
-  { key: `${p}_firstName`, label: 'Prenume', w: 3, req: true, pdf: T(t + 1), auto: 'given-name' },
+  { key: `${p}_lastName`, label: 'Nume', w: 3, req: true, pdf: T(t), auto: p === 'applicant' ? 'family-name' : undefined, fills: p === 'applicant' ? (v, d) => surname(d, v) : undefined },
+  { key: `${p}_firstName`, label: 'Prenume', w: 3, req: true, pdf: T(t + 1), auto: p === 'applicant' ? 'given-name' : undefined },
   { key: `${p}_citizenship`, label: 'Cetățenie', type: 'choice', req: true, options: [opt('ro', 'Română', boxes[0]), opt('other', 'Altă țară', boxes[1])] },
   { key: `${p}_country`, label: 'Țara', req: true, pdf: country, show: (d) => d[`${p}_citizenship`] === 'other' },
 ];
@@ -69,10 +69,10 @@ const idCard = (p: string, t: number): Field[] => [
   { key: `${p}_issuedOn`, label: 'Data emiterii', type: 'date', w: 3, req: true, pdf: T(t + 5), hint: 'Pe buletin: prima dată de la „Valabilitate”' },
 ];
 const address = (k: string, t: number, [city, county] = [t + 6, t + 7]): Field[] =>
-  addressFields(k, { street: T(t), number: T(t + 1), building: T(t + 2), entrance: T(t + 3), apartment: T(t + 4), sector: T(t + 5), city: T(city), county: T(county) });
+  addressFields(k, { street: T(t), number: T(t + 1), building: T(t + 2), entrance: T(t + 3), apartment: T(t + 4), sector: T(t + 5), city: T(city), county: T(county) }, k === 'applicantId');
 const contact = (p: string, t: number): Field[] => [
-  { key: `${p}_mobile`, label: 'Telefon mobil', req: p === 'applicant', check: 'phone', tel: true, pdf: T(t + 1), auto: 'tel' },
-  { key: `${p}_email`, label: 'E-mail', check: 'email', pdf: T(t + 3), auto: 'email' },
+  { key: `${p}_mobile`, label: 'Telefon mobil', req: p === 'applicant', check: 'phone', tel: true, pdf: T(t + 1), auto: p === 'applicant' ? 'tel' : undefined },
+  { key: `${p}_email`, label: 'E-mail', check: 'email', pdf: T(t + 3), auto: p === 'applicant' ? 'email' : undefined },
 ];
 /** Landline and fax: on paper, but few people have them. */
 const moreContact = (p: string, t: number): Field[] => [

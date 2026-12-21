@@ -1,0 +1,42 @@
+---
+// The idea of the site in one picture: an answer typed normally lands on paper, one letter per box.
+const rows = [
+  { label: 'Nume', text: 'POPESCU', cells: 12 },
+  { label: 'Prenume', text: 'ȘTEFANIA', cells: 12 },
+  { label: 'La data de', text: '050321', cells: 6 },
+];
+let order = 0;
+---
+<figure class="mx-auto w-full max-w-md min-w-0" aria-label="Răspunsurile dvs. ajung pe formularul oficial, câte o literă în fiecare căsuță">
+  <div class="rounded-xl border bg-card p-5" aria-hidden="true">
+    <p class="font-semibold">Cum vă numiți?</p>
+    <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
+      <div><span class="font-medium">Nume</span><div class="mt-1 rounded-md border border-input px-3 py-2">Popescu</div></div>
+      <div><span class="font-medium">Prenume</span><div class="mt-1 rounded-md border border-input px-3 py-2">Ștefania</div></div>
+    </div>
+  </div>
+  <div class="mx-auto h-6 w-0.5 bg-primary" aria-hidden="true"></div>
+  <div class="rounded-xl border-4 border-cyan bg-white p-4 sm:p-5 font-serif text-black" aria-hidden="true">
+    <p class="text-sm font-bold underline">A1. DATE PERSONALE ALE SOLICITANTULUI</p>
+    {rows.map((row) => (
+      <div class="mt-3 flex items-end gap-2">
+        <span class="w-17 shrink-0 sm:w-20 text-sm font-bold">{row.label}</span>
+        <span class="flex">
+          {Array.from({ length: row.cells }, (_, i) => (
+            <span class="cell"><span class="ink" style={`--i:${row.text[i] ? order++ : 0}`}>{row.text[i]}</span></span>
+          ))}
+        </span>
+      </div>
+    ))}
+  </div>
+</figure>
+
+<style>
+  .cell { width: clamp(0.95rem, 4.9vw, 1.5rem); height: 1.4rem; display: grid; place-items: end center; border-bottom: 2px solid #000; background: linear-gradient(#000, #000) right bottom / 2px 40% no-repeat; }
+  .cell:first-child { border-left: 0; }
+  .ink { font: 700 1rem/1.3 "Inter Variable", sans-serif; color: var(--primary); }
+  @media (prefers-reduced-motion: no-preference) {
+    .ink { animation: write 160ms calc(350ms + var(--i) * 70ms) both; }
+    @keyframes write { from { opacity: 0; transform: translateY(-0.4rem); } }
+  }
+</style>

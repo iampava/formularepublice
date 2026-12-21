@@ -1,0 +1,65 @@
+---
+import { catalog } from '@formulare/forms';
+import PaperPreview from '@/components/PaperPreview.astro';
+import { SuggestForm } from '@/components/SuggestForm';
+import { buttonVariants } from '@/components/ui/button';
+import Base from '@/layouts/Base.astro';
+import { formPath } from '@/lib/paths';
+import { cn } from '@/lib/utils';
+
+const institutions = [...new Set(catalog.map((f) => f.institution))].sort();
+const facts = [
+  { title: 'Întrebări, nu rubrici', text: 'Întrebăm pe rând, pe înțelesul tuturor, și doar ce se aplică în cazul dvs.' },
+  { title: 'Formularul oficial', text: 'Scriem pe PDF-ul instituției, literă cu literă în căsuțe. Îl tipăriți, îl semnați și îl depuneți.' },
+  { title: 'Datele rămân la dvs.', text: 'CNP-ul, adresa și restul nu pleacă de pe dispozitiv. Se șterg când închideți pagina.' },
+];
+---
+<Base
+  title="Formulare România – completați ușor formularele instituțiilor"
+  description="Răspundeți la întrebări simple și primiți formularul oficial completat, gata de tipărit. Gratuit, fără cont, datele rămân pe dispozitivul dvs."
+>
+  <main>
+    <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-14 pb-16 lg:grid-cols-[1.1fr_1fr] lg:pt-20">
+      <div class="min-w-0">
+        <h1 class="text-4xl leading-[1.08] font-bold sm:text-5xl lg:text-6xl">Formularele statului, completate fără bătăi de cap</h1>
+        <p class="mt-5 max-w-prose text-lg text-muted-foreground">Răspundeți la câteva întrebări simple. Primiți PDF-ul oficial completat, gata de tipărit și semnat. Gratuit și fără cont.</p>
+        <a href="#formulare" class={cn(buttonVariants({ size: 'lg' }), 'mt-8 h-14 px-8 text-lg')}>Alegeți formularul</a>
+      </div>
+      <PaperPreview />
+    </section>
+
+    <section id="formulare" class="scroll-mt-6 border-y bg-card" aria-labelledby="formulare-titlu">
+      <div class="mx-auto max-w-6xl px-5 py-16">
+        <h2 id="formulare-titlu" class="text-3xl font-bold">Ce formular aveți de completat?</h2>
+        {institutions.map((institution) => (
+          <div class="mt-9">
+            <h3 class="font-sans text-base font-semibold text-muted-foreground">{institution}</h3>
+            <ul class="mt-3 grid gap-3 md:grid-cols-2">
+              {catalog.filter((f) => f.institution === institution).map((f) => (
+                <li>
+                  <a href={formPath(f.slug)} class="block h-full rounded-lg border bg-background p-5 outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/50">
+                    <strong class="font-heading text-lg leading-snug text-primary">{f.title}</strong>
+                    <span class="mt-1 block text-muted-foreground">{f.description}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p class="mt-9">Nu îl găsiți? <a class="font-medium text-primary underline underline-offset-4" href="#propune">Propuneți un formular</a></p>
+      </div>
+    </section>
+
+    <section class="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-3">
+      {facts.map((fact) => <div><h2 class="text-xl font-bold">{fact.title}</h2><p class="mt-2 text-muted-foreground">{fact.text}</p></div>)}
+    </section>
+
+    <section id="propune" class="mx-auto grid max-w-6xl scroll-mt-6 gap-10 px-5 pt-4 lg:grid-cols-2">
+      <div>
+        <h2 class="text-3xl font-bold">Ce formular v-a mâncat zilele?</h2>
+        <p class="mt-3 max-w-prose text-lg text-muted-foreground">Spuneți-ne ce formular să adăugăm. Cu cât îl cer mai mulți, cu atât apare mai repede.</p>
+      </div>
+      <SuggestForm client:visible />
+    </section>
+  </main>
+</Base>

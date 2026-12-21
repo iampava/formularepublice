@@ -28,6 +28,12 @@ pnpm dev
 `pnpm test`, `pnpm typecheck` and `pnpm build` check everything. The built site is in `apps/web/dist` and can be hosted on
 any static file server.
 
+Build settings, all optional, as environment variables:
+
+- `PUBLIC_SUGGEST_ENDPOINT`: where the "suggest a form" box sends its JSON (for example a Formspree address). Without it,
+  the box tells visitors that suggestions are not active yet.
+- `SITE_URL` and `BASE_PATH`: only when the site lives in a sub-folder, for example `BASE_PATH=/formulare-romania`.
+
 ## Adding a form
 
 See [docs/adding-a-form.md](docs/adding-a-form.md).

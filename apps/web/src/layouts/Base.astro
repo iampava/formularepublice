@@ -1,0 +1,37 @@
+---
+import '@/styles/global.css';
+import { homePath } from '@/lib/paths';
+
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+---
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={`${homePath}favicon.svg`} />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <header class="border-b bg-card">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
+        <a href={homePath} class="font-heading text-lg font-bold">Formulare România</a>
+        <nav class="flex gap-5 text-sm font-medium">
+          <a class="underline-offset-4 hover:underline" href={`${homePath}#formulare`}>Formulare</a>
+          <a class="underline-offset-4 hover:underline" href={`${homePath}#propune`}>Propune<span class="max-sm:hidden"> un formular</span></a>
+        </nav>
+      </div>
+    </header>
+    <div class="flex-1"><slot /></div>
+    <footer class="mt-20 border-t bg-card">
+      <div class="mx-auto max-w-6xl px-5 py-8 text-sm text-muted-foreground">
+        <slot name="footer" />
+        <p>Proiect independent, fără legătură cu instituțiile statului.</p>
+      </div>
+    </footer>
+  </body>
+</html>

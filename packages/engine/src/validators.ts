@@ -1,3 +1,5 @@
+import { parseAmount } from './amounts';
+
 // Each validator gets a trimmed, non-empty string and returns an error message or ''.
 
 export function cnp(v: string): string {
@@ -33,4 +35,8 @@ export function date(v: string): string {
 
 export function sector(v: string): string {
   return /^[1-6]$/.test(v) ? '' : 'Sectorul este între 1 și 6.';
+}
+
+export function amount(v: string): string {
+  return parseAmount(v) === undefined ? 'Scrieți suma doar cu cifre, de exemplu 2500.' : '';
 }

@@ -37,7 +37,8 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
     test('fills the PDF, keeping its pages and leaving no inputs', async () => {
       const template = file('template.pdf');
       const out = await PDFDocument.load(await fillPdf({ form, title: meta.title, layout, template, fontBytes, data: form.defaults() }));
-      assert.equal(out.getPageCount(), (await PDFDocument.load(template)).getPageCount());
+      const pages = form.pages?.(form.defaults()).length ?? (await PDFDocument.load(template)).getPageCount();
+      assert.equal(out.getPageCount(), pages);
       assert.equal(out.getForm().getFields().length, 0);
     });
   });

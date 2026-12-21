@@ -1,0 +1,187 @@
+// Request for a tax clearance certificate, for natural persons.
+// `pdf` names refer to layout.json. Printed parts that this form never fills in, because someone else submits the request then:
+// section B (shareholders asking about a company) and section D (notaries).
+
+import { addressFields, always, and, fromList, has, only, opt } from '@formulare/engine/kit';
+import type { Data, Field, Form, When } from '@formulare/engine/types';
+
+const isRepresented: When = (d) => Boolean(d.represented);
+const hasBusiness: When = (d) => has(d, 'situations', 'business');
+const hasDebts: When = (d) => has(d, 'situations', 'debts');
+const hasReceivables: When = (d) => has(d, 'extras', 'receivables');
+const isFilled = (key: string): When => (d) => Boolean(d[key]);
+const none = (label: string) => ({ ...opt('none', label), exclusive: true });
+
+/** An answer that is only written on paper, never asked. */
+const written = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined): Field =>
+  ({ key, label, pdf, derive: { when: always, get } });
+
+/** The shared address, plus the floor and postcode this form has. In Bucharest the city is not asked again. */
+const address = (who: string): Field[] => {
+  const place = (part: string) => `${who}_${part}`;
+  const fields = addressFields(who, {
+    county: place('county'), city: place('city'), sector: place('sector'), street: place('street'),
+    number: place('number'), building: place('building'), entrance: place('entrance'), apartment: place('apartment'),
+  }).map((f): Field => {
+    if (f.pdf === place('city')) return { ...f, derive: { when: (d) => /^bucure[sșş]ti$/i.test(String(d[`${who}_county`] ?? '').trim()), get: () => 'București' } };
+    if (f.pdf === place('street')) return { ...f, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
+    return f;
+  });
+  const apartment = fields.pop()!;
+  return [...fields,
+    { key: `${who}_floor`, label: 'Etaj', w: 2, pdf: place('floor') },
+    apartment,
+    { key: `${who}_postcode`, label: 'Cod poștal', w: 4, numeric: true, pdf: place('postcode') }];
+};
+
+/** One row of the unpaid amounts table. The next row appears once this one is started. */
+const debt = (n: number): Field[] => only((d) => hasDebts(d) && (n === 1 || isFilled(`debt${n - 1}_name`)(d)), [
+  { key: `debt${n}_name`, label: n === 1 ? 'Ce impozit sau contribuție?' : 'Altă sumă neplătită', req: n === 1, pdf: `debt${n}_name`, hint: n === 1 ? 'Ex.: impozit pe venit' : undefined },
+  { key: `debt${n}_principal`, label: 'Suma de bază (lei)', check: 'amount', numeric: true, w: 3, pdf: `debt${n}_principal`, show: isFilled(`debt${n}_name`) },
+  { key: `debt${n}_accessories`, label: 'Dobânzi și penalități (lei)', check: 'amount', numeric: true, w: 3, pdf: `debt${n}_accessories`, show: isFilled(`debt${n}_name`) },
+]);
+
+/** A public authority that owes money to the applicant. */
+const authority = (n: number): Field[] => only((d) => hasReceivables(d) && (n === 1 || isFilled('authority1_name')(d)), [
+  { key: `authority${n}_name`, label: n === 1 ? 'Ce autoritate vă datorează bani?' : 'Altă autoritate', req: n === 1, pdf: `authority${n}_name`, hint: n === 1 ? 'Ex.: Primăria Iași' : undefined },
+  { key: `authority${n}_document`, label: 'Numărul și data documentului primit de la ea', w: 4, req: true, show: isFilled(`authority${n}_name`), pdf: `authority${n}_document`, hint: 'Ex.: 123/05.03.2026' },
+  { key: `authority${n}_amount`, label: 'Suma (lei)', check: 'amount', numeric: true, w: 2, req: true, show: isFilled(`authority${n}_name`), pdf: `authority${n}_amount` },
+]);
+
+const today = () => {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+};
+/** The paper has separate places for day, month and year. */
+const datePart = (key: string, label: string, pdf: string, index: number) =>
+  written(key, label, pdf, (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signingDate ?? '') ? d.signingDate.split('-')[index] : undefined));
+
+const form: Form = {
+  prepare: [
+    'Buletinul',
+    'Dacă aveți PFA sau altă activitate independentă: codul fiscal și numărul din registrul comerțului',
+    'Dacă aveți sume neplătite la ANAF: ce sunt și cât datorați',
+  ],
+  fileName: (d) => `certificat-fiscal-${d.name || 'cerere'}`,
+  defaults: () => ({ copies: '1' }),
+  unused: [
+    'taxpayer_fax', 'representative_fax', // hardly anyone has one; the phone and e-mail are enough
+    'signer_position', // only for people signing on behalf of an organisation
+    'office_name', 'office_registration_number', 'office_registration_date', 'office_verifier_name', 'office_verifier_badge', // filled in by ANAF
+  ],
+  steps: [
+    {
+      group: 'Datele dvs.', title: 'Cine sunteți?',
+      intro: 'Aveți cont în Spațiul Privat Virtual (SPV)? Puteți cere certificatul direct de acolo, fără formularul pe hârtie.',
+      sections: [
+        { fields: [
+          { key: 'name', label: 'Numele și prenumele', req: true, pdf: 'taxpayer_name', auto: 'name', hint: 'Ca în buletin' },
+          { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, show: (d) => !d.hasNif },
+          { key: 'nif', label: 'NIF', req: true, numeric: true, show: (d) => Boolean(d.hasNif) },
+          written('taxpayerId', 'Cod de identificare fiscală', 'taxpayer_id', (d) => (d.hasNif ? d.nif : d.cnp)),
+          { key: 'hasNif', type: 'check', label: 'Nu am CNP, am număr de identificare fiscală (NIF)' },
+          { key: 'phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'taxpayer_phone' },
+          { key: 'email', label: 'E-mail', w: 3, check: 'email', auto: 'email', pdf: 'taxpayer_email' },
+        ] },
+        { fields: [
+          { key: 'represented', type: 'check', label: 'Completez pentru altcineva, ca împuternicit', hint: 'Scrieți peste tot datele persoanei pentru care cereți certificatul. Pe ale dvs. le cerem separat, la final.' },
+        ] },
+      ],
+    },
+    {
+      group: 'Datele dvs.', title: 'Unde este domiciliul fiscal?',
+      intro: 'De obicei este adresa din buletin. Dacă ați înregistrat altă adresă la ANAF, scrieți-o pe aceea.',
+      sections: [{ fields: address('taxpayer') }],
+    },
+    {
+      group: 'Certificatul', title: 'Ce vreți să scrie pe certificat?',
+      sections: [
+        { fields: [
+          { key: 'extras', type: 'multi', req: true, label: 'Aveți nevoie de ceva în plus pe certificat?', hint: 'Dacă nu vi s-a cerut nimic anume, alegeți prima variantă.', options: [
+            none('Nimic în plus'),
+            opt('breakdown', 'Lista detaliată a sumelor', undefined, 'Fiecare sumă datorată sau de primit înapoi, nu doar totalul'),
+            opt('grants', 'Informații pentru fonduri nerambursabile', undefined, 'Pentru verificarea eligibilității'),
+            opt('receivables', 'Banii pe care mi-i datorează autorități publice', undefined, 'Sume certe, lichide și exigibile, dovedite cu un document de la autoritate'),
+            opt('status', 'Precizări despre starea datoriilor mele', undefined, 'De exemplu, că sunt în executare silită sau că executarea este suspendată'),
+          ] },
+          fromList('grants', 'Fonduri nerambursabile', 'extras', 'grants', 'grants_no', 'grants_yes'),
+          fromList('breakdown', 'Lista detaliată a sumelor', 'extras', 'breakdown', 'breakdown_no', 'breakdown_yes'),
+          fromList('receivables', 'Sume de încasat de la autorități', 'extras', 'receivables', 'receivables_no', 'receivables_yes'),
+        ] },
+        { title: 'Banii de încasat de la autorități', fields: [...authority(1), ...authority(2)] },
+        { fields: [
+          { key: 'statusDetails', label: 'Ce precizări doriți?', req: true, show: (d) => has(d, 'extras', 'status'), pdf: 'status_details', hint: 'Pe scurt: locul de pe formular este mic.',
+            suggest: ['Obligații în executare silită', 'Obligații cu executarea silită suspendată'] },
+          { key: 'copies', label: 'Câte exemplare?', w: 2, req: true, numeric: true, pdf: 'copies' },
+        ] },
+      ],
+    },
+    {
+      group: 'Certificatul', title: 'Vi se potrivește ceva de aici?',
+      sections: [
+        { fields: [
+          { key: 'situations', type: 'multi', req: true, label: 'Bifați ce vi se potrivește', options: [
+            none('Nimic din listă'),
+            opt('business', 'Am PFA sau altă activitate independentă'),
+            opt('debts', 'Știu că am sume neplătite la ANAF', undefined, 'Cele neplătite până la sfârșitul lunii dinaintea depunerii cererii'),
+            opt('deregistration', 'Cer certificatul pentru radierea dintr-un registru', undefined, 'Registrul în care ați fost înregistrat, de exemplu registrul comerțului'),
+          ] },
+          { key: 'deregistration', type: 'choice', label: 'Radiere din registru', options: [opt('yes', 'Da', 'deregistration_box')],
+            derive: { when: always, get: (d) => (has(d, 'situations', 'deregistration') ? 'yes' : undefined) } },
+        ] },
+        { title: 'Activitatea independentă', fields: only(hasBusiness, [
+          { key: 'businessId', label: 'Codul fiscal al activității (CUI sau CIF)', w: 3 },
+          written('businessIdLine', 'CIF', 'taxpayer_business_id', (d) => (hasBusiness(d) && d.businessId ? `CIF ${d.businessId}` : undefined)),
+          { key: 'registryNumber', label: 'Numărul din registrul comerțului', w: 3, pdf: 'taxpayer_registry_number', hint: 'Dacă aveți' },
+        ]) },
+        { title: 'Sumele neplătite, din evidența dvs.', fields: [...debt(1), ...debt(2), ...debt(3)] },
+      ],
+    },
+    {
+      group: 'Împuternicitul', title: 'Cine depune cererea ca împuternicit?', show: isRepresented,
+      sections: [
+        { fields: only(isRepresented, [
+          { key: 'representativeName', label: 'Numele și prenumele împuternicitului', req: true, pdf: 'representative_name', hint: 'Sau denumirea firmei' },
+          { key: 'representativeId', label: 'CNP-ul împuternicitului', req: true, numeric: true, pdf: 'representative_id', hint: 'Sau codul fiscal al firmei' },
+          { key: 'mandateNumber', label: 'Numărul împuternicirii', w: 3, req: true, pdf: 'representative_mandate_number' },
+          { key: 'mandateDate', label: 'Data împuternicirii', type: 'date', long: true, w: 3, req: true, pdf: 'representative_mandate_date' },
+          { key: 'representativePhone', label: 'Telefon', w: 3, check: 'phone', tel: true, pdf: 'representative_phone' },
+          { key: 'representativeEmail', label: 'E-mail', w: 3, check: 'email', pdf: 'representative_email' },
+        ]) },
+        { fields: [{ key: 'representativeTick', type: 'choice', label: 'Reprezentare prin împuternicit', options: [opt('yes', 'Da', 'representative_box')],
+          derive: { when: always, get: (d) => (isRepresented(d) ? 'yes' : undefined) } }] },
+      ],
+    },
+    {
+      group: 'Împuternicitul', title: 'Ce adresă are împuternicitul?', show: isRepresented,
+      sections: [{ fields: address('representative').map((f): Field => ({
+        ...f,
+        show: f.show ? and(isRepresented, f.show) : isRepresented,
+        derive: f.derive && { ...f.derive, when: and(isRepresented, f.derive.when) },
+      })) }],
+    },
+    {
+      group: 'Gata', title: 'Descărcați cererea', final: true,
+      sections: [{ title: 'Ultimul detaliu', fields: [
+        { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: today() }) },
+        { key: 'signingDate', label: 'Data semnării', type: 'date', req: true },
+        written('signerName', 'Numele semnatarului', 'signer_name', (d) => (isRepresented(d) ? d.representativeName : d.name)),
+        datePart('signingDay', 'Ziua', 'signing_day', 2),
+        datePart('signingMonth', 'Luna', 'signing_month', 1),
+        datePart('signingYear', 'Anul', 'signing_year', 0),
+      ] }],
+    },
+  ],
+  after: (d) => [
+    'Tipăriți cererea și semnați-o la pagina 4.',
+    'Depuneți-o la registratura organului fiscal competent sau trimiteți-o prin poștă, cu scrisoare recomandată cu confirmare de primire.',
+    'Prima pagină începe cu câteva rânduri din altă anexă a ordinului. Așa este publicat formularul oficial.',
+    ...(hasBusiness(d) ? ['Adăugați de mână sediul activității sau locul unde lucrați de fapt. Procedura ANAF îl cere, dar formularul nu are rând pentru el.'] : []),
+  ],
+  attachments: (d) => [
+    ...(isRepresented(d) ? ['Actul de împuternicire trecut în cerere'] : []),
+    ...(hasReceivables(d) ? ['Documentul de la fiecare autoritate care vă datorează bani, în original, emis cu cel mult 20 de zile înainte de depunere'] : []),
+  ],
+};
+
+export default form;

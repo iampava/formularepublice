@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/bricolage-grotesque";
+
+/* Colours come from the paper: pen ink, and the cyan and orange frames of the official forms. */
+:root {
+  --radius: 0.625rem;
+  --background: #f4f7f9;
+  --foreground: #14253a;
+  --card: #ffffff;
+  --card-foreground: #14253a;
+  --popover: #ffffff;
+  --popover-foreground: #14253a;
+  --primary: #1b3a9c;
+  --primary-foreground: #ffffff;
+  --secondary: #e4ebf3;
+  --secondary-foreground: #14253a;
+  --muted: #e9eef3;
+  --muted-foreground: #526477;
+  --accent: #e4ebf3;
+  --accent-foreground: #14253a;
+  --destructive: #b3261e;
+  --border: #d2dbe4;
+  --input: #8797a8;
+  --ring: #4c74d9;
+  --cyan: #12b5cb;
+  --orange: #e8590c;
+  --success: #1d6b43;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-heading: "Bricolage Grotesque Variable", "Inter Variable", system-ui, sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-cyan: var(--cyan);
+  --color-orange: var(--orange);
+  --color-success: var(--success);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-background text-foreground font-sans antialiased; }
+  h1, h2, h3 { @apply font-heading tracking-tight text-balance; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+}

@@ -55,12 +55,12 @@ export const bankFromIban = (iban: string) => BANKS[iban.replace(/\s/g, '').slic
 
 export const inBucharest = (k: string): When => (d) => /^bucure/i.test(`${d[`${k}_county`] ?? ''}`.trim()) || /^bucure/i.test(`${d[`${k}_city`] ?? ''}`.trim());
 type AddressPart = 'county' | 'city' | 'sector' | 'street' | 'number' | 'building' | 'entrance' | 'apartment';
-/** An address, in the order of the Romanian identity card. Parts without a PDF target are not asked. */
-export const addressFields = (k: string, pdf: Partial<Record<AddressPart, Field['pdf']>>): Field[] => [
+/** An address, in the order of the Romanian identity card. Parts without a PDF target are not asked. `autofill`: it is the user's own address. */
+export const addressFields = (k: string, pdf: Partial<Record<AddressPart, Field['pdf']>>, autofill = false): Field[] => [
   { key: `${k}_county`, label: 'Județul', w: 3, req: true, pdf: pdf.county, suggest: COUNTIES },
   { key: `${k}_city`, label: 'Localitatea', w: 3, req: true, pdf: pdf.city },
   { key: `${k}_sector`, label: 'Sectorul', w: 3, req: true, check: 'sector', numeric: true, pdf: pdf.sector, show: inBucharest(k) },
-  { key: `${k}_street`, label: 'Strada', w: 4, req: true, pdf: pdf.street, auto: 'address-line1' },
+  { key: `${k}_street`, label: 'Strada', w: 4, req: true, pdf: pdf.street, auto: autofill ? 'address-line1' : undefined },
   { key: `${k}_number`, label: 'Nr.', w: 2, pdf: pdf.number },
   { key: `${k}_building`, label: 'Bloc', w: 2, pdf: pdf.building },
   { key: `${k}_entrance`, label: 'Scara', w: 2, pdf: pdf.entrance },
