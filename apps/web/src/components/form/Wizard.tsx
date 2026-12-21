@@ -87,22 +87,22 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset }: P
         {step.intro && <p className="mt-4 text-lg text-muted-foreground">{step.intro}</p>}
         <form noValidate className="mt-9 grid gap-12" onSubmit={rhf.handleSubmit(goNext)}>
           {step.final ? <Review entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} path={path} onFix={go}>{sections}</Review> : sections}
-          <div className="sticky bottom-0 -mx-5 bg-background/90 px-5 py-4 backdrop-blur sm:static sm:mx-0 sm:p-0">
+          <div className={step.final ? undefined : 'actions'}>
             {problems > 0 && (
               <div role="alert" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-destructive/8 px-4 py-3">
                 <span>{problems === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${problems} câmpuri de completat sau corectat.`}</span>
-                <button type="button" className="font-semibold underline underline-offset-4" onClick={goNext}>Completez mai târziu</button>
+                <button type="button" className="min-h-11 font-semibold underline underline-offset-4" onClick={goNext}>Completez mai târziu</button>
               </div>
             )}
             <div className="flex justify-between gap-3">
-              <Button type="button" variant="ghost" className="h-14 rounded-full text-base has-[>svg]:px-5 sm:-ml-5" onClick={goBack}><ArrowLeft className="size-5" />Înapoi</Button>
+              <Button type="button" variant="ghost" aria-label="Înapoi" className="h-14 rounded-full text-base has-[>svg]:px-5 max-sm:w-14 max-sm:bg-secondary max-sm:has-[>svg]:px-0 sm:-ml-5" onClick={goBack}><ArrowLeft className="size-5" /><span className="max-sm:hidden">Înapoi</span></Button>
               {!step.final && <Button type="submit" className="h-14 rounded-full text-lg font-semibold has-[>svg]:px-8 max-sm:flex-1">Continuă<ArrowRight className="size-5" /></Button>}
             </div>
           </div>
         </form>
         <button
           type="button"
-          className="mt-10 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          className="mt-8 min-h-11 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
           onClick={() => window.confirm('Ștergeți toate datele introduse?') && onReset()}
         >
           Șterge datele introduse

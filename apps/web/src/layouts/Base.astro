@@ -9,7 +9,7 @@ const { title, description } = Astro.props;
 <html lang="ro">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:title" content={title} />
@@ -18,10 +18,10 @@ const { title, description } = Astro.props;
   </head>
   <body class="flex min-h-dvh flex-col">
     <header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5">
-      <a href={homePath} class="flex items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare România</a>
+      <a href={homePath} class="flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare România</a>
       <nav class="flex gap-6 font-medium">
-        <a class="underline-offset-4 hover:underline max-sm:hidden" href={`${homePath}#formulare`}>Formulare</a>
-        <a class="underline-offset-4 hover:underline" href={`${homePath}#propune`}>Propune<span class="max-sm:hidden"> un formular</span></a>
+        <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline max-sm:hidden" href={`${homePath}#formulare`}>Formulare</a>
+        <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={`${homePath}#propune`}>Propune<span class="max-sm:hidden">&nbsp;un formular</span></a>
       </nav>
     </header>
     <div class="flex-1"><slot /></div>

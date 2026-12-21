@@ -34,7 +34,7 @@ export function Review({ path, onFix, children, ...props }: ReviewProps) {
           <ul className="mt-4 grid gap-3">
             {problems.map(({ i, step, errors }) => (
               <li key={i}>
-                <button type="button" className="text-left font-semibold underline underline-offset-4" onClick={() => onFix(i, errors[0].field.key)}>{step.title}</button>
+                <button type="button" className="min-h-11 text-left font-semibold underline underline-offset-4" onClick={() => onFix(i, errors[0].field.key)}>{step.title}</button>
                 <span className="block text-sm text-muted-foreground">{errors.map((e) => inSentence(e.field.label)).join(', ')}</span>
               </li>
             ))}

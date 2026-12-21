@@ -71,4 +71,15 @@
 @keyframes screen-in { from { opacity: 0; transform: translateY(0.75rem); } }
 @media (prefers-reduced-motion: reduce) { .screen { animation: none; } }
 
+/* On phones the Back/Continue bar stays within thumb reach. Not when the screen is short (landscape,
+   keyboard open): it would cover what the user is typing. */
+@media (max-width: 639px) and (min-height: 500px) {
+  .actions {
+    @apply sticky bottom-0 z-10 -mx-5 bg-background/95 px-5 pt-3 backdrop-blur;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  /* Fields scrolled into view stop above the bar. */
+  html:has(.actions) { scroll-padding-bottom: 7rem; }
+}
+
 .paper { background: #fff; box-shadow: 0 1px 2px rgb(13 20 48 / 0.12), 0 24px 48px -16px rgb(13 20 48 / 0.35); }

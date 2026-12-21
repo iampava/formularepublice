@@ -112,7 +112,7 @@ const form: Form = {
         { fields: [
           { key: 'statusDetails', label: 'Ce precizări doriți?', req: true, show: (d) => has(d, 'extras', 'status'), pdf: 'status_details', hint: 'Pe scurt: locul de pe formular este mic.',
             suggest: ['Obligații în executare silită', 'Obligații cu executarea silită suspendată'] },
-          { key: 'copies', label: 'Câte exemplare?', w: 2, req: true, numeric: true, pdf: 'copies' },
+          { key: 'copies', label: 'Câte exemplare?', w: 3, req: true, numeric: true, pdf: 'copies' },
         ] },
       ],
     },
