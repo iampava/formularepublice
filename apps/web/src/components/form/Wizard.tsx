@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react';
 import { isVisible, stepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout, Step } from '@formulare/engine/types';
 import type { Entry } from '@formulare/forms';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { FieldGroup } from '@/components/ui/field';
 import { type Progress, saveProgress } from '@/lib/storage';
 import { Question } from './Question';
 import { Review } from './Review';
-import { StepList } from './StepList';
+import { Steps } from './Steps';
 
 interface Props {
   entry: Entry;
@@ -72,64 +71,66 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset }: P
   if (!step) return <Start entry={entry} form={form} onStart={() => go(0)} headingRef={heading} />;
 
   const problems = rhf.formState.submitCount > 0 ? stepErrors(step, data).length : 0;
+  const sections = step.sections.map((section, i) => section.fields.some((f) => isVisible(f, data)) && (
+    <section key={i}>
+      {section.title && <h2 className="mb-5 text-2xl font-semibold">{section.title}</h2>}
+      <FieldGroup className="grid grid-cols-6 gap-x-4 gap-y-7">
+        {section.fields.filter((f) => isVisible(f, data)).map((f) => <Question key={f.key} field={f} data={data} />)}
+      </FieldGroup>
+    </section>
+  ));
   return (
     <FormProvider {...rhf}>
-      <div className="grid gap-6 md:grid-cols-[13rem_minmax(0,1fr)] md:gap-12">
-        <StepList steps={form.steps} path={path} current={current} visited={visited} data={data} onSelect={go} />
-        <main className="min-w-0">
-          <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">{step.title}</h1>
-          {step.intro && <p className="mt-2 max-w-prose text-muted-foreground">{step.intro}</p>}
-          <form noValidate className="mt-6 grid gap-4" onSubmit={rhf.handleSubmit(goNext)}>
-            {step.final && <Review form={form} data={data} path={path} onFix={go} />}
-            {step.sections.map((section, i) => section.fields.some((f) => isVisible(f, data)) && (
-              <Card key={i} className="gap-5 shadow-none">
-                {section.title && <CardHeader><CardTitle className="font-heading text-lg"><h2>{section.title}</h2></CardTitle></CardHeader>}
-                <CardContent>
-                  <FieldGroup className="grid grid-cols-6 gap-x-4 gap-y-6">
-                    {section.fields.filter((f) => isVisible(f, data)).map((f) => <Question key={f.key} field={f} data={data} />)}
-                  </FieldGroup>
-                </CardContent>
-              </Card>
-            ))}
-            {step.final && <Review.Download entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} />}
+      <Steps steps={form.steps} path={path} current={current} visited={visited} data={data} onSelect={go} />
+      <main key={current} className="screen mx-auto max-w-2xl px-5 pt-10 sm:pt-14">
+        <h1 ref={heading} tabIndex={-1} className="text-4xl leading-[1.1] font-bold outline-none sm:text-5xl">{step.title}</h1>
+        {step.intro && <p className="mt-4 text-lg text-muted-foreground">{step.intro}</p>}
+        <form noValidate className="mt-9 grid gap-12" onSubmit={rhf.handleSubmit(goNext)}>
+          {step.final ? <Review entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} path={path} onFix={go}>{sections}</Review> : sections}
+          <div className="sticky bottom-0 -mx-5 bg-background/90 px-5 py-4 backdrop-blur sm:static sm:mx-0 sm:p-0">
             {problems > 0 && (
-              <div role="alert" className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg border border-destructive bg-card px-4 py-3">
+              <div role="alert" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-destructive/8 px-4 py-3">
                 <span>{problems === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${problems} câmpuri de completat sau corectat.`}</span>
-                <button type="button" className="text-primary underline underline-offset-4" onClick={goNext}>Completez mai târziu</button>
+                <button type="button" className="font-semibold underline underline-offset-4" onClick={goNext}>Completez mai târziu</button>
               </div>
             )}
-            <div className="mt-2 flex gap-3">
-              <Button type="button" variant="outline" size="lg" className="h-12 text-base" onClick={goBack}><ArrowLeft />Înapoi</Button>
-              {!step.final && <Button type="submit" size="lg" className="h-12 flex-1 text-base sm:flex-none">Continuă<ArrowRight /></Button>}
+            <div className="flex justify-between gap-3">
+              <Button type="button" variant="ghost" className="h-14 rounded-full text-base has-[>svg]:px-5 sm:-ml-5" onClick={goBack}><ArrowLeft className="size-5" />Înapoi</Button>
+              {!step.final && <Button type="submit" className="h-14 rounded-full text-lg font-semibold has-[>svg]:px-8 max-sm:flex-1">Continuă<ArrowRight className="size-5" /></Button>}
             </div>
-          </form>
-          <button
-            type="button"
-            className="mt-10 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-            onClick={() => window.confirm('Ștergeți toate datele introduse?') && onReset()}
-          >
-            Șterge datele introduse
-          </button>
-        </main>
-      </div>
+          </div>
+        </form>
+        <button
+          type="button"
+          className="mt-10 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          onClick={() => window.confirm('Ștergeți toate datele introduse?') && onReset()}
+        >
+          Șterge datele introduse
+        </button>
+      </main>
     </FormProvider>
   );
 }
 
 function Start({ entry, form, onStart, headingRef }: { entry: Entry; form: Form; onStart: () => void; headingRef: React.Ref<HTMLHeadingElement> }) {
   return (
-    <main className="mx-auto max-w-xl">
-      <p className="text-sm font-medium text-muted-foreground">{entry.institution}</p>
-      <h1 ref={headingRef} tabIndex={-1} className="mt-1 text-4xl font-bold outline-none">{entry.title}</h1>
-      <p className="mt-3 text-lg text-muted-foreground">
-        Răspundeți la câteva întrebări, pe rând. La final primiți formularul oficial completat, gata de tipărit și semnat.
-      </p>
-      <Card className="my-8 gap-3 shadow-none">
-        <CardHeader><CardTitle className="font-heading text-lg"><h2>Să aveți la îndemână</h2></CardTitle></CardHeader>
-        <CardContent><ul className="list-disc space-y-1 pl-5">{form.prepare.map((item) => <li key={item}>{item}</li>)}</ul></CardContent>
-      </Card>
-      <Button size="lg" className="h-13 px-8 text-lg" onClick={onStart}>Începe<ArrowRight /></Button>
-      <p className="mt-5 text-sm text-muted-foreground">Datele rămân pe dispozitivul dvs. Nu le trimitem nicăieri și dispar când închideți pagina.</p>
+    <main className="screen mx-auto grid max-w-5xl items-center gap-14 px-5 pt-12 sm:pt-16 lg:grid-cols-[1.35fr_1fr]">
+      <div>
+        <p className="font-semibold text-primary">{entry.institution}</p>
+        <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-4xl leading-[1.08] font-bold outline-none sm:text-5xl">{entry.title}</h1>
+        <p className="mt-5 text-lg text-muted-foreground">Răspundeți la câteva întrebări, pe rând. La final primiți formularul oficial completat, gata de tipărit și semnat.</p>
+        <h2 className="mt-9 text-xl font-semibold">Să aveți la îndemână</h2>
+        <ul className="mt-4 grid gap-3">
+          {form.prepare.map((item) => <li key={item} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{item}</li>)}
+        </ul>
+        <Button className="mt-10 h-16 rounded-full text-xl has-[>svg]:px-10 font-semibold" onClick={onStart}>Începe<ArrowRight className="size-6" /></Button>
+        <p className="mt-5 flex gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Datele rămân pe dispozitivul dvs. și dispar când închideți pagina.</p>
+      </div>
+      {entry.preview && (
+        <div className="relative hidden h-[30rem] overflow-hidden rounded-3xl bg-secondary lg:block" aria-hidden>
+          <img src={entry.preview} alt="" className="paper absolute top-12 left-10 w-[24rem] max-w-none rotate-2 rounded-sm" />
+        </div>
+      )}
     </main>
   );
 }

@@ -9,6 +9,7 @@ Create `packages/forms/forms/<id>/` with these files. Nothing else needs changin
 | `form.ts` | questions, conditions, and which layout place each answer goes to |
 | `meta.json` | `slug` (page address, Romanian), `title`, `description`, `institution`, `source` (which official version, with order number/year) |
 | `form.test.ts` | tests for this form's own rules |
+| `preview.webp` | optional: picture of the first page, about 640 px wide, shown in the list of forms |
 
 `packages/forms/forms/child-raising-allowance/` is the reference example. Shared pieces are in `packages/engine/src/kit.ts`; types are documented in `packages/engine/src/types.ts`.
 

@@ -1,53 +1,68 @@
 import { useState } from 'react';
-import { Download as DownloadIcon, LoaderCircle } from 'lucide-react';
+import { Download as DownloadIcon, LoaderCircle, Paperclip } from 'lucide-react';
 import fontUrl from '@formulare/engine/font.ttf?url';
 import { stepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout } from '@formulare/engine/types';
 import type { Entry } from '@formulare/forms';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
-const Title = ({ children }: { children: string }) => <CardHeader><CardTitle className="font-heading text-lg"><h2>{children}</h2></CardTitle></CardHeader>;
 
 /** "Data emiterii" reads as "data emiterii" inside a list; CNP and IBAN stay as they are. */
 const inSentence = (label: string) => (label === label.toUpperCase() ? label : label.charAt(0).toLocaleLowerCase('ro') + label.slice(1));
 
-interface ReviewProps { form: Form; data: Data; path: number[]; onFix: (step: number, fieldKey: string) => void }
+interface ReviewProps {
+  entry: Entry;
+  form: Form;
+  layout: Layout;
+  templateUrl: string;
+  data: Data;
+  path: number[];
+  onFix: (step: number, fieldKey: string) => void;
+  /** Last questions, asked before the download button. */
+  children: React.ReactNode;
+}
 
-export function Review({ form, data, path, onFix }: ReviewProps) {
+export function Review({ path, onFix, children, ...props }: ReviewProps) {
+  const { form, data } = props;
   const problems = path.map((i) => ({ i, step: form.steps[i], errors: stepErrors(form.steps[i], data) })).filter((p) => !p.step.final && p.errors.length);
   const attachments = form.attachments(data);
   return (
     <>
       {problems.length > 0 && (
-        <Card className="gap-3 border-orange shadow-none">
-          <Title>Mai lipsește ceva</Title>
-          <CardContent>
-            <p>Puteți descărca cererea și așa și completa restul de mână.</p>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5">
-              {problems.map(({ i, step, errors }) => (
-                <li key={i}>
-                  <button type="button" className="text-left font-medium text-primary underline underline-offset-4" onClick={() => onFix(i, errors[0].field.key)}>{step.title}</button>
-                  <span className="block text-sm text-muted-foreground">{errors.map((e) => inSentence(e.field.label)).join(', ')}</span>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <section className="rounded-3xl bg-orange/10 p-6">
+          <h2 className="text-2xl font-semibold">Mai lipsește ceva</h2>
+          <p className="mt-1">Puteți descărca cererea și așa și completa restul de mână.</p>
+          <ul className="mt-4 grid gap-3">
+            {problems.map(({ i, step, errors }) => (
+              <li key={i}>
+                <button type="button" className="text-left font-semibold underline underline-offset-4" onClick={() => onFix(i, errors[0].field.key)}>{step.title}</button>
+                <span className="block text-sm text-muted-foreground">{errors.map((e) => inSentence(e.field.label)).join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-      <Card className="gap-3 shadow-none">
-        <Title>După descărcare</Title>
-        <CardContent>
-          <ul className="list-disc space-y-1 pl-5">{form.after(data).map((t) => <li key={t}>{t}</li>)}</ul>
-          {attachments.length > 0 && (
-            <>
-              <h3 className="mt-5 mb-1.5 font-semibold">De pus la dosar</h3>
-              <ul className="list-disc space-y-1 pl-5">{attachments.map((t) => <li key={t}>{t}</li>)}</ul>
-              <p className="mt-2 text-sm text-muted-foreground">Instituția poate cere și alte documente.</p>
-            </>
-          )}
-        </CardContent>
-      </Card>
+      {children}
+      <Download {...props} complete={problems.length === 0} />
+      <section>
+        <h2 className="text-2xl font-semibold">Ce urmează</h2>
+        <ol className="mt-5 grid gap-4">
+          {form.after(data).map((text, i) => (
+            <li key={text} className="flex gap-4">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary font-semibold text-primary" aria-hidden>{i + 1}</span>
+              <span className="pt-1">{text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      {attachments.length > 0 && (
+        <section>
+          <h2 className="text-2xl font-semibold">De pus la dosar</h2>
+          <ul className="mt-5 grid gap-3">
+            {attachments.map((text) => <li key={text} className="flex gap-3"><Paperclip className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{text}</li>)}
+          </ul>
+          <p className="mt-4 text-sm text-muted-foreground">Instituția poate cere și alte documente.</p>
+        </section>
+      )}
     </>
   );
 }
@@ -59,9 +74,9 @@ const bytes = async (url: string) => {
 };
 const toFileName = (name: string) => `${name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase()}.pdf`;
 
-interface DownloadProps { entry: Entry; form: Form; layout: Layout; templateUrl: string; data: Data }
+type DownloadProps = Omit<ReviewProps, 'path' | 'onFix' | 'children'> & { complete: boolean };
 
-Review.Download = function Download({ entry, form, layout, templateUrl, data }: DownloadProps) {
+function Download({ entry, form, layout, templateUrl, data, complete }: DownloadProps) {
   const [state, setState] = useState<{ status: 'idle' | 'working' | 'failed' } | { status: 'done'; url: string }>({ status: 'idle' });
   const run = async () => {
     setState({ status: 'working' });
@@ -80,14 +95,19 @@ Review.Download = function Download({ entry, form, layout, templateUrl, data }: 
     }
   };
   return (
-    <div className="py-2">
-      <Button type="button" size="lg" className="h-14 w-full px-8 text-lg sm:w-auto" disabled={state.status === 'working'} onClick={run}>
-        {state.status === 'working' ? <LoaderCircle className="animate-spin" /> : <DownloadIcon />}Descarcă cererea completată
-      </Button>
-      <p role="status" className="mt-3 empty:hidden">
-        {state.status === 'done' && <>PDF-ul a fost descărcat. <a className="text-primary underline underline-offset-4" href={state.url} target="_blank" rel="noreferrer">Deschide-l într-o filă nouă</a></>}
-        {state.status === 'failed' && 'PDF-ul nu a putut fi generat. Verificați conexiunea la internet și încercați din nou.'}
-      </p>
-    </div>
+    <section className="relative overflow-hidden rounded-3xl bg-primary p-7 text-primary-foreground sm:p-9">
+      {entry.preview && <img src={entry.preview} alt="" className="paper absolute top-8 -right-10 w-52 rotate-6 rounded-sm max-sm:hidden" />}
+      <div className="relative sm:max-w-[60%]">
+        <h2 className="text-3xl font-bold">{complete ? 'Cererea e gata' : 'Cererea, cât ați completat'}</h2>
+        <p className="mt-2 text-lg">Formularul oficial, cu răspunsurile dvs.</p>
+        <Button type="button" variant="secondary" className="mt-6 h-14 rounded-full bg-white text-lg has-[>svg]:px-7 font-semibold text-primary hover:bg-secondary" disabled={state.status === 'working'} onClick={run}>
+          {state.status === 'working' ? <LoaderCircle className="size-5 animate-spin" /> : <DownloadIcon className="size-5" />}Descarcă PDF-ul
+        </Button>
+        <p role="status" className="mt-4 empty:hidden">
+          {state.status === 'done' && <>PDF-ul a fost descărcat. <a className="font-semibold underline underline-offset-4" href={state.url} target="_blank" rel="noreferrer">Deschideți-l într-o filă nouă</a></>}
+          {state.status === 'failed' && 'PDF-ul nu a putut fi generat. Verificați conexiunea la internet și încercați din nou.'}
+        </p>
+      </div>
+    </section>
   );
-};
+}

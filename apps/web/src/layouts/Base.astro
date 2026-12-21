@@ -17,21 +17,17 @@ const { title, description } = Astro.props;
     <link rel="icon" type="image/svg+xml" href={`${homePath}favicon.svg`} />
   </head>
   <body class="flex min-h-dvh flex-col">
-    <header class="border-b bg-card">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4">
-        <a href={homePath} class="font-heading text-lg font-bold">Formulare România</a>
-        <nav class="flex gap-5 text-sm font-medium">
-          <a class="underline-offset-4 hover:underline" href={`${homePath}#formulare`}>Formulare</a>
-          <a class="underline-offset-4 hover:underline" href={`${homePath}#propune`}>Propune<span class="max-sm:hidden"> un formular</span></a>
-        </nav>
-      </div>
+    <header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5">
+      <a href={homePath} class="flex items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare România</a>
+      <nav class="flex gap-6 font-medium">
+        <a class="underline-offset-4 hover:underline max-sm:hidden" href={`${homePath}#formulare`}>Formulare</a>
+        <a class="underline-offset-4 hover:underline" href={`${homePath}#propune`}>Propune<span class="max-sm:hidden"> un formular</span></a>
+      </nav>
     </header>
     <div class="flex-1"><slot /></div>
-    <footer class="mt-20 border-t bg-card">
-      <div class="mx-auto max-w-6xl px-5 py-8 text-sm text-muted-foreground">
-        <slot name="footer" />
-        <p>Proiect independent, fără legătură cu instituțiile statului.</p>
-      </div>
+    <footer class="mx-auto mt-24 w-full max-w-6xl px-5 pb-10 text-sm text-muted-foreground">
+      <slot name="footer" />
+      <p>Proiect independent, fără legătură cu instituțiile statului.</p>
     </footer>
   </body>
 </html>

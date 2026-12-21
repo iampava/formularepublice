@@ -1,11 +1,11 @@
 import { Controller, type ControllerRenderProps, useFormContext } from 'react-hook-form';
-import { Check } from 'lucide-react';
+import { CalendarCheck, Check, Info } from 'lucide-react';
 import { useState } from 'react';
 import { answer, optionsFor } from '@formulare/engine/model';
 import type { Data, Field as FieldDefinition, Option, Value } from '@formulare/engine/types';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet, FieldTitle } from '@/components/ui/field';
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from '@/components/ui/native-select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -13,7 +13,7 @@ import { showDate, typeDate } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
 const widths = { 1: 'col-span-2 sm:col-span-1', 2: 'col-span-2', 3: 'col-span-6 sm:col-span-3', 4: 'col-span-4', 6: 'col-span-6' };
-const controlClass = 'h-12 bg-card text-base md:text-base';
+const controlClass = 'h-14 rounded-xl bg-muted px-4 text-lg shadow-none transition-colors hover:bg-secondary focus-visible:bg-background md:text-lg';
 
 interface ControlProps {
   field: FieldDefinition;
@@ -29,8 +29,8 @@ interface ControlProps {
 export function Question({ field, data }: { field: FieldDefinition; data: Data }) {
   const { control, getValues, setValue } = useFormContext<Data>();
 
-  if (field.type === 'heading') return <h3 className="col-span-6 -mb-2 font-semibold">{field.label}</h3>;
-  if (field.type === 'note') return <p className="col-span-6 rounded-lg bg-secondary px-4 py-3">{field.text?.(data) ?? field.label}</p>;
+  if (field.type === 'heading') return <h3 className="col-span-6 mt-2 -mb-2 text-xl font-semibold">{field.label}</h3>;
+  if (field.type === 'note') return <p className="col-span-6 flex gap-3 rounded-2xl bg-secondary px-4 py-3.5"><Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{field.text?.(data) ?? field.label}</p>;
   if (field.type === 'quick') return <Quick field={field} data={data} />;
 
   const id = `f-${field.key}`;
@@ -57,7 +57,7 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
         if (field.type === 'choice' || field.type === 'multi') {
           return (
             <FieldSet className={cn(widths[field.w ?? 6], 'gap-0')} id={id} data-invalid={fieldState.invalid}>
-              <FieldLegend className="mb-2 text-base">{field.label}</FieldLegend>
+              <FieldLegend className="mb-3 text-lg font-semibold">{field.label}</FieldLegend>
               {hint && <div className="mb-2">{hint}</div>}
               {field.type === 'choice' ? <Choice {...props} /> : <Multi {...props} />}
               {error && <div className="mt-1.5">{error}</div>}
@@ -65,8 +65,8 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
           );
         }
         return (
-          <Field className={cn(widths[field.w ?? 6], 'gap-1.5')} data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={id} className="text-base text-foreground">
+          <Field className={cn(widths[field.w ?? 6], 'gap-2')} data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor={id} className="flex-wrap gap-x-1.5 gap-y-0 text-base font-semibold text-foreground">
               {field.label}{!field.req && <span className="font-normal text-muted-foreground">(opțional)</span>}
             </FieldLabel>
             {field.type === 'select' ? <Select {...props} /> : field.type === 'date' ? <DateInput {...props} /> : <TextInput {...props} />}
@@ -153,21 +153,19 @@ function Select({ field, data, id, input, onAnswer, invalid, describedBy }: Cont
 
 function OptionCard({ id, option, children }: { id: string; option: Option; children: React.ReactNode }) {
   return (
-    <FieldLabel htmlFor={id} className="cursor-pointer bg-card has-[>[data-slot=field]]:rounded-lg has-data-[state=checked]:bg-secondary [&>*]:data-[slot=field]:px-4 [&>*]:data-[slot=field]:py-3">
-      <Field orientation="horizontal">
-        {children}
-        <FieldContent className="gap-0.5">
-          <FieldTitle className="text-base font-normal text-foreground">{option.label}</FieldTitle>
-          {option.hint && <FieldDescription>{option.hint}</FieldDescription>}
-        </FieldContent>
-      </Field>
-    </FieldLabel>
+    <label
+      htmlFor={id}
+      className="flex cursor-pointer items-start gap-3 rounded-2xl bg-muted px-4 py-4 text-lg leading-6 ring-1 ring-transparent transition ring-inset hover:bg-secondary has-focus-visible:ring-2 has-focus-visible:ring-ring has-data-[state=checked]:bg-secondary has-data-[state=checked]:ring-2 has-data-[state=checked]:ring-primary"
+    >
+      {children}
+      <span>{option.label}{option.hint && <span className="mt-1 block text-sm leading-snug text-muted-foreground">{option.hint}</span>}</span>
+    </label>
   );
 }
 
 /** Short answers sit side by side; longer ones get a column each. */
 const optionGrid = (options: Option[]) => (options.every((o) => o.label.length < 12 && !o.hint)
-  ? 'flex flex-wrap gap-2 [&>label]:w-auto! [&>label]:min-w-24' : 'grid gap-2 sm:grid-cols-2');
+  ? 'flex flex-wrap gap-3 [&>label]:min-w-28' : 'grid gap-3 sm:grid-cols-2');
 
 function Choice({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
   const options = optionsFor(field, data);
@@ -175,7 +173,7 @@ function Choice({ field, data, id, input, onAnswer, invalid, describedBy }: Cont
     <RadioGroup value={input.value ?? ''} onValueChange={onAnswer} onBlur={input.onBlur} aria-invalid={invalid} aria-describedby={describedBy} className={optionGrid(options)}>
       {options.map((o, i) => (
         <OptionCard key={o.value} id={`${id}-${o.value}`} option={o}>
-          <RadioGroupItem id={`${id}-${o.value}`} value={o.value} ref={i === 0 ? input.ref : undefined} aria-invalid={invalid} className="size-5" />
+          <RadioGroupItem id={`${id}-${o.value}`} value={o.value} ref={i === 0 ? input.ref : undefined} aria-invalid={invalid} className="mt-0.5 size-5 bg-background shadow-none" />
         </OptionCard>
       ))}
     </RadioGroup>
@@ -202,7 +200,7 @@ function Multi({ field, data, id, input, onAnswer, invalid, describedBy }: Contr
             onCheckedChange={(on) => toggle(o, on === true)}
             aria-invalid={invalid}
             aria-describedby={describedBy}
-            className="size-5"
+            className="mt-0.5 size-5 bg-background shadow-none"
           />
         </OptionCard>
       ))}
@@ -213,9 +211,9 @@ function Multi({ field, data, id, input, onAnswer, invalid, describedBy }: Contr
 function SingleCheck({ field, id, input, onAnswer }: ControlProps) {
   return (
     <Field orientation="horizontal" className="col-span-6">
-      <Checkbox id={id} ref={input.ref} checked={Boolean(input.value)} onCheckedChange={(on) => onAnswer(on === true)} className="size-5" />
+      <Checkbox id={id} ref={input.ref} checked={Boolean(input.value)} onCheckedChange={(on) => onAnswer(on === true)} className="mt-0.5 size-5 shadow-none" />
       <FieldContent className="gap-0.5">
-        <FieldLabel htmlFor={id} className="cursor-pointer text-base font-normal">{field.label}</FieldLabel>
+        <FieldLabel htmlFor={id} className="cursor-pointer text-lg leading-6 font-normal">{field.label}</FieldLabel>
         {field.hint && <FieldDescription>{field.hint}</FieldDescription>}
       </FieldContent>
     </Field>
@@ -231,12 +229,12 @@ function Quick({ field, data }: { field: FieldDefinition; data: Data }) {
     <div className="col-span-6">
       <Button
         type="button"
-        variant={chosen ? 'default' : 'outline'}
+        variant={chosen ? 'default' : 'secondary'}
         aria-pressed={chosen}
-        className="h-auto min-h-12 rounded-full border-primary px-5 py-2 text-base whitespace-normal"
+        className="h-auto min-h-14 rounded-full py-3 text-base has-[>svg]:px-6 font-semibold whitespace-normal"
         onClick={() => Object.entries(values).forEach(([key, value]) => setValue(key, value, { shouldValidate: true }))}
       >
-        {chosen && <Check />}{field.label}
+        {chosen ? <Check className="size-5" /> : <CalendarCheck className="size-5" />}{field.label}
       </Button>
     </div>
   );

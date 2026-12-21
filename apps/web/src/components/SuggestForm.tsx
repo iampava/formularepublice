@@ -2,7 +2,6 @@ import { useId } from 'react';
 import { type FieldError as RhfError, useForm, type UseFormRegisterReturn } from 'react-hook-form';
 import { email } from '@formulare/engine/validators';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
@@ -32,17 +31,14 @@ export function SuggestForm() {
 
   if (isSubmitSuccessful) {
     return (
-      <Card className="shadow-none">
-        <CardContent role="status">
-          <p className="font-heading text-xl font-bold">Mulțumim! Am primit sugestia.</p>
-          <Button variant="outline" className="mt-4 h-11 text-base" onClick={() => reset()}>Propune încă unul</Button>
-        </CardContent>
-      </Card>
+      <div role="status" className="rounded-3xl bg-background p-6 sm:p-8">
+          <p className="font-heading text-2xl font-bold">Mulțumim! Am primit sugestia.</p>
+          <Button variant="outline" className="mt-5 h-12 rounded-full px-6 text-base" onClick={() => reset()}>Propune încă unul</Button>
+      </div>
     );
   }
   return (
-    <Card className="shadow-none">
-      <CardContent>
+    <div className="rounded-3xl bg-background p-6 sm:p-8">
         <form noValidate onSubmit={handleSubmit(send)}>
           <FieldGroup className="gap-5">
             <TextField label="Ce formular?" hint="De exemplu: cerere pentru cartea de identitate" error={errors.name} input={register('name', { validate: (v) => v.trim() !== '' || 'Spuneți-ne numele formularului.' })} />
@@ -57,11 +53,10 @@ export function SuggestForm() {
             />
             <div className="hidden" aria-hidden><input tabIndex={-1} autoComplete="off" {...register('website')} /></div>
             {errors.root && <p role="alert" className="text-destructive">{errors.root.message}</p>}
-            <Button type="submit" size="lg" className="h-12 text-base sm:self-start" disabled={isSubmitting}>{isSubmitting ? 'Se trimite…' : 'Trimite sugestia'}</Button>
+            <Button type="submit" className="h-14 rounded-full px-8 text-lg font-semibold sm:self-start" disabled={isSubmitting}>{isSubmitting ? 'Se trimite…' : 'Trimite sugestia'}</Button>
           </FieldGroup>
         </form>
-      </CardContent>
-    </Card>
+    </div>
   );
 }
 
@@ -71,8 +66,8 @@ function TextField({ label, hint, optional, type = 'text', error, input }: TextF
   const id = useId();
   return (
     <Field className="gap-1.5" data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor={id} className="text-base text-foreground">{label}{optional && <span className="font-normal text-muted-foreground">(opțional)</span>}</FieldLabel>
-      <Input id={id} type={type} aria-invalid={Boolean(error)} className="h-12 text-base md:text-base" {...input} />
+      <FieldLabel htmlFor={id} className="text-base font-semibold text-foreground">{label}{optional && <span className="font-normal text-muted-foreground">(opțional)</span>}</FieldLabel>
+      <Input id={id} type={type} aria-invalid={Boolean(error)} className="h-14 rounded-xl bg-muted px-4 text-lg shadow-none focus-visible:bg-background md:text-lg" {...input} />
       {hint && <FieldDescription>{hint}</FieldDescription>}
       {error && <FieldError>{error.message}</FieldError>}
     </Field>

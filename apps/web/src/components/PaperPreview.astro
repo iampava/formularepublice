@@ -3,24 +3,16 @@
 const rows = [
   { label: 'Nume', text: 'POPESCU', cells: 12 },
   { label: 'Prenume', text: 'ȘTEFANIA', cells: 12 },
-  { label: 'La data de', text: '050321', cells: 6 },
+  { label: 'CNP', text: '2910504220010', cells: 13 },
 ];
 let order = 0;
 ---
-<figure class="mx-auto w-full max-w-md min-w-0" aria-label="Răspunsurile dvs. ajung pe formularul oficial, câte o literă în fiecare căsuță">
-  <div class="rounded-xl border bg-card p-5" aria-hidden="true">
-    <p class="font-semibold">Cum vă numiți?</p>
-    <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
-      <div><span class="font-medium">Nume</span><div class="mt-1 rounded-md border border-input px-3 py-2">Popescu</div></div>
-      <div><span class="font-medium">Prenume</span><div class="mt-1 rounded-md border border-input px-3 py-2">Ștefania</div></div>
-    </div>
-  </div>
-  <div class="mx-auto h-6 w-0.5 bg-primary" aria-hidden="true"></div>
-  <div class="rounded-xl border-4 border-cyan bg-white p-4 sm:p-5 font-serif text-black" aria-hidden="true">
-    <p class="text-sm font-bold underline">A1. DATE PERSONALE ALE SOLICITANTULUI</p>
+<div class="relative mx-auto w-full max-w-lg pb-6" aria-hidden="true">
+  <div class="paper rotate-2 rounded-sm p-5 pb-16 font-serif text-black sm:p-8 sm:pb-20">
+    <p class="text-sm font-bold underline sm:text-base">A1. DATE PERSONALE ALE SOLICITANTULUI</p>
     {rows.map((row) => (
-      <div class="mt-3 flex items-end gap-2">
-        <span class="w-17 shrink-0 sm:w-20 text-sm font-bold">{row.label}</span>
+      <div class="mt-5 flex items-end gap-2">
+        <span class="w-16 shrink-0 text-sm font-bold">{row.label}</span>
         <span class="flex">
           {Array.from({ length: row.cells }, (_, i) => (
             <span class="cell"><span class="ink" style={`--i:${row.text[i] ? order++ : 0}`}>{row.text[i]}</span></span>
@@ -29,14 +21,17 @@ let order = 0;
       </div>
     ))}
   </div>
-</figure>
+  <div class="absolute -bottom-2 left-0 w-60 -rotate-2 rounded-2xl bg-white p-4 text-foreground shadow-2xl sm:-left-8 sm:w-72">
+    <p class="font-heading text-lg font-semibold">Cum vă numiți?</p>
+    <p class="mt-2 rounded-lg border border-input bg-muted px-3 py-2">Popescu</p>
+  </div>
+</div>
 
 <style>
-  .cell { width: clamp(0.95rem, 4.9vw, 1.5rem); height: 1.4rem; display: grid; place-items: end center; border-bottom: 2px solid #000; background: linear-gradient(#000, #000) right bottom / 2px 40% no-repeat; }
-  .cell:first-child { border-left: 0; }
-  .ink { font: 700 1rem/1.3 "Inter Variable", sans-serif; color: var(--primary); }
+  .cell { width: clamp(0.95rem, 4.6vw, 1.55rem); height: 1.5rem; display: grid; place-items: end center; border-bottom: 2px solid #000; background: linear-gradient(#000, #000) right bottom / 2px 40% no-repeat; }
+  .ink { font: 700 1.05rem/1.3 "Inter Variable", sans-serif; color: var(--primary); }
   @media (prefers-reduced-motion: no-preference) {
-    .ink { animation: write 160ms calc(350ms + var(--i) * 70ms) both; }
+    .ink { animation: write 160ms calc(400ms + var(--i) * 60ms) both; }
     @keyframes write { from { opacity: 0; transform: translateY(-0.4rem); } }
   }
 </style>

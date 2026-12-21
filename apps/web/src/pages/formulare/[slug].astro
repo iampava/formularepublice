@@ -8,11 +8,11 @@ export const getStaticPaths = () => catalog.map((entry) => ({ params: { slug: en
 const { entry } = Astro.props as { entry: Entry };
 ---
 <Base title={`${entry.title} – completare online`} description={`${entry.description} Răspundeți la întrebări simple și descărcați PDF-ul completat.`}>
-  <div class="mx-auto max-w-4xl px-5 pt-10">
+  <div>
     <FormApp entry={entry} client:only="react">
-      <main slot="fallback" class="mx-auto max-w-xl"><h1 class="text-4xl font-bold">{entry.title}</h1></main>
+      <main slot="fallback" class="mx-auto max-w-5xl px-5 pt-16"><h1 class="text-4xl font-bold sm:text-5xl">{entry.title}</h1></main>
     </FormApp>
-    <noscript><p class="py-8">Aplicația are nevoie de JavaScript pentru a completa PDF-ul.</p></noscript>
+    <noscript><p class="mx-auto max-w-5xl px-5 py-8">Aplicația are nevoie de JavaScript pentru a completa PDF-ul.</p></noscript>
   </div>
   <p slot="footer" class="mb-1">Formular folosit: {entry.source}. Întrebați instituția dacă îl acceptă în continuare.</p>
 </Base>
