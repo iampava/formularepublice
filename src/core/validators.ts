@@ -1,0 +1,33 @@
+// Each validator gets a trimmed, non-empty string and returns an error message or ''.
+
+export function cnp(v: string): string {
+  if (!/^\d{13}$/.test(v)) return 'CNP-ul are exact 13 cifre.';
+  const key = '279146358279';
+  const sum = [...key].reduce((s, k, i) => s + Number(k) * Number(v[i]), 0) % 11;
+  return (sum === 10 ? 1 : sum) === Number(v[12]) ? '' : 'CNP-ul nu este valid. Verificați cifrele.';
+}
+
+export function iban(v: string): string {
+  const s = v.replace(/\s/g, '').toUpperCase();
+  if (!/^RO\d{2}[A-Z]{4}[A-Z0-9]{16}$/.test(s)) return 'Un IBAN românesc începe cu RO și are 24 de caractere.';
+  const digits = (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let rem = 0;
+  for (const d of digits) rem = (rem * 10 + Number(d)) % 97;
+  return rem === 1 ? '' : 'IBAN-ul nu este valid. Verificați caracterele.';
+}
+
+export function phone(v: string): string {
+  return /^\+?\d{10,15}$/.test(v.replace(/[\s.\-()]/g, '')) ? '' : 'Numărul de telefon nu pare complet.';
+}
+
+export function email(v: string): string {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? '' : 'Adresa de e-mail nu este validă.';
+}
+
+export function date(v: string): string {
+  return /^(19|20)\d{2}-\d{2}-\d{2}$/.test(v) ? '' : 'Data nu este validă.';
+}
+
+export function sector(v: string): string {
+  return /^[1-6]$/.test(v) ? '' : 'Sectorul este între 1 și 6.';
+}

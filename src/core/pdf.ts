@@ -1,0 +1,98 @@
+import { PDFDocument, PDFDict, PDFName, rgb } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import { allFields, resolve } from './model';
+import type { Data, Form, Layout, Target } from './types';
+
+export type Mark = { target: Target; text?: string; tick?: boolean };
+
+const INK = rgb(0.04, 0.1, 0.45);
+const SIZE = 10.5;
+
+/** What to write where: [{ target, text } | { target, tick: true }]. */
+export function planMarks(form: Form, data: Data): Mark[] {
+  const marks: Mark[] = [];
+  for (const field of allFields(form)) {
+    const value = resolve(form, field, data);
+    if (value === undefined || value === '') continue;
+    if (field.options) {
+      const chosen = Array.isArray(value) ? value : [String(value)];
+      for (const o of field.options) if (o.pdf && chosen.includes(o.value)) marks.push({ target: o.pdf, tick: true });
+    }
+    if (!field.pdf) continue;
+    let text = String(value).normalize('NFC').trim();
+    if (field.type === 'date') {
+      const [y, m, d] = text.split('-');
+      text = field.long ? `${d}.${m}.${y}` : d + m + y.slice(2);
+    } else if (field.check === 'iban' || field.check === 'phone') {
+      text = text.replace(/[\s.\-()]/g, '').toUpperCase();
+    } else if (field.check !== 'email' && !field.options) {
+      text = text.toLocaleUpperCase('ro');
+    }
+    if (text) marks.push({ target: field.pdf, text });
+  }
+  return marks;
+}
+
+export interface FillInput {
+  form: Form;
+  data: Data;
+  layout: Layout;
+  template: ArrayBuffer | Uint8Array;
+  fontBytes: ArrayBuffer | Uint8Array;
+}
+
+export async function fillPdf({ form, data, template, layout, fontBytes }: FillInput): Promise<Uint8Array> {
+  const doc = await PDFDocument.load(template);
+  doc.registerFontkit(fontkit);
+  const font = await doc.embedFont(fontBytes);
+  const known = new Set(font.getCharacterSet());
+  const clean = (s: string) => [...s].map((c) => {
+    if (known.has(c.codePointAt(0)!)) return c;
+    const base = c.normalize('NFD')[0];
+    return known.has(base.codePointAt(0)!) ? base : '?';
+  }).join('');
+
+  const pages = doc.getPages();
+  // The answers are drawn onto the page, so the original (misaligned) input widgets go away.
+  for (const page of pages) {
+    const annots = page.node.Annots();
+    if (!annots) continue;
+    const keep = annots.asArray().filter((ref) => doc.context.lookup(ref, PDFDict).get(PDFName.of('Subtype')) !== PDFName.of('Widget'));
+    page.node.set(PDFName.of('Annots'), doc.context.obj(keep));
+  }
+  doc.catalog.delete(PDFName.of('AcroForm'));
+
+  for (const { target, text, tick } of planMarks(form, data)) {
+    const spot = typeof target === 'string' ? layout[target] : target;
+    if (!spot) throw new Error(`Câmp necunoscut în PDF: ${JSON.stringify(target)}`);
+    const page = pages[spot.page];
+    if ('check' in spot) {
+      if (!tick) throw new Error('Text pus într-o căsuță de bifat');
+      const [cx, cy] = spot.check;
+      const r = 4;
+      for (const s of [1, -1]) {
+        page.drawLine({ start: { x: cx - r, y: cy - r * s }, end: { x: cx + r, y: cy + r * s }, thickness: 1.8, color: INK });
+      }
+      continue;
+    }
+    const str = clean(text ?? '');
+    const chars = [...str];
+    const y = spot.y + 2;
+    if (spot.cells && chars.length <= spot.cells) {
+      const pitch = spot.w / spot.cells;
+      chars.forEach((c, i) => {
+        if (c === ' ') return;
+        page.drawText(c, { x: spot.x + pitch * (i + 0.5) - font.widthOfTextAtSize(c, SIZE) / 2, y, size: SIZE, font, color: INK });
+      });
+    } else {
+      // Longer than the printed boxes (or a plain line): write continuously, shrinking to fit.
+      const room = spot.w - 4;
+      const max = spot.cells ? 9 : SIZE;
+      const size = Math.min(max, (SIZE * room) / font.widthOfTextAtSize(str, SIZE));
+      // Lift it above the little ticks between boxes.
+      page.drawText(str, { x: spot.x + 2, y: spot.cells ? y + 1.8 : y, size, font, color: INK });
+    }
+  }
+  doc.setTitle(form.title);
+  return doc.save();
+}
