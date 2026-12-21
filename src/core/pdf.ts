@@ -68,8 +68,7 @@ export async function fillPdf({ form, data, template, layout, fontBytes }: FillI
     const page = pages[spot.page];
     if ('check' in spot) {
       if (!tick) throw new Error('Text pus într-o căsuță de bifat');
-      const [cx, cy] = spot.check;
-      const r = 4;
+      const [cx, cy, r] = spot.check;
       for (const s of [1, -1]) {
         page.drawLine({ start: { x: cx - r, y: cy - r * s }, end: { x: cx + r, y: cy + r * s }, thickness: 1.8, color: INK });
       }

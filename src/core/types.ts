@@ -7,7 +7,7 @@ export type When = (data: Data) => boolean;
 
 /** A measured place on the PDF (points, origin bottom-left). See tools/build_layout.py. */
 export interface TextSpot { page: number; x: number; y: number; w: number; cells?: number }
-export interface CheckSpot { page: number; check: [number, number] }
+export interface CheckSpot { page: number; /** Centre x, centre y, half-size of the X. */ check: [number, number, number] }
 export type Layout = Record<string, TextSpot | CheckSpot>;
 /** A name from layout.json, or a position for lines the template has no field for. */
 export type Target = string | TextSpot;
