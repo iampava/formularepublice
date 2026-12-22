@@ -1,0 +1,9 @@
+{
+  "slug": "certificat-fiscal-local",
+  "title": "Cerere pentru certificatul fiscal de la primărie (taxe locale)",
+  "description": "Certificatul care arată situația impozitelor plătite la primărie, pe casă, teren sau mașină. Se cere, de exemplu, când le vindeți. Pentru datoriile la ANAF există altă cerere.",
+  "institution": "Taxe locale (primărie)",
+  "cities": [],
+  "keywords": "certificat de atestare fiscală ITL 010 impozite locale DITL DGITL vânzare casă apartament teren mașină auto înstrăinare notar moștenire rol fiscal",
+  "source": "Model 2016 ITL-010 (Anexa nr. 10), model național, publicat de Primăria Municipiului Iași"
+}

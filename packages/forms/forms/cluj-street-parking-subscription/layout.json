@@ -1,0 +1,20 @@
+{
+  "office_number": {"page": 0, "x": 433.4, "y": 762.1, "w": 77.6},
+  "office_date": {"page": 0, "x": 520.8, "y": 762.1, "w": 35.7},
+  "name": {"page": 0, "x": 162, "y": 653.4, "w": 196},
+  "cnp": {"page": 0, "x": 384.7, "y": 653.4, "w": 138},
+  "street": {"page": 0, "x": 433.3, "y": 625.8, "w": 126},
+  "number": {"page": 0, "x": 44.6, "y": 598.2, "w": 30},
+  "building": {"page": 0, "x": 99.1, "y": 598.2, "w": 36},
+  "apartment": {"page": 0, "x": 161.7, "y": 598.2, "w": 36},
+  "phone": {"page": 0, "x": 243.2, "y": 598.2, "w": 120},
+  "plate": {"page": 0, "x": 300.2, "y": 570.6, "w": 72},
+  "vin": {"page": 0, "x": 427.8, "y": 570.6, "w": 126},
+  "email_reply": {"page": 0, "check": [46.2, 419.8, 3]},
+  "email": {"page": 0, "x": 62.1, "y": 402.6, "w": 319.8},
+  "email_changes": {"page": 0, "check": [46.2, 392.2, 3]},
+  "email_consent": {"page": 0, "check": [46.2, 378.4, 3]},
+  "email_liability": {"page": 0, "check": [46.2, 350.8, 3]},
+  "signing_date": {"page": 0, "x": 78.3, "y": 292.3, "w": 96},
+  "signature": {"page": 0, "x": 417.3, "y": 292.3, "w": 90}
+}
