@@ -27,16 +27,14 @@ test('dates, addresses and hidden answers reach the PDF correctly', () => {
   assert.equal(textAt({ ...data, partnerDeclares: 'yes', partner_sameAsApplicant: true }, 'Text126'), 'ȘTEFAN CEL MARE'); // A3 -> A2 -> applicant
 });
 
-test('chapter C repeats the data of applicants who apply for themselves', () => {
-  const data = { ...form.defaults(), applicant_lastName: 'Popescu', applicantId_street: 'Unu', applicant_education: 'Medii', applicant_disability: 'no', rare: ['none'],
-    beneficiary_lastName: 'Ionescu', beneficiaryId_street: 'Doi' };
-  const own = { ...data, applyingAs: 'self' };
-  assert.equal(textAt(own, 'Text1'), 'POPESCU');
-  assert.equal(textAt(own, 'Text29'), 'POPESCU');
-  assert.equal(textAt(own, 'Text48'), 'UNU'); // C4 follows A4, which follows A2
-  const ticks = planMarks(form, own).filter((m) => m.tick).map((m) => m.target);
-  for (const box of [8, 10, 14, 16]) assert.ok(ticks.includes(`Check Box${box}`), `box ${box}`); // citizenship, C3, C6, C7
-  const proxy = { ...data, applyingAs: 'proxy' };
+test('chapter C: empty, copied or filled in', () => {
+  const data = { ...form.defaults(), applicant_lastName: 'Popescu', applicantId_street: 'Unu', beneficiary_lastName: 'Ionescu', beneficiaryId_street: 'Doi' };
+  assert.equal(textAt({ ...data, applyingAs: 'self' }, 'Text29'), undefined);
+  const copied = { ...data, applyingAs: 'self', copyToChapterC: true };
+  assert.equal(textAt(copied, 'Text29'), 'POPESCU');
+  assert.equal(textAt(copied, 'Text48'), 'UNU');
+  assert.ok(planMarks(form, copied).some((m) => m.target === 'Check Box8'));
+  const proxy = { ...data, applyingAs: 'proxy', copyToChapterC: true };
   assert.equal(textAt(proxy, 'Text29'), 'IONESCU');
   assert.equal(textAt(proxy, 'Text48'), 'DOI');
 });
@@ -56,6 +54,8 @@ test('the "rare situations" checklist answers the No/Yes pairs', () => {
   const pairs = ['3', '4', '29', '30', '89', '90', '91', '92', '93'];
   const only = (t: string[]) => t.filter((x) => pairs.includes(x)).sort();
   assert.deepEqual(only(ticks({})), []); // unanswered: nothing is declared
+  assert.ok(!ticks({ rare: ['none'] }).includes('10')); // chapter C stays empty
+  assert.ok(ticks({ rare: ['none'], copyToChapterC: true }).includes('10'));
   assert.deepEqual(only(ticks({ rare: ['none'] })), ['29', '3', '89', '91', '93']);
   assert.deepEqual(only(ticks({ rare: ['livesAbroad', 'worksAbroad', 'received', 'personalAssistant', 'article42'] })), ['30', '4', '90', '92']);
 });
@@ -63,7 +63,7 @@ test('the "rare situations" checklist answers the No/Yes pairs', () => {
 test('the address abroad goes to the right person', () => {
   const abroad = { rare: ['livesAbroad'], abroadHome_abroadCity: 'Torino', applicant_abroad: 'yes', applicantAway_abroadCity: 'Paris' };
   assert.equal(textAt({ applyingAs: 'self', ...abroad }, 'Text17'), 'TORINO');
-  assert.equal(textAt({ applyingAs: 'self', ...abroad }, 'Text46'), 'TORINO'); // repeated in chapter C
+  assert.equal(textAt({ applyingAs: 'self', ...abroad }, 'Text46'), undefined);
   assert.equal(textAt({ applyingAs: 'proxy', ...abroad }, 'Text17'), 'PARIS');
   assert.equal(textAt({ applyingAs: 'proxy', ...abroad }, 'Text46'), 'TORINO');
 });
