@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
-import { ArrowLeft, ArrowRight, Check, Lock } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { isVisible, stepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout, Step } from '@formulare/engine/types';
-import type { Entry } from '@formulare/forms';
+import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { type Progress, saveProgress } from '@/lib/storage';
@@ -12,29 +12,31 @@ import { Review } from './Review';
 import { Steps } from './Steps';
 
 interface Props {
-  entry: Entry;
+  entry: AppEntry;
   form: Form;
   layout: Layout;
   templateUrl: string;
   initial: Progress;
   onReset: () => void;
+  /** Back from the first screen. */
+  onExit: () => void;
 }
 
 const toErrors = (step: Step, data: Data): FieldErrors<Data> =>
   Object.fromEntries(stepErrors(step, data).map(({ field, error }) => [field.key, { type: 'validate', message: error }]));
 
-export function Wizard({ entry, form, layout, templateUrl, initial, onReset }: Props) {
+export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onExit }: Props) {
   const [current, setCurrent] = useState(initial.step);
   const [visited, setVisited] = useState(new Set(initial.visited));
   const heading = useRef<HTMLHeadingElement>(null);
   const focusOnArrival = useRef<string>(undefined);
 
-  const step = form.steps[current] as Step | undefined;
+  const step = form.steps[current];
   const rhf = useForm<Data>({
     defaultValues: initial.data,
     mode: 'onTouched',
     resolver: (values) => {
-      const errors = step ? toErrors(step, values) : {};
+      const errors = toErrors(step, values);
       return Object.keys(errors).length ? { values: {}, errors } : { values, errors: {} };
     },
   });
@@ -45,7 +47,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset }: P
     saveProgress(entry.id, { data, step: current, visited: [...visited] });
   }, [entry.id, data, current, visited]);
 
-  const arrived = useRef(current);
+  const arrived = useRef(-1); // so that the first screen gets focus too
   useEffect(() => {
     if (arrived.current === current) return;
     arrived.current = current;
@@ -60,15 +62,17 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset }: P
   }, [current, rhf]);
 
   const go = (index: number, focusKey?: string) => {
-    if (current >= 0) setVisited(new Set([...visited, current]));
+    setVisited(new Set([...visited, current]));
     focusOnArrival.current = focusKey;
     rhf.reset(rhf.getValues()); // answers stay; "touched" and "submitted" start over for the new screen
     setCurrent(index);
   };
   const goNext = () => go(path.find((i) => i > current) ?? current);
-  const goBack = () => go(path.findLast((i) => i < current) ?? -1);
-
-  if (!step) return <Start entry={entry} form={form} onStart={() => go(0)} headingRef={heading} />;
+  const goBack = () => {
+    const previous = path.findLast((i) => i < current);
+    if (previous === undefined) onExit();
+    else go(previous);
+  };
 
   const problems = rhf.formState.submitCount > 0 ? stepErrors(step, data).length : 0;
   const sections = step.sections.map((section, i) => section.fields.some((f) => isVisible(f, data)) && (
@@ -109,28 +113,5 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset }: P
         </button>
       </main>
     </FormProvider>
-  );
-}
-
-function Start({ entry, form, onStart, headingRef }: { entry: Entry; form: Form; onStart: () => void; headingRef: React.Ref<HTMLHeadingElement> }) {
-  return (
-    <main className="screen mx-auto grid max-w-5xl items-center gap-14 px-5 pt-12 sm:pt-16 lg:grid-cols-[1.35fr_1fr]">
-      <div>
-        <p className="font-semibold text-primary">{entry.institution}</p>
-        <h1 ref={headingRef} tabIndex={-1} className="mt-2 text-4xl leading-[1.08] font-bold outline-none sm:text-5xl">{entry.title}</h1>
-        <p className="mt-5 text-lg text-muted-foreground">Răspundeți la câteva întrebări, pe rând. La final primiți formularul oficial completat, gata de tipărit și semnat.</p>
-        <h2 className="mt-9 text-xl font-semibold">Să aveți la îndemână</h2>
-        <ul className="mt-4 grid gap-3">
-          {form.prepare.map((item) => <li key={item} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{item}</li>)}
-        </ul>
-        <Button className="mt-10 h-16 rounded-full text-xl has-[>svg]:px-10 font-semibold" onClick={onStart}>Începe<ArrowRight className="size-6" /></Button>
-        <p className="mt-5 flex gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Datele rămân pe dispozitivul dvs. și dispar când închideți pagina.</p>
-      </div>
-      {entry.preview && (
-        <div className="relative hidden h-[30rem] overflow-hidden rounded-3xl bg-secondary lg:block" aria-hidden>
-          <img src={entry.preview} alt="" className="paper absolute top-12 left-10 w-[24rem] max-w-none rotate-2 rounded-sm" />
-        </div>
-      )}
-    </main>
   );
 }

@@ -3,14 +3,14 @@ import { Download as DownloadIcon, LoaderCircle, Paperclip } from 'lucide-react'
 import fontUrl from '@formulare/engine/font.ttf?url';
 import { stepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout } from '@formulare/engine/types';
-import type { Entry } from '@formulare/forms';
+import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
 
 /** "Data emiterii" reads as "data emiterii" inside a list; CNP and IBAN stay as they are. */
 const inSentence = (label: string) => (label === label.toUpperCase() ? label : label.charAt(0).toLocaleLowerCase('ro') + label.slice(1));
 
 interface ReviewProps {
-  entry: Entry;
+  entry: AppEntry;
   form: Form;
   layout: Layout;
   templateUrl: string;

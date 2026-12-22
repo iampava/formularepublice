@@ -1,9 +1,26 @@
 {
   "slug": "card-parcare-handicap-iasi",
-  "title": "Cerere pentru cardul de parcare pentru persoane cu handicap",
+  "title": "Cerere pentru cardul de parcare pentru persoane cu handicap – Iași",
   "description": "Cardul-legitimație de parcare pentru o persoană cu dizabilitate, cerut de ea sau de cineva care o reprezintă.",
   "institution": "Primărie",
   "source": "Formularul Serviciului Administrare Parcări din Primăria Iași, varianta 2024",
   "keywords": "card legitimație parcare dizabilitate dizabilități persoană cu handicap certificat încadrare grad loc albastru mașină copil însoțitor asistent personal",
-  "cities": ["Iași"]
+  "cities": [
+    "Iași"
+  ],
+  "seoTitle": "Card de parcare handicap Iași: cerere online, PDF",
+  "about": [
+    "Cardul-legitimație de parcare se cere la Serviciul Administrare Parcări din Primăria Iași. Cererea o poate face persoana cu dizabilitate sau cineva care o reprezintă, de exemplu un părinte ori un tutore.",
+    "Dacă locuiți împreună cu persoana pentru care cereți cardul, scrieți adresa o singură dată."
+  ],
+  "faq": [
+    {
+      "question": "Ce fotografie trebuie?",
+      "answer": "Una de 3/4 cm, tip buletin, a persoanei cu dizabilitate."
+    },
+    {
+      "question": "Vreau și loc de parcare lângă casă. Fac două cereri?",
+      "answer": "Pentru locul de parcare gratuit există altă cerere, care include și cardul."
+    }
+  ]
 }

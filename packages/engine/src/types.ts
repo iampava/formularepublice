@@ -73,6 +73,11 @@ export interface Meta {
   keywords: string;
   /** Which official version this is. */
   source: string;
+  /** Title for search engines, about 60 characters, with the words people search for. */
+  seoTitle: string;
+  /** What the form is for, one or two paragraphs. Only what the form or the institution says. */
+  about: string[];
+  faq: { question: string; answer: string }[];
 }
 
 export interface Form {

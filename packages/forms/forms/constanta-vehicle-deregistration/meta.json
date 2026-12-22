@@ -1,9 +1,26 @@
 {
   "slug": "scoatere-auto-constanta",
-  "title": "Declarație pentru scoaterea mașinii din evidență",
+  "title": "Declarație pentru scoaterea mașinii din evidență – Constanța",
   "description": "Pentru cine a vândut, a dat la dezmembrat sau nu mai are o mașină înregistrată la taxele locale din Constanța.",
   "institution": "Taxe locale (primărie)",
-  "cities": ["Constanța"],
+  "cities": [
+    "Constanța"
+  ],
   "keywords": "SPIT ITL 016 auto autoturism vehicul mijloc de transport remorcă motocicletă vânzare vândut radiere rabla casare furt impozit",
-  "source": "SPIT Constanța, „Declarație fiscală pentru scoaterea din evidență a mijloacelor de transport”, ITL-016, model 2016, fișierul publicat în 2026"
+  "source": "SPIT Constanța, „Declarație fiscală pentru scoaterea din evidență a mijloacelor de transport”, ITL-016, model 2016, fișierul publicat în 2026",
+  "seoTitle": "Radiere auto taxe locale Constanța: declarație ITL 016",
+  "about": [
+    "Dacă ați vândut mașina, ați dat-o la dezmembrat sau nu o mai aveți din alt motiv, cu declarația ITL 016 cereți scoaterea ei din evidența taxelor locale din Constanța.",
+    "Alegeți motivul, iar noi subliniem în formular varianta potrivită."
+  ],
+  "faq": [
+    {
+      "question": "Ce act dovedește vânzarea?",
+      "answer": "De obicei contractul de vânzare. Numărul și data lui se trec în declarație."
+    },
+    {
+      "question": "Trebuie și datele cumpărătorului?",
+      "answer": "Da, dacă ați vândut mașina: numele și adresa lui."
+    }
+  ]
 }

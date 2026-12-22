@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, ExternalLink, MapPin, Search } from 'lucide-react';
-import type { Entry } from '@formulare/forms';
+import { ExternalLink, Search } from 'lucide-react';
+import { type CardForm, FormCard } from '@/components/FormCard';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { officialForms } from '@/lib/official';
-import { formPath } from '@/lib/paths';
 import { CITIES, type Filter, isListed } from '@/lib/search';
 
 /** Kept in the address, so a filtered list can be shared. */
 const params: Record<keyof Filter, string> = { query: 'cauta', city: 'oras', institution: 'institutie' };
 const empty: Filter = { query: '', city: '', institution: '' };
 
-export function FormFinder({ forms }: { forms: Entry[] }) {
+export function FormFinder({ forms }: { forms: (CardForm & { keywords: string })[] }) {
   const [filter, setFilter] = useState(empty);
 
   useEffect(() => {
@@ -63,24 +62,7 @@ export function FormFinder({ forms }: { forms: Entry[] }) {
       {found.length > 0 && (
         <ul className="mt-5 grid gap-5 md:grid-cols-2">
           {found.map((f) => (
-            <li key={f.id}>
-              <a href={formPath(f.slug)} className="group flex h-full flex-col overflow-hidden rounded-3xl bg-muted transition hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring/40">
-                <div className="flex-1 p-6 pb-0 sm:p-8 sm:pb-0">
-                  <span className="text-sm font-medium text-muted-foreground">{f.institution}</span>
-                  <strong className="mt-1 block font-heading text-2xl leading-tight font-bold">{f.title}</strong>
-                  <span className="mt-2 block text-muted-foreground">{f.description}</span>
-                  <span className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-primary">Completează<ArrowRight className="size-5 transition group-hover:translate-x-1" aria-hidden /></span>
-                    <span className="inline-flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="size-4" aria-hidden />{f.cities.length ? f.cities.join(', ') : 'În toată țara'}</span>
-                  </span>
-                </div>
-                {f.preview && (
-                  <div className="mt-6 h-44 overflow-hidden px-6 sm:px-10" aria-hidden>
-                    <img src={f.preview} alt="" loading="lazy" className="paper w-full translate-y-3 rounded-t-sm transition duration-300 group-hover:translate-y-0" />
-                  </div>
-                )}
-              </a>
-            </li>
+            <li key={f.id}><FormCard form={f} /></li>
           ))}
         </ul>
       )}

@@ -1,0 +1,28 @@
+---
+import { catalog } from '@formulare/forms';
+import Crumbs from '@/components/Crumbs.astro';
+import FormList from '@/components/FormList.astro';
+import Base from '@/layouts/Base.astro';
+import { cityPath, toSlug } from '@/lib/paths';
+
+// Only cities with forms of their own: the others would just repeat the nationwide list.
+export const getStaticPaths = () => [...new Set(catalog.flatMap((f) => f.cities))].map((city) => ({ params: { city: toSlug(city) }, props: { city } }));
+
+const { city } = Astro.props;
+const local = catalog.filter((f) => f.cities.includes(city));
+const nationwide = catalog.filter((f) => !f.cities.length);
+---
+<Base
+  title={`Formulare ${city}: primărie, taxe locale și alte cereri`}
+  description={`Completați online formularele din ${city}: ${local.slice(0, 3).map((f) => f.title.toLocaleLowerCase('ro')).join(', ')}. Gratuit, cu PDF gata de semnat.`}
+>
+  <Crumbs trail={[{ name: city, path: cityPath(city) }]} />
+  <main>
+    <div class="mx-auto max-w-5xl px-5 pt-8">
+      <h1 class="text-4xl font-bold sm:text-5xl">Formulare pentru {city}</h1>
+      <p class="mt-4 max-w-prose text-lg text-muted-foreground">Alegeți formularul, răspundeți la câteva întrebări și primiți PDF-ul completat, gata de semnat.</p>
+    </div>
+    <FormList title={`Doar pentru ${city}`} forms={local} />
+    <FormList title="Valabile în toată țara" forms={nationwide} />
+  </main>
+</Base>

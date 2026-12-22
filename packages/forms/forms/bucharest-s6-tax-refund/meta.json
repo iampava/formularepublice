@@ -3,7 +3,24 @@
   "title": "Cerere de restituire a taxelor locale – București, Sectorul 6",
   "description": "Pentru cine a plătit de două ori, prea mult sau din greșeală un impozit ori o taxă la Sectorul 6 și vrea banii înapoi. Pentru persoane fizice.",
   "institution": "Taxe locale (primărie)",
-  "cities": ["București"],
+  "cities": [
+    "București"
+  ],
   "keywords": "cerere restituire bani înapoi returnare impozit plătit în plus greșit dublu sumă DITL DGITL 6 clădire teren mașină auto",
-  "source": "DGITL Sector 6, „Cerere restituire”, cod F.PO.54.01.1, fișierul publicat în august 2024"
+  "source": "DGITL Sector 6, „Cerere restituire”, cod F.PO.54.01.1, fișierul publicat în august 2024",
+  "seoTitle": "Cerere restituire taxe Sector 6: completare online, PDF",
+  "about": [
+    "Cu această cerere îi cereți Sectorului 6 înapoi banii plătiți de două ori, în plus sau din greșeală pentru un impozit ori o taxă locală. Este pentru persoane fizice.",
+    "Alegeți cum doriți să primiți banii: în cont, prin mandat poștal sau la casierie."
+  ],
+  "faq": [
+    {
+      "question": "Ce dovadă a plății trebuie?",
+      "answer": "Chitanța, ordinul de plată sau extrasul de cont."
+    },
+    {
+      "question": "Cum se depune?",
+      "answer": "Online sau prin poștă, conform regulilor DGITL Sector 6. Adresele sunt pe taxelocale6.ro."
+    }
+  ]
 }

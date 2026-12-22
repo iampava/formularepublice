@@ -5,5 +5,24 @@
   "institution": "Taxe locale (primărie)",
   "cities": [],
   "keywords": "ITL 003 ITL-003 declarație fiscală impunere taxă teren curte intravilan extravilan arabil pășune fâneață vie livadă pădure moștenire cumpărare registru agricol DITL DGITL",
-  "source": "Model 2016 ITL-003 (Anexa nr. 3), model național, publicat de Direcția de Impozite și Taxe Locale Sector 5 București"
+  "source": "Model 2016 ITL-003 (Anexa nr. 3), model național, publicat de Direcția de Impozite și Taxe Locale Sector 5 București",
+  "seoTitle": "Declarație impozit pe teren (ITL 003): online și PDF",
+  "about": [
+    "Declarația pentru impozitul pe teren se depune la primărie după ce ați cumpărat, moștenit sau primit un teren, ori dacă îl aveți în închiriere, concesiune sau folosință. Folosește modelul național ITL 003, pentru persoane fizice.",
+    "Ne spuneți în cuvinte obișnuite la ce este folosit terenul, iar noi trecem suprafața în coloana potrivită. Puteți declara până la trei terenuri din aceeași localitate."
+  ],
+  "faq": [
+    {
+      "question": "Unde se depune declarația?",
+      "answer": "La biroul de taxe locale din localitatea în care se află terenul, nu unde locuiți."
+    },
+    {
+      "question": "Ce scriu la rangul localității și la zonă?",
+      "answer": "Puteți lăsa goale și întreba la ghișeu."
+    },
+    {
+      "question": "Este bună și pentru Sectorul 6 din București?",
+      "answer": "Sectorul 6 publică propria variantă, cu mai multe rubrici. Verificați pe site-ul lor."
+    }
+  ]
 }

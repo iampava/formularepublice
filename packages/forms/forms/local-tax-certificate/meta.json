@@ -5,5 +5,20 @@
   "institution": "Taxe locale (primărie)",
   "cities": [],
   "keywords": "certificat de atestare fiscală ITL 010 impozite locale DITL DGITL vânzare casă apartament teren mașină auto înstrăinare notar moștenire rol fiscal",
-  "source": "Model 2016 ITL-010 (Anexa nr. 10), model național, publicat de Primăria Municipiului Iași"
+  "source": "Model 2016 ITL-010 (Anexa nr. 10), model național, publicat de Primăria Municipiului Iași",
+  "seoTitle": "Certificat fiscal de la primărie (ITL 010): cerere, PDF",
+  "about": [
+    "Certificatul de atestare fiscală de la primărie arată situația impozitelor și taxelor locale: pe casă, teren sau mașină. Se cere, de exemplu, când vindeți un imobil sau un vehicul.",
+    "Cererea folosește modelul național ITL 010, pentru persoane fizice. Pentru datoriile către stat există altă cerere, la ANAF."
+  ],
+  "faq": [
+    {
+      "question": "Unde depun cererea?",
+      "answer": "La biroul de taxe și impozite locale al primăriei."
+    },
+    {
+      "question": "Am nevoie de numărul de rol?",
+      "answer": "Formularul are o rubrică pentru el. Dacă nu îl știți, o puteți lăsa goală."
+    }
+  ]
 }

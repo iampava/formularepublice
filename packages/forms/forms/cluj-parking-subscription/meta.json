@@ -3,7 +3,24 @@
   "title": "Cerere pentru abonament în parking, Cluj-Napoca",
   "description": "Pentru riverani: un loc într-un parking cu etaje din cartier. Pentru un loc pe stradă există altă cerere.",
   "institution": "Primărie",
-  "cities": ["Cluj-Napoca"],
+  "cities": [
+    "Cluj-Napoca"
+  ],
   "keywords": "parcare parcări riverani loc de parcare garaj etajat mașină abonament anual 700003",
-  "source": "Primăria Cluj-Napoca, formularul 700003, versiunea din decembrie 2024"
+  "source": "Primăria Cluj-Napoca, formularul 700003, versiunea din decembrie 2024",
+  "seoTitle": "Abonament parking Cluj-Napoca: cerere online, PDF",
+  "about": [
+    "Cererea 700003 este pentru riveranii care vor un loc într-un parking cu etaje din Cluj-Napoca. Pentru un loc pe stradă folosiți cererea pentru abonament de parcare în cartier.",
+    "Se face pe numele celui trecut în talon ca proprietar, coproprietar sau utilizator."
+  ],
+  "faq": [
+    {
+      "question": "Pot face cererea și online?",
+      "answer": "Da, pe site-ul primăriei. Formularul de aici este pentru cine o depune pe hârtie."
+    },
+    {
+      "question": "Mașina este a firmei. Pot cere abonament?",
+      "answer": "Dacă este mașină de serviciu folosită permanent de dumneavoastră, primăria cere o adeverință de la angajator."
+    }
+  ]
 }

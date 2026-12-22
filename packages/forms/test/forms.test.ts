@@ -22,6 +22,8 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
       assert.match(meta.slug, /^[a-z0-9-]+$/);
       for (const key of ['title', 'description', 'institution', 'keywords', 'source'] as const) assert.ok(meta[key], key);
       assert.ok(Array.isArray(meta.cities), 'cities');
+      assert.ok(meta.seoTitle.length <= 65, `seoTitle is ${meta.seoTitle.length} characters long`);
+      assert.ok(meta.about.length && meta.faq.length);
     });
 
     test('every place on the PDF is used exactly once', () => {

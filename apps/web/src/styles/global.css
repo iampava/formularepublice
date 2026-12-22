@@ -83,3 +83,5 @@
 }
 
 .paper { background: #fff; box-shadow: 0 1px 2px rgb(13 20 48 / 0.12), 0 24px 48px -16px rgb(13 20 48 / 0.35); }
+
+[data-filling] .about-form { display: none; }

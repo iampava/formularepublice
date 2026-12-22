@@ -1,0 +1,25 @@
+---
+import { catalog } from '@formulare/forms';
+import Crumbs from '@/components/Crumbs.astro';
+import FormList from '@/components/FormList.astro';
+import Base from '@/layouts/Base.astro';
+import { institutionPath, toSlug } from '@/lib/paths';
+
+export const getStaticPaths = () => [...new Set(catalog.map((f) => f.institution))].map((institution) => ({ params: { institution: toSlug(institution) }, props: { institution } }));
+
+const { institution } = Astro.props;
+const forms = catalog.filter((f) => f.institution === institution);
+---
+<Base
+  title={`Formulare ${institution}: completare online și PDF`}
+  description={`${forms.slice(0, 3).map((f) => f.title).join(', ')}. Răspundeți la întrebări simple și descărcați formularul completat.`}
+>
+  <Crumbs trail={[{ name: institution, path: institutionPath(institution) }]} />
+  <main>
+    <div class="mx-auto max-w-5xl px-5 pt-8">
+      <h1 class="text-4xl font-bold sm:text-5xl">Formulare: {institution}</h1>
+      <p class="mt-4 max-w-prose text-lg text-muted-foreground">Răspundeți la câteva întrebări și primiți formularul oficial completat, gata de semnat.</p>
+    </div>
+    <FormList title={forms.length === 1 ? 'Un formular' : `${forms.length} ${forms.length >= 20 ? 'de ' : ''}formulare`} forms={forms} />
+  </main>
+</Base>

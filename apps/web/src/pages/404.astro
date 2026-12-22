@@ -1,0 +1,10 @@
+---
+import Base from '@/layouts/Base.astro';
+import { homePath } from '@/lib/paths';
+---
+<Base title="Pagina nu există | Formulare Publice" description="Pagina căutată nu există." noindex>
+  <main class="mx-auto max-w-2xl px-5 pt-20">
+    <h1 class="text-4xl font-bold sm:text-5xl">Pagina nu există</h1>
+    <p class="mt-4 text-lg text-muted-foreground">Poate formularul s-a mutat. <a class="font-semibold text-primary underline underline-offset-4" href={`${homePath}#formulare`}>Căutați-l în listă</a>.</p>
+  </main>
+</Base>

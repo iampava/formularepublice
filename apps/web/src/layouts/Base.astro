@@ -1,9 +1,12 @@
 ---
 import '@/styles/global.css';
-import { homePath } from '@/lib/paths';
+import { catalog } from '@formulare/forms';
+import { cityPath, homePath, institutionPath } from '@/lib/paths';
 
-interface Props { title: string; description: string }
-const { title, description } = Astro.props;
+interface Props { title: string; description: string; /** Picture for shared links, from the site's root. */ image?: string; noindex?: boolean }
+const { title, description, image = 'og/index.png', noindex } = Astro.props;
+const institutions = [...new Set(catalog.map((f) => f.institution))].sort();
+const cities = [...new Set(catalog.flatMap((f) => f.cities))].sort((a, b) => a.localeCompare(b, 'ro'));
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
@@ -16,7 +19,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:site_name" content="Formulare Publice" />
     <meta property="og:locale" content="ro_RO" />
     <meta property="og:url" content={canonical} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={new URL(`${homePath}${image}`, Astro.site)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <link rel="icon" type="image/svg+xml" href={`${homePath}favicon.svg`} />
@@ -31,7 +39,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     </header>
     <div class="flex-1"><slot /></div>
     <footer class="mx-auto mt-24 w-full max-w-6xl px-5 pb-10 text-sm text-muted-foreground">
-      <slot name="footer" />
+      <nav aria-label="Pe orașe și instituții" class="about-form mb-8 grid gap-6 border-t pt-8 sm:grid-cols-2">
+        <div><p class="font-semibold text-foreground">Pe instituții</p><ul class="mt-1 flex flex-wrap gap-x-5">{institutions.map((i) => <li><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={institutionPath(i)}>{i}</a></li>)}</ul></div>
+        <div><p class="font-semibold text-foreground">Pe orașe</p><ul class="mt-1 flex flex-wrap gap-x-5">{cities.map((c) => <li><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={cityPath(c)}>{c}</a></li>)}</ul></div>
+      </nav>
       <p>Formulare Publice este un proiect independent, fără legătură cu instituțiile statului.</p>
     </footer>
   </body>

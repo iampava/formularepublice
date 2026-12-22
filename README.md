@@ -34,6 +34,12 @@ Build settings, all optional, as environment variables:
   the box tells visitors that suggestions are not active yet.
 - `SITE_URL` and `BASE_PATH`: only when the site is not at the root of formularepublice.ro, for example `BASE_PATH=/formulare-romania`.
 
+## Pages and search engines
+
+Everything a search engine needs is in the static HTML. Per form: `/formulare/<slug>/`, with texts from `meta.json` (`seoTitle`,
+`about`, `faq`) and from the form definition. Also `/orase/<city>/`, `/institutii/<institution>/`, `sitemap-index.xml`,
+`robots.txt` and a sharing picture per form. All of it follows from the folders in `packages/forms`; nothing to register.
+
 ## Adding a form
 
 See [docs/adding-a-form.md](docs/adding-a-form.md).

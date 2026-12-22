@@ -1,11 +1,26 @@
 {
   "slug": "ajutor-de-urgenta",
-  "title": "Cerere pentru ajutor de urgență",
+  "title": "Cerere pentru ajutor de urgență – Iași",
   "description": "Ajutor în bani, în natură sau de înmormântare, din bugetul local al municipiului Iași.",
   "institution": "Asistență socială (DAS / AJPIS)",
   "source": "Anexa 2 la HCL Iași 294/2012, varianta DAS Iași 2021",
   "keywords": "ajutor social înmormântare deces incendiu boală bani primărie",
   "cities": [
     "Iași"
+  ],
+  "seoTitle": "Cerere ajutor de urgență Iași: completare online, PDF",
+  "about": [
+    "Ajutorul de urgență se acordă din bugetul local al municipiului Iași: în bani, în natură sau pentru înmormântare. Cererea se depune la Direcția de Asistență Socială Iași.",
+    "Descrierea situației o scrieți din câteva răspunsuri scurte, iar noi o așezăm pe rândurile formularului."
+  ],
+  "faq": [
+    {
+      "question": "Pentru cine este formularul?",
+      "answer": "Pentru persoane singure sau familii din municipiul Iași. Alte orașe au formularele lor."
+    },
+    {
+      "question": "Ce acte trebuie să duc?",
+      "answer": "Documente care dovedesc situația pentru care cereți ajutorul. Lista depinde de caz, deci întrebați la DAS Iași."
+    }
   ]
 }

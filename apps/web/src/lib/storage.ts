@@ -1,6 +1,6 @@
 import type { Data } from '@formulare/engine/types';
 
-/** Progress lives only in this tab: gone when it closes, never sent anywhere. `step` -1 is the start page. */
+/** Progress lives only in this tab: gone when it closes, never sent anywhere. */
 export interface Progress { data: Data; step: number; visited: number[] }
 
 const key = (formId: string) => `form:${formId}`;
@@ -12,6 +12,12 @@ export function loadProgress(formId: string): Progress | undefined {
   } catch {
     return undefined; // storage blocked or unreadable: start fresh
   }
+}
+
+export function clearProgress(formId: string) {
+  try {
+    sessionStorage.removeItem(key(formId));
+  } catch { /* nothing was saved either */ }
 }
 
 export function saveProgress(formId: string, progress: Progress) {

@@ -11,7 +11,7 @@ Create `packages/forms/forms/<id>/` with these files. Nothing else needs changin
 | `template.pdf` | the official blank PDF, unmodified |
 | `layout.json` | where each answer goes on it |
 | `form.ts` | questions, conditions, and which layout place each answer goes to |
-| `meta.json` | `slug` (page address, Romanian), `title`, `description`, `institution`, `cities` (empty if valid nationwide), `keywords` (other words people search for), `source` (which official version, with order number/year) |
+| `meta.json` | `slug` (page address, Romanian), `title`, `description`, `institution`, `cities` (empty if valid nationwide), `keywords` (other words people search for), `source` (which official version, with order number/year), and for the form's page and search engines: `seoTitle`, `about`, `faq` |
 | `form.test.ts` | tests for this form's own rules |
 | `preview.webp` | picture of the first page, shown in the list of forms; `pnpm preview-form <id>` makes it |
 

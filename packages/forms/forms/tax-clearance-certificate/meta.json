@@ -5,5 +5,20 @@
   "institution": "ANAF",
   "source": "Anexa 2 la OPANAF 3008/2019 (Anexa 3 la OPANAF 3654/2015)",
   "keywords": "CAF datorii atestare fiscală fisc taxe",
-  "cities": []
+  "cities": [],
+  "seoTitle": "Certificat de atestare fiscală ANAF: cerere online, PDF",
+  "about": [
+    "Certificatul de atestare fiscală de la ANAF arată dacă aveți sau nu datorii la bugetul de stat. Cererea de aici este pentru persoane fizice, inclusiv pentru cine are PFA sau altă activitate independentă.",
+    "Pentru taxele de la primărie (casă, teren, mașină) există un certificat separat, cu altă cerere."
+  ],
+  "faq": [
+    {
+      "question": "Pot cere certificatul fără hârtie?",
+      "answer": "Da, dacă aveți cont în Spațiul Privat Virtual (SPV). Cererea de aici este pentru cine o depune la ghișeu sau prin poștă."
+    },
+    {
+      "question": "Poate depune altcineva cererea în locul meu?",
+      "answer": "Da. Bifați că aveți un împuternicit, iar formularul vă cere și datele lui."
+    }
+  ]
 }

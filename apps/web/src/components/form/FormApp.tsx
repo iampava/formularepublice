@@ -1,34 +1,72 @@
 import { useEffect, useState } from 'react';
+import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
 import { type Entry, loadForm } from '@formulare/forms';
-import { loadProgress } from '@/lib/storage';
+import { Button } from '@/components/ui/button';
+import { clearProgress, loadProgress } from '@/lib/storage';
 import { Wizard } from './Wizard';
 
 type Loaded = Awaited<ReturnType<typeof loadForm>>;
+export type AppEntry = Pick<Entry, 'id' | 'title' | 'institution' | 'preview'>;
 
-export default function FormApp({ entry }: { entry: Entry }) {
+/** The start of a form's page (also in the static HTML, for search engines), then the form itself. */
+export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: string[] }) {
+  const [state, setState] = useState<'start' | 'loading' | 'failed' | 'filling'>('start');
   const [loaded, setLoaded] = useState<Loaded>();
-  const [failed, setFailed] = useState(false);
   const [round, setRound] = useState(0);
 
+  const start = () => {
+    setState('loading');
+    loadForm(entry.id).then((form) => { setLoaded(form); setState('filling'); }, () => setState('failed'));
+  };
+
+  // Someone who refreshes in the middle continues where they were.
   useEffect(() => {
-    loadForm(entry.id).then(setLoaded, () => setFailed(true));
-  }, [entry.id]);
+    if (loadProgress(entry.id)) start();
+  }, []);
 
-  if (failed) return <p className="py-16 text-center">Formularul nu s-a putut încărca. Reîncărcați pagina.</p>;
-  if (!loaded) return <p className="py-16 text-center text-muted-foreground">Se încarcă…</p>;
+  // While filling in, the texts about the form step aside (see global.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-filling', state === 'filling');
+  }, [state]);
 
-  const saved = loadProgress(entry.id);
-  const valid = saved && (saved.step === -1 || loaded.form.steps[saved.step]);
+  if (state === 'filling' && loaded) {
+    const saved = loadProgress(entry.id);
+    return (
+      <Wizard
+        key={round}
+        entry={entry}
+        {...loaded}
+        initial={saved && loaded.form.steps[saved.step] ? saved : { data: loaded.form.defaults(), step: 0, visited: [] }}
+        onReset={() => {
+          clearProgress(entry.id);
+          setRound(round + 1);
+        }}
+        onExit={() => setState('start')}
+      />
+    );
+  }
+
   return (
-    <Wizard
-      key={round}
-      entry={entry}
-      {...loaded}
-      initial={valid ? saved : { data: loaded.form.defaults(), step: -1, visited: [] }}
-      onReset={() => {
-        sessionStorage.removeItem(`form:${entry.id}`);
-        setRound(round + 1);
-      }}
-    />
+    <div className="mx-auto grid max-w-5xl items-center gap-14 px-5 pt-8 sm:pt-12 lg:grid-cols-[1.35fr_1fr]">
+      <div>
+        <p className="font-semibold text-primary">{entry.institution}</p>
+        <h1 className="mt-2 text-4xl leading-[1.08] font-bold sm:text-5xl">{entry.title}</h1>
+        <p className="mt-5 text-lg text-muted-foreground">Răspundeți la câteva întrebări, pe rând. La final primiți formularul oficial completat, gata de tipărit și semnat.</p>
+        <h2 className="mt-9 text-xl font-semibold">Să aveți la îndemână</h2>
+        <ul className="mt-4 grid gap-3">
+          {prepare.map((item) => <li key={item} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{item}</li>)}
+        </ul>
+        <Button className="mt-10 h-16 rounded-full text-xl font-semibold has-[>svg]:px-10" disabled={state === 'loading'} onClick={start}>
+          Începe{state === 'loading' ? <LoaderCircle className="size-6 animate-spin" /> : <ArrowRight className="size-6" />}
+        </Button>
+        {state === 'failed' && <p role="alert" className="mt-4 text-destructive">Formularul nu s-a putut încărca. Verificați conexiunea și încercați din nou.</p>}
+        <p className="mt-5 flex gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Datele rămân pe dispozitivul dvs. și dispar când închideți pagina.</p>
+      </div>
+      {entry.preview && (
+        <div className="relative hidden h-[30rem] overflow-hidden rounded-3xl bg-secondary lg:block">
+          <img src={entry.preview} alt={`Prima pagină a formularului: ${entry.title}`} className="paper absolute top-12 left-10 w-[24rem] max-w-none rotate-2 rounded-sm" />
+        </div>
+      )}
+    </div>
   );
 }
