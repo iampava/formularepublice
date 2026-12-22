@@ -44,10 +44,13 @@ const ASSIMILATED_PERIODS = [
 
 const self: When = (d) => d.applyingAs === 'self';
 const notSelf: When = (d) => Boolean(d.applyingAs) && !self(d);
-/** Chapter C is only for applicants acting for someone else, unless the user asks for a copy of A. */
-const copyToC: When = (d) => self(d) && Boolean(d.copyToChapterC);
 const other: When = (d) => d.partnerDeclares === 'yes';
-const cFields = (fields: Field[]) => only(notSelf, mirrorFrom(copyToC, 'applicant', /^beneficiary/, fields));
+/**
+ * Chapter C is about the entitled person. Page 1 says that applicants who are that person give their data in C too, so
+ * their answers from A are repeated there. (The footnote on page 2 suggests otherwise; the sister form for heating aid
+ * settles it: "datele se vor repeta și la Cap. 2".)
+ */
+const cFields = (fields: Field[]) => only(notSelf, mirrorFrom(self, 'applicant', /^beneficiary/, fields));
 
 const surname = (d: Data, v: string): Record<string, string> =>
   self(d) ? Object.fromEntries([1, 2, 3, 4].map((i) => [`child${i}_lastName`, v])) : {};
@@ -226,6 +229,12 @@ const form: Form = {
           derive: { when: (d) => !notSelf(d), get: (d) => (d.rare?.length ? (has(d, 'rare', 'livesAbroad') ? 'yes' : 'no') : undefined) } },
         ...only(notSelf, abroadPlace('applicantAway', 17, (d) => d.applicant_abroad === 'yes')).map((f) => ({ ...f, pdf: undefined }))] }],
     },
+    {
+      group: 'Despre dvs.', title: 'Încă două întrebări despre dvs.', show: self,
+      sections: [{ fields: [
+        education('applicant_education', 'Ultimele studii absolvite', self),
+        { key: 'applicant_disability', type: 'choice', label: 'Aveți o dizabilitate?', req: true, show: self, options: [opt('no', 'Nu'), opt('yes', 'Da')] }] }],
+    },
 
     {
       group: 'Persoana reprezentată', title: 'Cum se numește persoana pe care o reprezentați?', intro: 'Persoana care va primi indemnizația, exact ca în actul de identitate.', show: notSelf,
@@ -239,15 +248,15 @@ const form: Form = {
         { title: 'Adresa la care locuiește sau primește corespondența', fields: address('beneficiaryHome', 48).map((f) => ({ ...f,
           show: f.show ? and(notSelf, f.show) : notSelf,
           // Copy of the applicant's A4, or this person's own C2 when both addresses match.
-          mirror: { when: (d: Data) => copyToC(d) || (notSelf(d) && d.beneficiary_same), key: (d: Data) => f.key.replace('beneficiaryHome', copyToC(d) ? 'applicantHome' : 'beneficiaryId') } })) },
+          mirror: { when: (d: Data) => self(d) || d.beneficiary_same, key: (d: Data) => f.key.replace('beneficiaryHome', self(d) ? 'applicantHome' : 'beneficiaryId') } })) },
       ],
     },
     {
       group: 'Persoana reprezentată', title: 'Contact și studii', show: notSelf,
       sections: [{ fields: [
         ...cFields([...contact('beneficiary', 56), ...moreContact('beneficiary', 56)]),
-        { ...education('education', 'Ultimele studii absolvite', notSelf, [12, 13, 14, 15]), mirror: { when: copyToC, key: 'education_copy' } },
-        { key: 'beneficiary_disability', type: 'choice', label: 'Este persoană cu dizabilitate?', req: true, show: notSelf, options: noYes(16, 17), mirror: { when: copyToC, key: 'disability_copy' } }] }],
+        { ...education('education', 'Ultimele studii absolvite', notSelf, [12, 13, 14, 15]), mirror: { when: self, key: 'applicant_education' } },
+        { key: 'beneficiary_disability', type: 'choice', label: 'Este persoană cu dizabilitate?', req: true, show: notSelf, options: noYes(16, 17), mirror: { when: self, key: 'applicant_disability' } }] }],
     },
 
     {
@@ -297,7 +306,7 @@ const form: Form = {
             opt('worksAbroad', 'Lucrează în afara României'),
             opt('personalAssistant', 'Este asistent personal', undefined, 'Al unei persoane cu handicap grav.'),
             opt('article42', 'Primește indemnizația de la art. 42 din Legea 448/2006', undefined, 'Se acordă în locul unui asistent personal.')] },
-          fromList('beneficiary_abroad', 'Reședința în străinătate', 'rare', 'livesAbroad', 10, 11, (d) => notSelf(d) || copyToC(d)),
+          fromList('beneficiary_abroad', 'Reședința în străinătate', 'rare', 'livesAbroad', 10, 11),
           fromList('worksAbroad', 'Lucrează în străinătate', 'rare', 'worksAbroad', 29, 30),
           fromList('personalAssistant', 'Asistent personal', 'rare', 'personalAssistant', 91, 90),
           fromList('article42', 'Indemnizația art. 42', 'rare', 'article42', 93, 92),
@@ -312,7 +321,7 @@ const form: Form = {
             { key: `applicant_abroad${part}`, label: 'Reședința în străinătate (A3)', pdf: T(17 + i), derive: { when: always, get: (d) =>
               (self(d) ? (has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) : d.applicant_abroad === 'yes' ? d[`applicantAway_abroad${part}`] : undefined) } },
             { key: `beneficiary_abroad${part}`, label: 'Reședința în străinătate (C3)', pdf: T(46 + i), derive: { when: always, get: (d) =>
-              ((notSelf(d) || copyToC(d)) && has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) } }]),
+              (has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) } }]),
         ] },
       ],
     },
@@ -371,10 +380,7 @@ const form: Form = {
       group: 'Gata', title: 'Descărcați cererea', final: true,
       sections: [{ title: 'Ultimele detalii', fields: [
         { key: 'signedOn', type: 'date', long: true, label: 'Data semnării', req: true, pdf: T(108) },
-        { key: 'partner_signedOn', type: 'date', long: true, label: 'Data semnării', pdf: T(151), mirror: { when: other, key: 'signedOn' }, show: () => false },
-        { key: 'copyToChapterC', type: 'check', show: self, label: 'Instituția îmi cere completat și capitolul C', hint: 'De obicei rămâne gol când cereți pentru dvs. Dacă bifați, îl completăm cu datele deja introduse.' },
-        education('education_copy', 'Ultimele studii absolvite', copyToC),
-        { key: 'disability_copy', type: 'choice', label: 'Aveți o dizabilitate?', req: true, show: copyToC, options: [opt('no', 'Nu'), opt('yes', 'Da')] }] }],
+        { key: 'partner_signedOn', type: 'date', long: true, label: 'Data semnării', pdf: T(151), mirror: { when: other, key: 'signedOn' }, show: () => false },] }],
     },
   ],
   after: (d) => ['Tipăriți cererea și semnați-o la pagina 4.', ...(other(d) ? ['Celălalt părinte semnează declarația de la pagina 5.'] : []),
@@ -384,7 +390,7 @@ const form: Form = {
     const jobs = (d.occupation ?? []).filter((o: string) => ['pupil', 'student', 'employee', 'unemployed', 'pensioner'].includes(o));
     if (jobs.length) list.push('Adeverință privind situația profesională, de la unitatea școlară, angajator sau organele competente');
     if (d.work_worked === 'yes') list.push('Adeverință de la angajator pentru cele 12 luni lucrate, cu CUI-ul pentru România');
-    if ((notSelf(d) ? d.beneficiary_disability : copyToC(d) && d.disability_copy) === 'yes') list.push('Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință');
+    if ((self(d) ? d.applicant_disability : d.beneficiary_disability) === 'yes') list.push('Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință');
     for (let i = 1; i <= Number(d.childCount || 1); i++) {
       if (d[`child${i}_disability`] === 'yes') list.push(`Copie după certificatul de încadrare în grad de handicap pentru copilul ${i}`);
     }
