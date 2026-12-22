@@ -43,3 +43,12 @@ Everything a search engine needs is in the static HTML. Per form: `/formulare/<s
 ## Adding a form
 
 See [docs/adding-a-form.md](docs/adding-a-form.md).
+
+## License
+
+[Apache 2.0 with the Commons Clause](LICENSE): free to use, change and share, also inside a company, but not to sell, and that
+includes paid hosting or support. This makes the code source-available, not open source in the strict sense.
+
+Not covered by it: the official PDFs in `packages/forms/forms` (and the previews made from them), which belong to the
+institutions that published them; the font in `packages/engine/assets`, under the SIL Open Font License; the interface components
+based on [shadcn/ui](https://ui.shadcn.com), under the MIT license; and the npm dependencies.
