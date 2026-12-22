@@ -1,0 +1,11 @@
+{
+  "slug": "impozit-locuinta-constanta",
+  "title": "Declarație pentru impozitul pe locuință",
+  "description": "Pentru persoanele fizice care au cumpărat, construit sau moștenit un apartament sau o casă în Constanța.",
+  "institution": "Taxe locale (primărie)",
+  "cities": [
+    "Constanța"
+  ],
+  "keywords": "SPIT ITL 001 ITL-001 clădire casă apartament imobil bloc cumpărare cumpărat construit moștenire declarare declarație impunere taxe locale impozit pe clădiri proprietar",
+  "source": "SPIT Constanța, „Declarație fiscală pentru stabilirea impozitului/taxei pe clădirile rezidențiale/nerezidențiale/cu destinație mixtă aflate în proprietatea persoanelor fizice”, model 2016 ITL-001, fișier publicat în martie 2026"
+}
