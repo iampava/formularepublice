@@ -77,6 +77,7 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
       }
       continue;
     }
+    const full = Math.min(spot.size ?? SIZE, SIZE);
     const str = clean(text ?? '');
     const chars = [...str];
     const y = spot.y + 2;
@@ -84,12 +85,12 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
       const pitch = spot.w / spot.cells;
       chars.forEach((c, i) => {
         if (c === ' ') return;
-        page.drawText(c, { x: spot.x + pitch * (i + 0.5) - font.widthOfTextAtSize(c, SIZE) / 2, y, size: SIZE, font, color: INK });
+        page.drawText(c, { x: spot.x + pitch * (i + 0.5) - font.widthOfTextAtSize(c, full) / 2, y, size: full, font, color: INK });
       });
     } else {
       // Longer than the printed boxes (or a plain line): write continuously, shrinking to fit.
       const room = spot.w - 4;
-      const max = spot.cells ? 9 : SIZE;
+      const max = Math.min(full, spot.cells ? 9 : SIZE);
       const size = Math.min(max, (SIZE * room) / font.widthOfTextAtSize(str, SIZE));
       // Lift it above the little ticks between boxes.
       page.drawText(str, { x: spot.x + 2, y: spot.cells ? y + 1.8 : y, size, font, color: INK });

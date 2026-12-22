@@ -37,7 +37,7 @@ The analysis can't know about big empty text areas, blanks without a line or box
 PDFs that can't be used are refused with an explanation. The common one is XFA ("Please wait..."): find the flat version, usually the annex of the order that approved the form.
 
 Coordinates are points from the bottom-left corner; `page` starts at 0. `{page, x, y, w}` is a line of text (y = the printed line),
-`cells: n` puts one character per box, `{page, check: [centreX, centreY, halfSize]}` is a tick box. To read off coordinates:
+`cells: n` puts one character per box, `size` caps the text size for low rows, `{page, check: [centreX, centreY, halfSize]}` is a tick box. To read off coordinates:
 
 ```bash
 pnpm render-pdf template.pdf --page 2 --crop 50,600,300,700 --grid

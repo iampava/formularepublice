@@ -6,7 +6,7 @@ export type Data = Record<string, any>;
 export type When = (data: Data) => boolean;
 
 /** A measured place on the PDF (points, origin bottom-left). Measured by packages/importer. */
-export interface TextSpot { page: number; x: number; y: number; w: number; cells?: number }
+export interface TextSpot { page: number; x: number; y: number; w: number; cells?: number; /** Largest text size, for low rows. */ size?: number }
 export interface CheckSpot { page: number; /** Centre x, centre y, half-size of the X. */ check: [number, number, number] }
 export type Layout = Record<string, TextSpot | CheckSpot>;
 /** A name from layout.json, or a position for lines the template has no field for. */
