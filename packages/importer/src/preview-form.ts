@@ -4,9 +4,10 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
-import type { Field, Form, Layout } from '@formulare/engine/types';
+import type { Layout } from '@formulare/engine/types';
 import { renderPages } from './analyze.ts';
 import { ROOT, fail, formDir, workDir } from './paths.ts';
+import { sampleFill } from './sample.ts';
 import { openPdf, renderPage } from './pdf.ts';
 
 const id = process.argv[2];
@@ -14,11 +15,7 @@ if (!id || !existsSync(join(formDir(id), 'layout.json'))) fail('Usage: pnpm prev
 const read = (name: string) => readFileSync(join(formDir(id), name));
 
 const layout: Layout = JSON.parse(read('layout.json').toString());
-const fields = Object.entries(layout).map(([key, spot]): Field => ('check' in spot
-  ? { key, label: key, type: 'choice', options: [{ value: 'x', label: 'x', pdf: key }] }
-  : { key, label: key, pdf: key }));
-const data = Object.fromEntries(Object.entries(layout).map(([key, spot]) => [key, 'check' in spot ? 'x' : 'Șț'.repeat(20).slice(0, spot.cells ?? 6)]));
-const form: Form = { prepare: [], fileName: () => '', defaults: () => ({}), attachments: () => [], after: () => [], steps: [{ group: '', title: '', sections: [{ fields }] }] };
+const { form, data } = sampleFill(layout);
 
 // The engine's imports have no file extensions, so it needs Vite to load.
 const vite = await createServer({ root: join(ROOT, 'packages/importer'), configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, ws: false } });

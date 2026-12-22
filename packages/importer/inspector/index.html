@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form inspector</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <aside class="forms">
+    <input id="form-filter" type="search" placeholder="Filter forms" aria-label="Filter forms">
+    <nav id="form-list"></nav>
+  </aside>
+
+  <main>
+    <header class="toolbar">
+      <h1 id="title">Pick a form</h1>
+      <label>Zoom
+        <select id="zoom">
+          <option value="0">Fit width</option>
+          <option value="1">100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+          <option value="3">300%</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="show-boxes"> Boxes</label>
+      <label><input type="checkbox" id="show-names"> Names</label>
+      <label title="Render the PDF the engine writes, with sample text in every place"><input type="checkbox" id="show-sample"> Sample text</label>
+      <span id="cursor" class="cursor" title="Click an empty spot on the page to copy its coordinates"></span>
+    </header>
+    <div id="problems" class="problems" hidden></div>
+    <div id="pages" class="pages"></div>
+  </main>
+
+  <aside class="places">
+    <div class="legend">
+      <span><i class="dot used"></i>used <b id="count-used"></b></span>
+      <span><i class="dot unused"></i>left blank <b id="count-unused"></b></span>
+      <span><i class="dot orphan"></i>no question <b id="count-orphan"></b></span>
+      <span><i class="dot inline"></i>inline <b id="count-inline"></b></span>
+    </div>
+    <input id="place-filter" type="search" placeholder="Filter places" aria-label="Filter places">
+    <div id="details" class="details" hidden></div>
+    <ol id="place-list"></ol>
+  </aside>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>
