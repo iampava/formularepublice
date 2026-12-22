@@ -2,9 +2,9 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import fontUrl from '@formulare/engine/font.ttf?url';
-import { allFields } from '@formulare/engine/model';
-import { fillPdf } from '@formulare/engine/pdf';
-import type { CheckSpot, Form, Layout, Target, TextSpot } from '@formulare/engine/types';
+import { pdfTargets } from '@formulare/engine/model';
+import { LIFT, fillPdf, textSize } from '@formulare/engine/pdf';
+import type { CheckSpot, Form, Layout, TextSpot } from '@formulare/engine/types';
 import { catalog, loadForm } from '@formulare/forms';
 import { sampleFill } from '../src/sample.ts';
 
@@ -13,7 +13,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 /** used: a question writes here. unused: in the form's `unused`. orphan: neither (the forms test fails). inline: a position given in form.ts. */
 type Status = 'used' | 'unused' | 'orphan' | 'inline';
 interface Place { id: string; name: string; spot: TextSpot | CheckSpot; status: Status; by: string[] }
-interface Loaded { form: Form; layout: Layout; template: Uint8Array; places: Place[]; missing: string[] }
+interface Loaded { template: Uint8Array; places: Place[]; missing: string[] }
 
 const STATUS_TEXT: Record<Status, string> = {
   used: 'used by a question',
@@ -21,8 +21,6 @@ const STATUS_TEXT: Record<Status, string> = {
   orphan: 'not used by any question, and not in unused',
   inline: 'position written in form.ts',
 };
-// Same numbers as packages/engine/src/pdf.ts: text is written from y + 2, at most 10.5 points tall.
-const SIZE = 10.5;
 const NS = 'http://www.w3.org/2000/svg';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -44,6 +42,8 @@ const settings = {
 let current: Loaded | undefined;
 let selected: string | undefined;
 let renderToken = 0;
+let renderedWidth = 0;
+let painting: pdfjs.RenderTask[] = [];
 const loaded = new Map<string, Promise<Loaded>>();
 const fontBytes = fetch(fontUrl).then((r) => r.arrayBuffer());
 
@@ -52,13 +52,10 @@ const fontBytes = fetch(fontUrl).then((r) => r.arrayBuffer());
 function collectPlaces(form: Form, layout: Layout): { places: Place[]; missing: string[] } {
   const by = new Map<string, string[]>();
   const inline: Place[] = [];
-  const add = (target: Target | undefined, who: string) => {
+  for (const { target, field, option } of pdfTargets(form)) {
+    const who = option ? `${field.key} = ${option.value}: ${option.label}` : `${field.key}: ${field.label}`;
     if (typeof target === 'string') by.set(target, [...(by.get(target) ?? []), who]);
-    else if (target) inline.push({ id: `inline:${inline.length}`, name: who, spot: target, status: 'inline', by: [who] });
-  };
-  for (const field of allFields(form)) {
-    add(field.pdf, `${field.key}: ${field.label}`);
-    for (const option of field.options ?? []) add(option.pdf, `${field.key} = ${option.value}: ${option.label}`);
+    else inline.push({ id: `inline:${inline.length}`, name: who, spot: target, status: 'inline', by: [who] });
   }
   const unused = new Set(form.unused ?? []);
   const places = Object.entries(layout).map(([name, spot]): Place => ({
@@ -73,7 +70,7 @@ function load(id: string): Promise<Loaded> {
   if (!loaded.has(id)) {
     loaded.set(id, loadForm(id).then(async ({ form, layout, templateUrl }) => {
       const template = new Uint8Array(await (await fetch(templateUrl)).arrayBuffer());
-      return { form, layout, template, ...collectPlaces(form, layout) };
+      return { template, ...collectPlaces(form, layout) };
     }));
   }
   return loaded.get(id)!;
@@ -81,9 +78,9 @@ function load(id: string): Promise<Loaded> {
 
 async function pdfBytes(item: Loaded): Promise<Uint8Array> {
   if (!settings.sample) return item.template.slice();
-  const inline = item.places.filter((p) => p.status === 'inline').map((p) => p.spot as TextSpot);
-  const { form, data } = sampleFill(item.layout, inline);
-  return fillPdf({ form, data, title: 'sample', layout: item.layout, template: item.template, fontBytes: await fontBytes });
+  const layout: Layout = Object.fromEntries(item.places.map((p) => [p.id, p.spot]));
+  const { form, data } = sampleFill(layout);
+  return fillPdf({ form, data, title: 'sample', layout, template: item.template, fontBytes: await fontBytes });
 }
 
 // ---- Drawing ----
@@ -100,8 +97,7 @@ function bounds(spot: TextSpot | CheckSpot) {
     const [cx, cy, r] = spot.check;
     return { x: cx - r, y: cy - r, w: 2 * r, h: 2 * r };
   }
-  const size = Math.min(spot.size ?? SIZE, SIZE);
-  return { x: spot.x, y: spot.y, w: spot.w, h: 2 + 0.8 * size };
+  return { x: spot.x, y: spot.y, w: spot.w, h: LIFT + 0.8 * textSize(spot) };
 }
 
 function drawPlace(place: Place, top: number, left: number): SVGGElement {
@@ -126,73 +122,87 @@ function drawPlace(place: Place, top: number, left: number): SVGGElement {
 
 async function render() {
   const token = ++renderToken;
+  for (const paint of painting) paint.cancel();
+  painting = [];
   const item = current;
   if (!item) return;
-  const doc = await pdfjs.getDocument({ data: await pdfBytes(item), verbosity: 0 }).promise;
+  const data = await pdfBytes(item);
   if (token !== renderToken) return;
-  const scroll = pagesEl.scrollTop / Math.max(1, pagesEl.scrollHeight);
-  const frag = document.createDocumentFragment();
-  const jobs: Promise<unknown>[] = [];
-  const ratio = window.devicePixelRatio || 1;
+  const task = pdfjs.getDocument({ data, verbosity: 0 });
+  try {
+    const doc = await task.promise;
+    if (token !== renderToken) return;
+    const scroll = pagesEl.scrollTop / Math.max(1, pagesEl.scrollHeight);
+    const frag = document.createDocumentFragment();
+    const jobs: Promise<unknown>[] = [];
+    const ratio = window.devicePixelRatio || 1;
 
-  for (let n = 0; n < doc.numPages; n++) {
-    const page = await doc.getPage(n + 1);
-    // Rotation ignored, as in the engine: layout.json is in unrotated coordinates.
-    const [left, bottom, right, top] = page.view;
-    const width = right - left;
-    const height = top - bottom;
-    const scale = settings.zoom || Math.max(0.5, (pagesEl.clientWidth - 32) / width);
-    const viewport = page.getViewport({ scale, rotation: 0 });
+    for (let n = 0; n < doc.numPages; n++) {
+      const page = await doc.getPage(n + 1);
+      if (token !== renderToken) return;
+      // Rotation ignored, as in the engine: layout.json is in unrotated coordinates.
+      const [left, bottom, right, top] = page.view;
+      const width = right - left;
+      const height = top - bottom;
+      renderedWidth = pagesEl.clientWidth;
+      const scale = settings.zoom || Math.max(0.5, (renderedWidth - 32) / width);
+      const viewport = page.getViewport({ scale, rotation: 0 });
 
-    const box = document.createElement('div');
-    box.className = 'page';
-    box.style.width = `${viewport.width}px`;
-    box.style.height = `${viewport.height}px`;
-    box.dataset.page = String(n);
-    const number = document.createElement('span');
-    number.className = 'number';
-    number.textContent = `page ${n} (layout.json counts from 0)`;
+      const box = document.createElement('div');
+      box.className = 'page';
+      box.style.width = `${viewport.width}px`;
+      box.style.height = `${viewport.height}px`;
+      const number = document.createElement('span');
+      number.className = 'number';
+      number.textContent = `page ${n} (layout.json counts from 0)`;
 
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(viewport.width * ratio);
-    canvas.height = Math.ceil(viewport.height * ratio);
-    jobs.push(page.render({ canvas, viewport: page.getViewport({ scale: scale * ratio, rotation: 0 }), annotationMode: pdfjs.AnnotationMode.DISABLE }).promise);
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width * ratio);
+      canvas.height = Math.ceil(viewport.height * ratio);
+      const paint = page.render({ canvas, viewport: page.getViewport({ scale: scale * ratio, rotation: 0 }), annotationMode: pdfjs.AnnotationMode.DISABLE });
+      painting.push(paint);
+      jobs.push(paint.promise.catch(() => {})); // rejects when cancelled
 
-    const overlay = svg('svg', { viewBox: `0 0 ${width} ${height}` });
-    overlay.classList.toggle('no-boxes', !settings.boxes);
-    overlay.classList.toggle('no-names', !settings.names);
-    for (const place of item.places.filter((p) => p.spot.page === n)) overlay.append(drawPlace(place, top, left));
-    overlay.addEventListener('mousemove', (e) => showCursor(e, overlay, n, left, top, width, height));
-    overlay.addEventListener('mouseleave', () => { $('cursor').textContent = ''; });
+      const overlay = svg('svg', { viewBox: `0 0 ${width} ${height}` });
+      for (const place of item.places.filter((p) => p.spot.page === n)) overlay.append(drawPlace(place, top, left));
+      const at = (e: MouseEvent) => {
+        const r = overlay.getBoundingClientRect();
+        const round = (v: number) => Math.round(v * 10) / 10;
+        return { x: round(left + ((e.clientX - r.left) / r.width) * width), y: round(top - ((e.clientY - r.top) / r.height) * height) };
+      };
+      overlay.addEventListener('mousemove', (e) => {
+        const { x, y } = at(e);
+        $('cursor').textContent = `page ${n}  x ${x}  y ${y}`;
+      });
+      overlay.addEventListener('click', (e) => {
+        if ((e.target as Element).closest('.place')) return;
+        const { x, y } = at(e);
+        const text = `"page":${n},"x":${x},"y":${y}`;
+        navigator.clipboard?.writeText(text).then(() => toast(`Copied ${text}`), () => toast(text));
+      });
+      overlay.addEventListener('mouseleave', () => { $('cursor').textContent = ''; });
 
-    box.append(number, canvas, overlay);
-    frag.append(box);
+      box.append(number, canvas, overlay);
+      frag.append(box);
+    }
+    pagesEl.replaceChildren(frag);
+    pagesEl.scrollTop = scroll * pagesEl.scrollHeight;
+    restoreScroll();
+    markSelected();
+    await Promise.all(jobs);
+  } finally {
+    // Each document has its own worker, which lives until this.
+    void task.destroy();
   }
-  pagesEl.replaceChildren(frag);
-  pagesEl.scrollTop = scroll * pagesEl.scrollHeight;
-  restoreScroll();
-  markSelected();
-  await Promise.all(jobs).catch(() => {});
 }
 
-// ---- Coordinates under the mouse ----
-
-let pointer: { page: number; x: number; y: number } | undefined;
-
-function showCursor(e: MouseEvent, overlay: SVGSVGElement, page: number, left: number, top: number, width: number, height: number) {
-  const r = overlay.getBoundingClientRect();
-  const x = left + ((e.clientX - r.left) / r.width) * width;
-  const y = top - ((e.clientY - r.top) / r.height) * height;
-  pointer = { page, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
-  $('cursor').textContent = `page ${page}  x ${pointer.x}  y ${pointer.y}`;
-}
-
+let toastTimer = 0;
 function toast(text: string) {
   const el = $('toast');
   el.textContent = text;
   el.hidden = false;
-  clearTimeout(Number(el.dataset.timer));
-  el.dataset.timer = String(setTimeout(() => { el.hidden = true; }, 1600));
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { el.hidden = true; }, 1600);
 }
 
 // ---- Selection, tooltip, lists ----
@@ -202,7 +212,7 @@ const placeById = (id: string | undefined) => current?.places.find((p) => p.id =
 function describe(place: Place): string {
   const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]!);
   const who = place.by.length ? `<ul>${place.by.map((b) => `<li>${esc(b)}</li>`).join('')}</ul>` : '';
-  const twice = place.status === 'used' && place.by.length > 1 ? '<div style="color:#f87171">used by more than one question</div>' : '';
+  const twice = place.status === 'used' && place.by.length > 1 ? '<div class="twice">used by more than one question</div>' : '';
   return `<strong>${esc(place.name)}</strong><div class="status">${STATUS_TEXT[place.status]}</div>${twice}${who}<pre>${esc(JSON.stringify(place.spot))}</pre>`;
 }
 
@@ -211,7 +221,7 @@ function select(id: string | undefined, scroll = false) {
   const place = placeById(id);
   const details = $('details');
   details.hidden = !place;
-  if (place) details.innerHTML = describe(place).replace('<strong>', '<h2>').replace('</strong>', '</h2>');
+  if (place) details.innerHTML = describe(place);
   markSelected();
   if (place && scroll) {
     const el = pagesEl.querySelector<SVGGElement>(`.place[data-id="${CSS.escape(place.id)}"]`);
@@ -289,32 +299,34 @@ function fillFormList() {
   $('form-list').replaceChildren(...links);
 }
 
+function message(text: string) {
+  const p = document.createElement('p');
+  p.className = 'message';
+  p.textContent = text;
+  pagesEl.replaceChildren(p);
+}
+
 async function openForm() {
   const id = location.hash.slice(1);
   fillFormList();
   const entry = catalog.find((e) => e.id === id);
-  selected = undefined;
-  $('details').hidden = true;
+  select(undefined);
   if (!entry) {
     current = undefined;
     $('title').textContent = 'Pick a form';
-    pagesEl.innerHTML = '<p class="message">Pick a form on the left.</p>';
+    message('Pick a form on the left.');
     fillCounts();
     fillPlaceList();
     return;
   }
   $('title').textContent = entry.title;
   document.title = `${id} · Form inspector`;
-  pagesEl.innerHTML = '<p class="message">Loading…</p>';
+  message('Loading…');
   try {
     current = await load(id);
   } catch (error) {
     current = undefined;
-    pagesEl.innerHTML = '';
-    const p = document.createElement('p');
-    p.className = 'message';
-    p.textContent = `Could not load ${id}: ${error instanceof Error ? error.message : String(error)}`;
-    pagesEl.append(p);
+    message(`Could not load ${id}: ${error instanceof Error ? error.message : String(error)}`);
     return;
   }
   fillCounts();
@@ -350,15 +362,7 @@ pagesEl.addEventListener('mousemove', (e) => {
   tooltip.style.top = `${y}px`;
 });
 pagesEl.addEventListener('mouseleave', () => { tooltip.hidden = true; });
-pagesEl.addEventListener('click', (e) => {
-  const id = (e.target as Element).closest<SVGGElement>('.place')?.dataset.id;
-  if (id) return select(id);
-  if (pointer && (e.target as Element).closest('svg')) {
-    const text = `"page":${pointer.page},"x":${pointer.x},"y":${pointer.y}`;
-    navigator.clipboard?.writeText(text).then(() => toast(`Copied ${text}`), () => toast(text));
-  }
-  select(undefined);
-});
+pagesEl.addEventListener('click', (e) => select((e.target as Element).closest<SVGGElement>('.place')?.dataset.id));
 $('place-list').addEventListener('click', (e) => {
   const id = (e.target as Element).closest<HTMLElement>('li[data-id]')?.dataset.id;
   if (id) select(id, true);
@@ -373,14 +377,16 @@ zoom.value = String(settings.zoom);
 if (!zoom.value) zoom.value = '0';
 zoom.addEventListener('change', () => { settings.zoom = Number(zoom.value); store.set('zoom', zoom.value); render(); });
 
-for (const [key, id] of [['boxes', 'show-boxes'], ['names', 'show-names'], ['sample', 'show-sample']] as const) {
-  const box = $<HTMLInputElement>(id);
+for (const key of ['boxes', 'names', 'sample'] as const) {
+  const box = $<HTMLInputElement>(`show-${key}`);
+  const apply = () => pagesEl.classList.toggle(`no-${key}`, !box.checked);
   box.checked = settings[key];
+  apply();
   box.addEventListener('change', () => {
     settings[key] = box.checked;
     store.set(key, box.checked ? '1' : '0');
-    if (key === 'sample') return render();
-    for (const el of pagesEl.querySelectorAll('svg')) el.classList.toggle(`no-${key}`, !box.checked);
+    apply();
+    if (key === 'sample') render();
   });
 }
 
@@ -388,7 +394,7 @@ let resizeTimer = 0;
 addEventListener('resize', () => {
   if (settings.zoom) return;
   clearTimeout(resizeTimer);
-  resizeTimer = window.setTimeout(render, 200);
+  resizeTimer = window.setTimeout(() => { if (pagesEl.clientWidth !== renderedWidth) render(); }, 200);
 });
 
 openForm();

@@ -4,14 +4,16 @@
   --line: #e4e4e7;
   --text: #18181b;
   --muted: #71717a;
-  --used: #2563eb;
-  --unused: #71717a;
-  --orphan: #ea580c;
-  --inline: #9333ea;
   --error: #dc2626;
   font: 13px/1.4 system-ui, sans-serif;
   color: var(--text);
 }
+
+/* The colour of each status, on the page and in the lists. */
+.used { --c: #2563eb; }
+.unused { --c: #71717a; }
+.orphan { --c: #ea580c; }
+.inline { --c: #9333ea; }
 
 * { box-sizing: border-box; }
 body { margin: 0; height: 100vh; display: grid; grid-template-columns: 230px 1fr 300px; grid-template-rows: minmax(0, 1fr); background: var(--bg); overflow: hidden; }
@@ -47,30 +49,22 @@ svg .place { cursor: pointer; }
 svg .place rect.box { fill-opacity: 0.12; stroke-width: 0.6; }
 svg .place line { stroke-width: 0.3; stroke-opacity: 0.7; }
 svg .place text { font: 600 4.5px system-ui, sans-serif; paint-order: stroke; stroke: white; stroke-width: 1.2px; stroke-linejoin: round; pointer-events: none; }
-svg .used { --c: var(--used); }
-svg .unused { --c: var(--unused); }
 svg .unused rect.box { stroke-dasharray: 1.5 1; }
-svg .orphan { --c: var(--orphan); }
-svg .inline { --c: var(--inline); }
 svg .place rect.box, svg .place line { stroke: var(--c); fill: var(--c); }
 svg .place text { fill: var(--c); }
 svg .place:hover rect.box { fill-opacity: 0.3; }
 svg .place.selected rect.box { fill-opacity: 0.35; stroke-width: 1.2; }
-svg.no-boxes .place { display: none; }
-svg.no-names .place text { display: none; }
+.no-boxes .place { display: none; }
+.no-names .place text { display: none; }
 svg .place.flash rect.box { animation: flash 0.6s 3; }
 @keyframes flash { 50% { fill-opacity: 0.8; } }
 
 .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: 12px; }
 .legend b { font-weight: 600; }
-.dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-.dot.used { background: var(--used); }
-.dot.unused { background: var(--unused); }
-.dot.orphan { background: var(--orphan); }
-.dot.inline { background: var(--inline); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
 
 .details { background: var(--bg); border-radius: 6px; padding: 8px; }
-.details h2 { font: 600 13px ui-monospace, monospace; margin: 0 0 4px; word-break: break-all; }
+.details strong { display: block; font: 600 13px ui-monospace, monospace; margin: 0 0 4px; word-break: break-all; }
 .details pre, .tooltip pre { font: 11px ui-monospace, monospace; white-space: pre-wrap; word-break: break-all; margin: 4px 0 0; }
 .details ul, .tooltip ul { margin: 4px 0 0; padding-left: 16px; }
 
@@ -82,6 +76,7 @@ svg .place.flash rect.box { animation: flash 0.6s 3; }
 #place-list li.page-heading:hover { background: none; }
 
 .tooltip { position: fixed; z-index: 10; max-width: 340px; background: #18181b; color: white; padding: 8px 10px; border-radius: 6px; pointer-events: none; font-size: 12px; }
+.twice { color: #f87171; }
 .tooltip strong { font-family: ui-monospace, monospace; }
 .tooltip .status { color: #a1a1aa; }
 .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #18181b; color: white; padding: 6px 12px; border-radius: 6px; }
