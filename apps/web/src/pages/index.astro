@@ -1,13 +1,10 @@
 ---
 import { catalog } from '@formulare/forms';
-import { ArrowRight, ExternalLink } from 'lucide-react';
+import { FormFinder } from '@/components/FormFinder';
 import PaperPreview from '@/components/PaperPreview.astro';
 import { SuggestForm } from '@/components/SuggestForm';
 import Base from '@/layouts/Base.astro';
-import { officialForms } from '@/lib/official';
-import { formPath } from '@/lib/paths';
 
-const institutions = [...new Set(catalog.map((f) => f.institution))].sort();
 const facts = [
   { title: 'Întrebări, nu rubrici', text: 'Întrebăm pe rând, pe înțelesul tuturor, și doar ce se aplică în cazul dvs.' },
   { title: 'Formularul oficial', text: 'Scriem pe PDF-ul instituției, literă cu literă în căsuțe. Îl tipăriți, îl semnați și îl depuneți.' },
@@ -33,43 +30,7 @@ const facts = [
 
     <section id="formulare" class="mx-auto max-w-6xl scroll-mt-6 px-5 pt-24" aria-labelledby="formulare-titlu">
       <h2 id="formulare-titlu" class="text-4xl font-bold sm:text-5xl">Ce aveți de completat?</h2>
-      {institutions.map((institution) => (
-        <div class="mt-12">
-          <h3 class="text-xl font-semibold text-muted-foreground">{institution}</h3>
-          <ul class="mt-5 grid gap-5 md:grid-cols-2">
-            {catalog.filter((f) => f.institution === institution).map((f) => (
-              <li>
-                <a href={formPath(f.slug)} class="group flex h-full flex-col overflow-hidden rounded-3xl bg-muted transition hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring/40">
-                  <div class="flex-1 p-6 pb-0 sm:p-8 sm:pb-0">
-                    <strong class="block font-heading text-2xl leading-tight font-bold">{f.title}</strong>
-                    <span class="mt-2 block text-muted-foreground">{f.description}</span>
-                    <span class="mt-4 inline-flex items-center gap-1.5 font-semibold text-primary">Completează<ArrowRight className="size-5 transition group-hover:translate-x-1" aria-hidden /></span>
-                  </div>
-                  {f.preview && (
-                    <div class="mt-6 h-44 overflow-hidden px-6 sm:px-10" aria-hidden="true">
-                      <img src={f.preview} alt="" loading="lazy" class="paper w-full translate-y-3 rounded-t-sm transition duration-300 group-hover:translate-y-0" />
-                    </div>
-                  )}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <div class="mt-14">
-        <h3 class="text-2xl font-bold">Direct pe site-ul ANAF</h3>
-        <p class="mt-2 max-w-prose text-muted-foreground">Pe portalul ANAF completați în browser, fără Adobe Reader. La depunerea online vă trebuie de obicei cont în Spațiul Privat Virtual.</p>
-        <ul class="mt-5 divide-y border-y">
-          {officialForms.map((f) => (
-            <li>
-              <a href={f.url} target="_blank" rel="noopener" class="group flex items-center justify-between gap-4 py-5">
-                <span><strong class="text-lg font-semibold group-hover:underline">{f.title}</strong><span class="block text-muted-foreground">{f.description}</span></span>
-                <ExternalLink className="size-5 shrink-0 text-primary" aria-hidden /><span class="sr-only">(se deschide într-o filă nouă)</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <FormFinder client:load forms={catalog} />
     </section>
 
     <section class="mx-auto grid max-w-6xl gap-10 px-5 pt-28 md:grid-cols-3">

@@ -3,5 +3,9 @@
   "title": "Cerere pentru ajutor de urgență",
   "description": "Ajutor în bani, în natură sau de înmormântare, din bugetul local al municipiului Iași.",
   "institution": "Asistență socială (DAS / AJPIS)",
-  "source": "Anexa 2 la HCL Iași 294/2012, varianta DAS Iași 2021"
+  "source": "Anexa 2 la HCL Iași 294/2012, varianta DAS Iași 2021",
+  "keywords": "ajutor social înmormântare deces incendiu boală bani primărie",
+  "cities": [
+    "Iași"
+  ]
 }

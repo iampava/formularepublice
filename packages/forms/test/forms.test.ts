@@ -20,7 +20,8 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
 
     test('meta.json is complete', () => {
       assert.match(meta.slug, /^[a-z0-9-]+$/);
-      for (const key of ['title', 'description', 'institution', 'source'] as const) assert.ok(meta[key], key);
+      for (const key of ['title', 'description', 'institution', 'keywords', 'source'] as const) assert.ok(meta[key], key);
+      assert.ok(Array.isArray(meta.cities), 'cities');
     });
 
     test('every place on the PDF is used exactly once', () => {
