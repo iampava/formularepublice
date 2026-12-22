@@ -1,7 +1,7 @@
 ---
 import '@/styles/global.css';
 import { catalog } from '@formulare/forms';
-import { cityPath, homePath, institutionPath } from '@/lib/paths';
+import { cityPath, homePath, institutionPath, privacyPath, repository } from '@/lib/paths';
 
 interface Props { title: string; description: string; /** Picture for shared links, from the site's root. */ image?: string; noindex?: boolean }
 const { title, description, image = 'og/index.png', noindex } = Astro.props;
@@ -44,6 +44,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
         <div><p class="font-semibold text-foreground">Pe orașe</p><ul class="mt-1 flex flex-wrap gap-x-5">{cities.map((c) => <li><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={cityPath(c)}>{c}</a></li>)}</ul></div>
       </nav>
       <p>Formulare Publice este un proiect independent, fără legătură cu instituțiile statului.</p>
+      <p class="flex gap-x-5"><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={privacyPath}>Confidențialitate</a><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={repository} target="_blank" rel="noopener">Codul sursă</a></p>
     </footer>
   </body>
 </html>

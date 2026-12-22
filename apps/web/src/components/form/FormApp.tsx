@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
 import { type Entry, loadForm } from '@formulare/forms';
 import { Button } from '@/components/ui/button';
+import { privacyPath } from '@/lib/paths';
 import { clearProgress, loadProgress } from '@/lib/storage';
 import { Wizard } from './Wizard';
 
@@ -60,7 +61,7 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
           Începe{state === 'loading' ? <LoaderCircle className="size-6 animate-spin" /> : <ArrowRight className="size-6" />}
         </Button>
         {state === 'failed' && <p role="alert" className="mt-4 text-destructive">Formularul nu s-a putut încărca. Verificați conexiunea și încercați din nou.</p>}
-        <p className="mt-5 flex gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Datele rămân pe dispozitivul dvs. și dispar când închideți pagina.</p>
+        <p className="mt-5 flex gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden /><span>Datele rămân pe dispozitivul dvs. și dispar când închideți pagina. <a className="underline underline-offset-4 hover:text-foreground" href={privacyPath}>Ce se întâmplă cu datele dvs.</a></span></p>
       </div>
       {entry.preview && (
         <div className="relative hidden h-[30rem] overflow-hidden rounded-3xl bg-secondary lg:block">

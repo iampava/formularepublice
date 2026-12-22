@@ -4,11 +4,12 @@ import { FormFinder } from '@/components/FormFinder';
 import PaperPreview from '@/components/PaperPreview.astro';
 import { SuggestForm } from '@/components/SuggestForm';
 import Base from '@/layouts/Base.astro';
+import { privacyPath } from '@/lib/paths';
 
 const facts = [
   { title: 'Întrebări, nu rubrici', text: 'Întrebăm pe rând, pe înțelesul tuturor, și doar ce se aplică în cazul dvs.' },
   { title: 'Formularul oficial', text: 'Scriem pe PDF-ul instituției, literă cu literă în căsuțe. Îl tipăriți, îl semnați și îl depuneți.' },
-  { title: 'Datele rămân la dvs.', text: 'CNP-ul, adresa și restul nu pleacă de pe dispozitiv. Se șterg când închideți pagina.' },
+  { title: 'Datele rămân la dvs.', text: 'CNP-ul, adresa și restul nu pleacă de pe dispozitiv. Se șterg când închideți pagina.', link: { text: 'Ce se întâmplă cu datele dvs.', href: privacyPath } },
 ];
 const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Formulare Publice', url: Astro.site });
 ---
@@ -36,7 +37,7 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
     </section>
 
     <section class="mx-auto grid max-w-6xl gap-10 px-5 pt-28 md:grid-cols-3">
-      {facts.map((fact) => <div class="border-t-4 border-primary pt-5"><h2 class="text-2xl font-bold">{fact.title}</h2><p class="mt-2 text-lg text-muted-foreground">{fact.text}</p></div>)}
+      {facts.map((fact) => <div class="border-t-4 border-primary pt-5"><h2 class="text-2xl font-bold">{fact.title}</h2><p class="mt-2 text-lg text-muted-foreground">{fact.text}</p>{fact.link && <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" href={fact.link.href}>{fact.link.text}</a>}</div>)}
     </section>
 
     <section id="propune" class="mx-auto max-w-7xl scroll-mt-6 pt-28 sm:px-5">
