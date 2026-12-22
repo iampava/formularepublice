@@ -30,7 +30,7 @@ export function Review({ path, onFix, children, ...props }: ReviewProps) {
       {problems.length > 0 && (
         <section className="rounded-3xl bg-orange/10 p-6">
           <h2 className="text-2xl font-semibold">Mai lipsește ceva</h2>
-          <p className="mt-1">Puteți descărca cererea și așa și completa restul de mână.</p>
+          <p className="mt-1">Puteți descărca documentul și așa și completa restul de mână.</p>
           <ul className="mt-4 grid gap-3">
             {problems.map(({ i, step, errors }) => (
               <li key={i}>
@@ -98,7 +98,7 @@ function Download({ entry, form, layout, templateUrl, data, complete }: Download
     <section className="relative overflow-hidden rounded-3xl bg-primary p-7 text-primary-foreground sm:p-9">
       {entry.preview && <img src={entry.preview} alt="" className="paper absolute top-8 -right-10 w-52 rotate-6 rounded-sm max-sm:hidden" />}
       <div className="relative sm:max-w-[60%]">
-        <h2 className="text-3xl font-bold">{complete ? 'Cererea e gata' : 'Cererea, cât ați completat'}</h2>
+        <h2 className="text-3xl font-bold">{complete ? 'Documentul e gata' : 'Documentul, cât ați completat'}</h2>
         <p className="mt-2 text-lg">Formularul oficial, cu răspunsurile dvs.</p>
         <Button type="button" variant="secondary" className="mt-6 h-14 rounded-full bg-white text-lg has-[>svg]:px-7 font-semibold text-primary hover:bg-secondary" disabled={state.status === 'working'} onClick={run}>
           {state.status === 'working' ? <LoaderCircle className="size-5 animate-spin" /> : <DownloadIcon className="size-5" />}Descarcă PDF-ul

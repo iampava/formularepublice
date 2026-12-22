@@ -115,8 +115,8 @@ const form: Form = {
         { key: 'acquiredOn', label: 'De când o aveați?', type: 'date', long: true, w: 3, req: true, pdf: 'acquired_on', hint: 'Data la care ați cumpărat-o sau ați primit-o' },
         { key: 'chassisNumber', label: 'Seria de șasiu', req: true, pdf: 'chassis_number', hint: 'Se mai numește număr de identificare sau VIN. De obicei are 17 caractere.' },
         { key: 'engineNumber', label: 'Seria motorului', w: 3, pdf: 'engine_number', show: hasEngine },
-        { key: 'engineCapacity', label: 'Capacitatea cilindrică (cm³)', w: 3, check: 'amount', numeric: true, pdf: 'engine_capacity', show: hasEngine, hint: 'Ex.: 1461' },
-        { key: 'loadCapacity', label: 'Capacitatea (tone)', w: 3, req: true, check: 'amount', pdf: 'load_capacity', show: isTrailer, hint: 'Ex.: 0,75' },
+        { key: 'engineCapacity', label: 'Capacitatea cilindrică (cm³)', w: 3, check: 'number', numeric: true, pdf: 'engine_capacity', show: hasEngine, hint: 'Ex.: 1461' },
+        { key: 'loadCapacity', label: 'Capacitatea (tone)', w: 3, req: true, check: 'number', pdf: 'load_capacity', show: isTrailer, hint: 'Ex.: 0,75' },
       ] }],
     },
     {

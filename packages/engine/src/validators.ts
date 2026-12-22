@@ -40,3 +40,7 @@ export function sector(v: string): string {
 export function amount(v: string): string {
   return parseAmount(v) === undefined ? 'Scrieți suma doar cu cifre, de exemplu 2500.' : '';
 }
+
+export function number(v: string): string {
+  return /^\d+([.,]\d+)?$/.test(v) ? '' : 'Scrieți doar cifre.';
+}
