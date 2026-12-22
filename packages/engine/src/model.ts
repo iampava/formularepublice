@@ -43,13 +43,14 @@ export function resolve(form: Form, field: Field, data: Data): Value {
 
 const isEmpty = (v: Value) => v === undefined || v === null || v === false || String(v).trim() === '' || (Array.isArray(v) && !v.length);
 
+export const isRequired = (field: Field, data: Data) => Boolean(typeof field.req === 'function' ? field.req(data) : field.req);
+
 export function errorFor(field: Field, data: Data): string {
   if (!isVisible(field, data)) return '';
   let v = data[field.key];
   if (Array.isArray(v)) v = v.filter((x) => optionsFor(field, data).some((o) => o.value === x));
   if (isEmpty(v)) {
-    const required = typeof field.req === 'function' ? field.req(data) : field.req;
-    if (!required) return '';
+    if (!isRequired(field, data)) return '';
     return field.options || field.groups ? 'Alegeți o variantă.' : 'Completați acest câmp.';
   }
   const kind = field.type === 'date' ? 'date' : field.check;

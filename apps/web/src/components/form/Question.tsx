@@ -1,7 +1,7 @@
 import { Controller, type ControllerRenderProps, useFormContext } from 'react-hook-form';
 import { CalendarCheck, Check, Info } from 'lucide-react';
 import { useState } from 'react';
-import { answer, optionsFor } from '@formulare/engine/model';
+import { answer, isRequired, optionsFor } from '@formulare/engine/model';
 import type { Data, Field as FieldDefinition, Option, Value } from '@formulare/engine/types';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -67,7 +67,7 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
         return (
           <Field className={cn(widths[field.w ?? 6], 'gap-2')} data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor={id} className="flex-wrap gap-x-1.5 gap-y-0 text-base font-semibold text-foreground">
-              {field.label}{!field.req && <span className="font-normal text-muted-foreground">(opțional)</span>}
+              {field.label}{!isRequired(field, data) && <span className="font-normal text-muted-foreground">(opțional)</span>}
             </FieldLabel>
             {field.type === 'select' ? <Select {...props} /> : field.type === 'date' ? <DateInput {...props} /> : <TextInput {...props} />}
             {hint}
