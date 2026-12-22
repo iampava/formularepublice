@@ -1,6 +1,6 @@
-# Formulare România
+# Formulare Publice
 
-A static website that makes Romanian government forms easy to fill in. People answer simple questions; the site writes
+[formularepublice.ro](https://formularepublice.ro): a static website that makes Romanian government forms easy to fill in. People answer simple questions; the site writes
 the answers onto the official PDF, ready to print and sign. Everything happens in the browser: answers are never sent
 anywhere and are only kept while the tab is open (`sessionStorage`).
 
@@ -32,7 +32,7 @@ Build settings, all optional, as environment variables:
 
 - `PUBLIC_SUGGEST_ENDPOINT`: where the "suggest a form" box sends its JSON (for example a Formspree address). Without it,
   the box tells visitors that suggestions are not active yet.
-- `SITE_URL` and `BASE_PATH`: only when the site lives in a sub-folder, for example `BASE_PATH=/formulare-romania`.
+- `SITE_URL` and `BASE_PATH`: only when the site is not at the root of formularepublice.ro, for example `BASE_PATH=/formulare-romania`.
 
 ## Adding a form
 

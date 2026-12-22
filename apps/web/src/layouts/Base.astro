@@ -4,6 +4,7 @@ import { homePath } from '@/lib/paths';
 
 interface Props { title: string; description: string }
 const { title, description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 <!doctype html>
 <html lang="ro">
@@ -12,13 +13,17 @@ const { title, description } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta property="og:site_name" content="Formulare Publice" />
+    <meta property="og:locale" content="ro_RO" />
+    <meta property="og:url" content={canonical} />
+    <link rel="canonical" href={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <link rel="icon" type="image/svg+xml" href={`${homePath}favicon.svg`} />
   </head>
   <body class="flex min-h-dvh flex-col">
     <header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5">
-      <a href={homePath} class="flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare România</a>
+      <a href={homePath} class="flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare Publice</a>
       <nav class="flex gap-6 font-medium">
         <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline max-sm:hidden" href={`${homePath}#formulare`}>Formulare</a>
         <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={`${homePath}#propune`}>Propune<span class="max-sm:hidden">&nbsp;un formular</span></a>
@@ -27,7 +32,7 @@ const { title, description } = Astro.props;
     <div class="flex-1"><slot /></div>
     <footer class="mx-auto mt-24 w-full max-w-6xl px-5 pb-10 text-sm text-muted-foreground">
       <slot name="footer" />
-      <p>Proiect independent, fără legătură cu instituțiile statului.</p>
+      <p>Formulare Publice este un proiect independent, fără legătură cu instituțiile statului.</p>
     </footer>
   </body>
 </html>

@@ -7,7 +7,7 @@ export const getStaticPaths = () => catalog.map((entry) => ({ params: { slug: en
 
 const { entry } = Astro.props as { entry: Entry };
 ---
-<Base title={`${entry.title} – completare online`} description={`${entry.description} Răspundeți la întrebări simple și descărcați PDF-ul completat.`}>
+<Base title={`${entry.title} | Formulare Publice`} description={`${entry.description} Răspundeți la întrebări simple și descărcați PDF-ul completat.`}>
   <div>
     <FormApp entry={entry} client:only="react">
       <main slot="fallback" class="mx-auto max-w-5xl px-5 pt-16"><h1 class="text-4xl font-bold sm:text-5xl">{entry.title}</h1></main>
