@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "typecheck": "tsc -p .",
+    "typecheck": "astro check && pnpm --workspace-root exec tsc -p apps/web",
     "test": "vitest run"
   },
   "dependencies": {
@@ -28,11 +28,14 @@
     "react-hook-form": "^7.94.0",
     "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
-    "tw-animate-css": "^1.5.0"
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "shadcn": "^4.24.1"
+    "shadcn": "^4.24.1",
+    "typescript": "^6.0.3"
   }
 }

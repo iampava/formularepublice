@@ -43,6 +43,24 @@ export function resolve(form: Form, field: Field, data: Data): Value {
 
 const isEmpty = (v: Value) => v === undefined || v === null || v === false || String(v).trim() === '' || (Array.isArray(v) && !v.length);
 
+/**
+ * Leaves out answers that do not fit their question, for example saved before the question changed from one choice to several.
+ *
+ * Answers to unknown questions are kept: nothing reads them.
+ */
+export function keepFittingAnswers(
+  /** The form as it is now. */
+  form: Form,
+  /** Answers that may come from an older version of the form. */
+  savedAnswers: Data,
+): Data {
+  const fieldsByKey = new Map(allFields(form).map((field) => [field.key, field]));
+  return Object.fromEntries(Object.entries(savedAnswers).filter(([key, savedAnswer]) => {
+    const field = fieldsByKey.get(key);
+    return field == null || fitsField(field, savedAnswer);
+  }));
+}
+
 export const isRequired = (field: Field, data: Data) => Boolean(typeof field.req === 'function' ? field.req(data) : field.req);
 
 export function errorFor(field: Field, data: Data): string {
@@ -64,3 +82,28 @@ export function errorFor(field: Field, data: Data): string {
 
 export const stepErrors = (step: Step, data: Data) =>
   step.sections.flatMap((s) => s.fields).map((field) => ({ field, error: errorFor(field, data) })).filter((e) => e.error);
+
+/** Whether a saved answer has the type its question gives, for example a list for a question with several choices. */
+function fitsField(
+  /** The question. */
+  field: Field,
+  /** The answer saved for it. */
+  savedAnswer: Value,
+): boolean {
+  switch (field.type) {
+    case 'multi': return Array.isArray(savedAnswer);
+    case 'check': return typeof savedAnswer === 'boolean';
+    case undefined:
+    case 'text':
+    case 'date':
+    case 'select':
+    case 'choice': return typeof savedAnswer === 'string';
+    case 'heading':
+    case 'note':
+    case 'quick': return false;
+    default: {
+      const unhandledType = field.type satisfies never;
+      throw new Error(`Unhandled field type: ${String(unhandledType)}`);
+    }
+  }
+}

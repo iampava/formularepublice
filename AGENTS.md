@@ -5,6 +5,8 @@ You own this codebase. The development here is exclusively agent driven. Don't t
 ## Generic coding guidelines
 
 - never use `any` or some other type of non-type-safe method. TypeSafety is a MUST. If we cannot express what we want in TS (maybe via a 3rd party) use `unknown` and parse with zod so we still have type safety
+- function should always have a verb in their name. A function does something. Example: `getFirstName`, `saveProgress`, `verifySubmission`.
+- functions not exported from a file (and thus private to it) should be towards the end of the file. JavaScript has hoisting. This way, exports are towards the top
 - when using `switch` over a fixed set of fields such as an enum, always make sure the `default` branch does `satisfies never`. This way if we add a new value to the enum we will be forced to handle it by TS compile errors. Example below:
 
 ```ts
@@ -30,3 +32,4 @@ default: {
 ## Tests
 
 - never mock the database — a test that needs one is an integration test
+- never test private functions, or export a private function just to test it

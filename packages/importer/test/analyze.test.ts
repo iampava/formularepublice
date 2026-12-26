@@ -5,7 +5,9 @@ import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { afterAll, describe, test } from 'vitest';
-import type { CheckSpot, Layout, TextSpot } from '@formulare/engine/types';
+import { z } from 'zod';
+import { layoutSchema } from '@formulare/engine/schemas';
+import type { CheckSpot, TextSpot } from '@formulare/engine/types';
 import { UnusablePdf, analyze, toLayout } from '../src/analyze.ts';
 import { ROOT, formDir } from '../src/paths.ts';
 
@@ -18,7 +20,7 @@ const near = (actual: number, expected: number, tolerance: number, what: string)
 
 /** Compares with a layout checked by hand: every place found, right kind, right number of boxes, right position. */
 async function compare(form: string, sameCells: (name: string) => boolean = () => true) {
-  const truth: Layout = JSON.parse(readFileSync(join(formDir(form), 'layout.json'), 'utf8'));
+  const truth = layoutSchema.parse(JSON.parse(readFileSync(join(formDir(form), 'layout.json'), 'utf8')));
   const found = Object.values(toLayout((await analyze(join(formDir(form), 'template.pdf'))).items));
   for (const [name, spot] of Object.entries(truth)) {
     const [x, y] = middle(spot);
@@ -106,7 +108,7 @@ describe('pnpm import-form', { timeout: 60_000 }, () => {
     const { stdout, status } = run(tmp + delimiter + dirname(process.execPath), '--source', 'HG 1/2020; $(touch x)');
     assert.equal(status, 0);
     for (const name of ['template.pdf', 'layout.json', 'inventory.md', 'page-1.png']) assert.ok(existsSync(join(work, name)), name);
-    const args: string[] = JSON.parse(stdout.match(/^ARGS (.*)$/m)![1]);
+    const args = z.array(z.string()).parse(JSON.parse(stdout.match(/^ARGS (.*)$/m)?.at(1) ?? 'null'));
     assert.equal(args[0], '-p');
     assert.match(args[1], /add-form skill/);
     assert.ok(args[1].includes(`.import/${id}/`) && args[1].includes('HG 1/2020; $(touch x)'));

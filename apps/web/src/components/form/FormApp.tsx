@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
+import { keepFittingAnswers } from '@formulare/engine/model';
+import type { Form } from '@formulare/engine/types';
 import { type Entry, loadForm } from '@formulare/forms';
 import { Button } from '@/components/ui/button';
 import { privacyPath } from '@/lib/paths';
-import { clearProgress, loadProgress } from '@/lib/storage';
+import { clearProgress, loadProgress, type Progress } from '@/lib/storage';
 import { Wizard } from './Wizard';
 
 type Loaded = Awaited<ReturnType<typeof loadForm>>;
+
 export type AppEntry = Pick<Entry, 'id' | 'title' | 'institution' | 'preview'>;
 
 /** The start of a form's page (also in the static HTML, for search engines), then the form itself. */
@@ -31,13 +34,12 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
   }, [state]);
 
   if (state === 'filling' && loaded) {
-    const saved = loadProgress(entry.id);
     return (
       <Wizard
         key={round}
         entry={entry}
         {...loaded}
-        initial={saved && loaded.form.steps[saved.step] ? saved : { data: loaded.form.defaults(), step: 0, visited: [] }}
+        initial={getStartingProgress(entry.id, loaded.form)}
         onReset={() => {
           clearProgress(entry.id);
           setRound(round + 1);
@@ -70,4 +72,18 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
       )}
     </div>
   );
+}
+
+/** Where to start: at the progress saved in this tab if it still fits the form, otherwise at the beginning. */
+function getStartingProgress(
+  /** The form's folder name in packages/forms. */
+  formId: string,
+  /** The form as it is now. */
+  form: Form,
+): Progress {
+  const savedProgress = loadProgress(formId);
+  if (savedProgress == null || form.steps.at(savedProgress.step) == null) {
+    return { data: form.defaults(), step: 0, visited: [] };
+  }
+  return { ...savedProgress, data: keepFittingAnswers(form, savedProgress.data) };
 }
