@@ -12,6 +12,11 @@ const typical: Data = {
   person1_name: 'Ion Popescu', person1_cnp: '1900101221140', person1_relation: 'Soț', signingDate: '2026-03-05',
 };
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
+const isStepShown = (data: Data, stepTitle: string) => {
+  const foundStep = form.steps.find((candidateStep) => candidateStep.title === stepTitle);
+  assert.ok(foundStep != null, `no step titled ${stepTitle}`);
+  return foundStep.show == null || foundStep.show(data);
+};
 const isFieldVisible = (data: Data, key: string) => isVisible(getFieldByKey(form, key), data);
 
 test('nothing is written until the user answers', () => {
@@ -44,9 +49,8 @@ test('nobody living there leaves the table empty', () => {
   const data = { ...typical, count: '0' };
   assert.equal(getTextAt(data, 'person_count'), '0');
   assert.equal(getTextAt(data, 'person1_name'), undefined);
-  const fifthStep = form.steps.at(4);
-  assert.ok(fifthStep?.show);
-  assert.equal(fifthStep.show(data), false);
+  assert.equal(isStepShown(data, 'Cine mai locuiește acolo?'), false);
+  assert.equal(isStepShown(typical, 'Cine mai locuiește acolo?'), true);
 });
 
 test('more people than rows: the exact number is written and all rows are used', () => {

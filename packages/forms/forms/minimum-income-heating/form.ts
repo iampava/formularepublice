@@ -44,11 +44,6 @@ const createBoxedDateFields = (key: string, label: string, pdf: Target, extra: P
   createPrintedField(`${key}Printed`, label, pdf, (d) => (d[key] && !validateDate(d[key]) ? d[key].split('-').reverse().join('') : null)),
 ];
 
-/** The paper wants whole lei. */
-export function parseLei(typed: unknown): number | null {
-  const value = parseAmount(typed);
-  return value == null ? null : Math.round(value);
-}
 const createAmountFields = (key: string, label: string, pdf: Target | undefined, extra: Partial<Field> = {}): Field[] => [
   { key, label, numeric: true, check: 'amount', w: 3, ...extra },
   ...(pdf ? [createPrintedField(`${key}Printed`, label, pdf, (d) => parseLei(d[key])?.toString() ?? null)] : []),
@@ -197,11 +192,6 @@ const createContractFields = (source: string, title: string, clc: boolean): Fiel
 // ---- Income, always for the month before the application
 
 const MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
-export function getPreviousMonth(d: Data): { month: string; year: number } | null {
-  if (!d.signedOn || validateDate(d.signedOn)) return null;
-  const [y, m] = d.signedOn.split('-').map(Number);
-  return m === 1 ? { month: MONTHS[11], year: y - 1 } : { month: MONTHS[m - 2], year: y };
-}
 const getMonthText = (d: Data) => { const p = getPreviousMonth(d); return p ? `${p.month} ${p.year}` : 'luna dinaintea cererii'; };
 const EARNERS: [string, string, When][] = [
   ['applicant', 'Venitul dvs. (lei)', isForSelf],
@@ -209,13 +199,6 @@ const EARNERS: [string, string, When][] = [
   ['partner', 'Venitul partenerului sau al partenerei (lei)', hasPartner],
   ...SLOTS.map((i): [string, string, When] => [`adult${i}`, i === 1 ? 'Venitul celuilalt adult (lei)' : `Venitul adultului ${i} (lei)`, hasAdult(i)]),
 ];
-/** Family total; null until every adult's income is a valid amount. */
-export function getTotalIncome(d: Data): number | null {
-  const parts = EARNERS.filter(([, , applies]) => applies(d)).map(([p]) => parseLei(d[`${p}_income`]));
-  if (d.role !== 'own' && d.extraIncome) parts.push(parseLei(d.extraIncome));
-  const readParts = parts.filter((n) => n != null);
-  return readParts.length === parts.length ? readParts.reduce((sum, n) => sum + n, 0) : null;
-}
 
 const ASSETS = ['buildings', 'land', 'oldVehicles', 'newCar', 'boat'];
 const isPaidDirectly: When = (d) => wantsVmi(d) || (wantsHeatingOrEnergy(d) && hasHome(d) && (has(d, 'heating', 'solid') || (wantsEnergy(d) && has(d, 'otherUse', 'solid'))));
@@ -405,3 +388,37 @@ const form: Form = {
 };
 
 export default form;
+
+/** Reads an amount as the whole lei the paper wants; null if it is not an amount. */
+function parseLei(
+  /** The amount as the user typed it. */
+  typedAmount: unknown,
+): number | null {
+  const amount = parseAmount(typedAmount);
+  return amount == null ? null : Math.round(amount);
+}
+
+/** Finds the month before the one the request is signed in, which the income is declared for; null until the date is valid. */
+function getPreviousMonth(
+  /** The answers so far. */
+  data: Data,
+): { month: string; year: number } | null {
+  if (!data.signedOn || validateDate(data.signedOn)) return null;
+  const [signedYear, signedMonth] = data.signedOn.split('-').map(Number);
+  if (signedYear == null || signedMonth == null) return null;
+  // .at(-1) wraps January around to December of the year before.
+  const previousMonth = MONTHS.at(signedMonth - 2);
+  if (previousMonth == null) return null;
+  return { month: previousMonth, year: signedMonth === 1 ? signedYear - 1 : signedYear };
+}
+
+/** Adds up the family's income; null until every adult's income is a valid amount. */
+function getTotalIncome(
+  /** The answers so far. */
+  data: Data,
+): number | null {
+  const incomes = EARNERS.filter(([, , applies]) => applies(data)).map(([person]) => parseLei(data[`${person}_income`]));
+  if (data.role !== 'own' && data.extraIncome) incomes.push(parseLei(data.extraIncome));
+  const readIncomes = incomes.filter((income) => income != null);
+  return readIncomes.length === incomes.length ? readIncomes.reduce((sum, income) => sum + income, 0) : null;
+}

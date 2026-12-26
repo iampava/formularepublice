@@ -36,19 +36,6 @@ const SITUATION_WIDTH = 74;
 /** Beyond this many characters per line the text gets too small to read comfortably. */
 const SITUATION_MAX_WIDTH = 92;
 
-export function describeSituation(d: Data): string {
-  const say = (when: boolean, before: string, answer?: string) => (when && answer?.trim() ? endSentence(before + answer.trim()) : '');
-  return [
-    say(isForOther(d), 'Cererea este pentru: ', d.representedName),
-    say(wantsFuneralAid(d), 'Persoana decedată: ', d.deceased),
-    say(wantsFuneralAid(d) && !validateDate(d.deathDate ?? ''), 'Data decesului: ', formatDate(d.deathDate)),
-    say(wantsHardshipAid(d), '', d.whatHappened),
-    say(wantsHardshipAid(d), 'Când: ', d.whenHappened),
-    say(wantsHardshipAid(d), 'Ajutorul este necesar pentru: ', d.neededFor),
-    say(wantsHardshipAid(d), 'Cost estimat: ', d.estimatedCost),
-    say(true, '', d.moreDetails),
-  ].filter(Boolean).join(' ');
-}
 const getSituationLines = (d: Data) => wrap(describeSituation(d), SITUATION_LINES, SITUATION_WIDTH);
 
 // ---- An adult
@@ -144,13 +131,6 @@ function getEarners(d: Data, key: string): string {
   };
   const offered: Record<string, boolean> = { me: !isForOther(d), represented: isForOther(d), partner: hasPartner(d), children: countChildren(d) > 0, other: true };
   return (d[`income_${key}_who`] ?? []).filter((w: string) => offered[w]).map((w: string) => names[w]).filter(Boolean).join(', ');
-}
-/** null until every ticked income has a readable amount. */
-export function getIncomeTotal(d: Data): string | null {
-  if (has(d, 'incomes', 'none')) return '0';
-  const amounts = getChosenIncomes(d).map((x) => parseAmount(d[`income_${x.key}_amount`]));
-  const readAmounts = amounts.filter((a) => a != null);
-  return amounts.length && readAmounts.length === amounts.length ? formatAmount(readAmounts.reduce((sum, a) => sum + a, 0)) : null;
 }
 function getIncomeText(d: Data): string {
   if (has(d, 'incomes', 'none')) return 'Fără venituri';
@@ -375,3 +355,32 @@ const form: Form = {
 };
 
 export default form;
+
+/** Writes the answers about the situation as one text, leaving out the answers to questions that are hidden. */
+function describeSituation(
+  /** The answers so far. */
+  data: Data,
+): string {
+  const writeSentence = (applies: boolean, before: string, answer?: string) => (applies && answer?.trim() ? endSentence(before + answer.trim()) : '');
+  return [
+    writeSentence(isForOther(data), 'Cererea este pentru: ', data.representedName),
+    writeSentence(wantsFuneralAid(data), 'Persoana decedată: ', data.deceased),
+    writeSentence(wantsFuneralAid(data) && !validateDate(data.deathDate ?? ''), 'Data decesului: ', formatDate(data.deathDate)),
+    writeSentence(wantsHardshipAid(data), '', data.whatHappened),
+    writeSentence(wantsHardshipAid(data), 'Când: ', data.whenHappened),
+    writeSentence(wantsHardshipAid(data), 'Ajutorul este necesar pentru: ', data.neededFor),
+    writeSentence(wantsHardshipAid(data), 'Cost estimat: ', data.estimatedCost),
+    writeSentence(true, '', data.moreDetails),
+  ].filter(Boolean).join(' ');
+}
+
+/** Adds up the ticked incomes; null until every ticked income has a readable amount. */
+function getIncomeTotal(
+  /** The answers so far. */
+  data: Data,
+): string | null {
+  if (has(data, 'incomes', 'none')) return '0';
+  const amounts = getChosenIncomes(data).map((income) => parseAmount(data[`income_${income.key}_amount`]));
+  const readAmounts = amounts.filter((amount) => amount != null);
+  return amounts.length && readAmounts.length === amounts.length ? formatAmount(readAmounts.reduce((sum, amount) => sum + amount, 0)) : null;
+}

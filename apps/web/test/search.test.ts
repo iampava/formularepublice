@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { isListed, matches } from '../src/lib/search';
+import { isListed } from '../src/lib/search';
 
 const none = { query: '', city: '', institution: '' };
 const local = { title: 'Ajutor de urgență', description: '', institution: 'DAS', keywords: 'înmormântare', cities: ['Iași'] };
 const nationwide = { ...local, title: 'Alocație', cities: [] };
 
 test('search ignores diacritics, case and word order', () => {
-  assert.ok(matches('URGENTA ajutor', local.title));
+  assert.ok(isListed(local, { ...none, query: 'URGENTA ajutor' }));
   assert.ok(isListed(local, { ...none, query: 'inmormantare iasi' }));
   assert.ok(!isListed(local, { ...none, query: 'pașaport' }));
 });

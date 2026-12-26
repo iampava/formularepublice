@@ -37,10 +37,6 @@ export function validateSector(v: string): string {
   return /^[1-6]$/.test(v) ? '' : 'Sectorul este între 1 și 6.';
 }
 
-export function validateAmount(v: string): string {
-  return parseAmount(v) == null ? 'Scrieți suma doar cu cifre, de exemplu 2500.' : '';
-}
-
 export function validateNumber(v: string): string {
   return /^\d+([.,]\d+)?$/.test(v) ? '' : 'Scrieți doar cifre.';
 }
@@ -56,3 +52,11 @@ export const validators = {
   amount: validateAmount,
   number: validateNumber,
 };
+
+/** Checks that an amount can be read the way people write it, such as "2.500" or "2500,50". */
+function validateAmount(
+  /** The amount as typed, trimmed and not empty. */
+  typedAmount: string,
+): string {
+  return parseAmount(typedAmount) == null ? 'Scrieți suma doar cu cifre, de exemplu 2500.' : '';
+}
