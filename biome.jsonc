@@ -36,14 +36,5 @@
       "path": "./biome-plugins/no-logic-in-index.grit",
       "includes": ["**/index.ts", "**/index.tsx"]
     }
-  ],
-  "overrides": [
-    // Files that read answers through `Data`, which is still `Record<string, any>`.
-    {
-      "includes": [
-        "packages/engine/src/types.ts"
-      ],
-      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
-    }
   ]
 }

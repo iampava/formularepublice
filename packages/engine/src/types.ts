@@ -4,8 +4,8 @@ import type { checkSpotSchema, layoutSchema, metaSchema, textSpotSchema } from '
 
 /** An answer, or `null` when there is none (not given, hidden, or not known yet). */
 export type Value = string | string[] | boolean | null;
-/** The user's answers, by question key. Kept loose: each form has its own keys. */
-export type Data = Record<string, any>;
+/** The user's answers, by question key. Each form has its own keys, so forms read them through the readers in answers.ts. */
+export type Data = Record<string, Value>;
 export type When = (data: Data) => boolean;
 
 export type TextSpot = z.infer<typeof textSpotSchema>;

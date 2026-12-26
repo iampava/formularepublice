@@ -5,6 +5,7 @@
 // The paper has two "a / b" choices to mark by hand. The words that do not apply are crossed out: a tick would have to sit
 // on top of the text and could be read as crossing out the right word, and the template already underlines both of the first two.
 
+import { getText } from '@formulare/engine/answers';
 import { createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 import { getToday } from '@formulare/engine/dates';
@@ -107,7 +108,7 @@ const form: Form = {
           createOption('family', 'Părintele, copilul, fratele sau sora persoanei cu dizabilitate'),
           createOption('unknown', 'Altcineva sau nu știu încă')] },
         { key: 'carSameAddress', type: 'choice', label: 'Puteți dovedi că proprietarul mașinii locuiește la aceeași adresă cu persoana cu dizabilitate sau cu reprezentantul ei legal?', req: true,
-          show: (d) => CAR_OF_RELATIVE.includes(d.car), options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
+          show: (d) => CAR_OF_RELATIVE.includes(getText(d, 'car') ?? ''), options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
       ] }],
     },
     {

@@ -19,7 +19,7 @@ export const joinParts = (parts: (string | false | null | undefined)[], separato
  * @param lastName the family name ("Popescu")
  * @param firstName the given names ("Ana Maria")
  */
-export const joinFullName = (lastName: string | undefined, firstName: string | undefined) => joinParts([lastName, firstName], ' ');
+export const joinFullName = (lastName: string | null, firstName: string | null) => joinParts([lastName, firstName], ' ');
 
 /**
  * Splits a text over lines of the given lengths, never dropping a word. When the words do not fit, every line is let grow a little, until they do.

@@ -4,11 +4,12 @@
 // The first block of the paper is the owner. The second one ("reprezentată prin") is only filled in for a proxy.
 // The paper has printed words to choose from instead of tick boxes: the chosen one is underlined.
 
+import { getFlag, getLabelledAnswer, getText } from '@formulare/engine/answers';
 import { createAddressFields, isAlwaysTrue, combineConditions, isInBucharest, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
 
-const isRepresented: When = (d) => Boolean(d.represented);
+const isRepresented: When = (d) => getFlag(d, 'represented');
 const isSold: When = (d) => d.reason === 'sold';
 const isTrailer: When = (d) => d.kind === 'trailer';
 const hasEngine: When = (d) => d.kind === 'motor';
@@ -37,8 +38,7 @@ const createAddressQuestions = (who: string, applies: When, autofill = false): F
       { key: getPlaceKey('postcode'), label: 'Cod poștal', w: 4, numeric: true, pdf: getPlaceKey('postcode'), auto: autofill ? 'postal-code' : undefined }]),
     createWrittenField(getPlaceKey('villageOrSector'), getPlaceKey('village_or_sector'), (d) => {
       if (!applies(d)) return null;
-      if (isInBucharest(who)(d)) return d[getPlaceKey('sector')] && `Sector ${d[getPlaceKey('sector')]}`;
-      return d[getPlaceKey('village')];
+      return isInBucharest(who)(d) ? getLabelledAnswer(d, getPlaceKey('sector'), 'Sector') : getText(d, getPlaceKey('village'));
     }, { label: 'Satul/sectorul' }),
   ];
 };
@@ -95,8 +95,8 @@ const form: Form = {
       group: 'Ce s-a întâmplat', title: 'Cu ce act dovediți?',
       sections: [{ fields: [
         { key: 'proof', type: 'note', label: '', show: (d) => getProof(d) != null, text: (d) => {
-          const proof = getProof(d) ?? '';
-          return `SPIT cere: ${proof.charAt(0).toLowerCase()}${proof.slice(1)}.`;
+          const requiredProof = getProof(d) ?? '';
+          return `SPIT cere: ${requiredProof.charAt(0).toLowerCase()}${requiredProof.slice(1)}.`;
         } },
         { key: 'documentNumber', label: 'Numărul actului', w: 3, pdf: 'document_number', hint: 'Lăsați gol dacă nu are număr.' },
         { key: 'documentDate', label: 'Data actului', type: 'date', long: true, w: 3, req: true, pdf: 'document_date' },
@@ -133,7 +133,8 @@ const form: Form = {
           }),
       ]).concat(createWrittenField('buyerCountyOrSector', 'buyer_county_or_sector', (d) => {
         if (!isSold(d)) return null;
-        return isInBucharest('buyer')(d) && d.buyer_sector ? `Sector ${d.buyer_sector}` : d.buyer_county;
+        const buyerSector = getText(d, 'buyer_sector');
+        return isInBucharest('buyer')(d) && buyerSector ? `Sector ${buyerSector}` : getText(d, 'buyer_county');
       }, { label: 'Județul/sectorul' })) }],
     },
     {
@@ -204,5 +205,5 @@ function getProof(
   /** The answers given so far. */
   d: Data,
 ): string | null {
-  return PROOF[d.reason] ?? null;
+  return PROOF[getText(d, 'reason') ?? ''] ?? null;
 }

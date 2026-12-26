@@ -2,6 +2,7 @@
 // template.pdf was converted by us with LibreOffice from the official .doc on the "Direcția Fond Locativ" page of
 // https://www.primaria-iasi.ro (published there on 15 July 2021).
 
+import { getText } from '@formulare/engine/answers';
 import type { Data, Form } from '@formulare/engine/types';
 import { createDefaults, createFinalStep, isMarried, createPapersStep, getPapersToAttach, peopleSteps, createPersonRow, getSigningInstructions } from './housing';
 import type { Paper } from './housing';
@@ -22,9 +23,9 @@ const PAPERS: Paper[] = [
 ];
 
 /** The rows are printed "Subsemnatul" (man) and "Subsemnata" (woman). The CNP starts with an odd digit for men, even for women. */
-const isWoman = (cnp?: string) => /^[2468]/.test(cnp ?? '');
-const isMan = (cnp?: string) => /^[1357]/.test(cnp ?? '');
-const isApplicantWoman = (d: Data) => isWoman(d.applicant_cnp) || (!isMan(d.applicant_cnp) && isMarried(d) && isMan(d.spouse_cnp));
+const isWoman = (cnp: string | null) => /^[2468]/.test(cnp ?? '');
+const isMan = (cnp: string | null) => /^[1357]/.test(cnp ?? '');
+const isApplicantWoman = (d: Data) => isWoman(getText(d, 'applicant_cnp')) || (!isMan(getText(d, 'applicant_cnp')) && isMarried(d) && isMan(getText(d, 'spouse_cnp')));
 
 const form: Form = {
   prepare: ['Buletinul dvs.', 'Dacă sunteți căsătorit(ă): buletinul soțului sau al soției', 'Actele pe care le depuneți cu cererea, ca să le bifați. Lista o vedeți și la final.'],

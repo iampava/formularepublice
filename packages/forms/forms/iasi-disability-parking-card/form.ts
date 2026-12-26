@@ -4,6 +4,7 @@
 // `pdf` names refer to layout.json. The person with the disability is `self` when they apply themselves, `person` when someone
 // applies for them (`representative`): separate questions, so that each one can say whose details it wants.
 
+import { getText } from '@formulare/engine/answers';
 import { COUNTIES, combineConditions, isInBucharest, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
 import { getToday } from '@formulare/engine/dates';
@@ -15,7 +16,7 @@ const isForOther: When = (d) => d.applyingFor === 'other';
 
 const createAddressQuestions = (who: string, show: When): Field[] => showOnlyWhen(show, [
   { key: `${who}_county`, label: 'Județul', w: 3, req: true, suggest: COUNTIES },
-  { key: `${who}_city`, label: 'Localitatea', w: 3, req: true, show: (d) => !isInBucharest(who)({ [`${who}_county`]: d[`${who}_county`] }) },
+  { key: `${who}_city`, label: 'Localitatea', w: 3, req: true, show: (d) => !isInBucharest(who)({ [`${who}_county`]: getText(d, `${who}_county`) }) },
   { key: `${who}_sector`, label: 'Sectorul', w: 3, req: true, check: 'sector', numeric: true, show: isInBucharest(who) },
   { key: `${who}_street`, label: 'Strada', w: 4, hint: 'Lăsați gol dacă localitatea nu are străzi.', auto: who === 'person' ? undefined : 'address-line1' },
   { key: `${who}_number`, label: 'Nr.', w: 2 },

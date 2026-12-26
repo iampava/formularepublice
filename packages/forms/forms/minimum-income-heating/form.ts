@@ -2,6 +2,7 @@
 // Layout names are `<person>.<field>`; persons are applicant, beneficiary, partner, child1-4 and adult1-4.
 // The paper repeats the applicant (chapter 1) as beneficiary (chapter 2) unless they apply for someone else.
 
+import { getList, getText } from '@formulare/engine/answers';
 import { ROMANIAN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, createNoYesOptions, createOption, createWrittenField } from '@formulare/engine/kit';
 import { parseAmount } from '@formulare/engine/amounts';
 import { validateDate } from '@formulare/engine/validators';
@@ -16,7 +17,7 @@ const createNoneOption = (label: string): Option => ({ ...createOption('none', l
 
 const isForOther: When = (d) => d.role === 'other';
 const isForSelf: When = (d) => Boolean(d.role) && !isForOther(d);
-const hasMember = (kind: string): When => (d) => ['family', 'other'].includes(d.role) && has(d, 'members', kind);
+const hasMember = (kind: string): When => (d) => ['family', 'other'].includes(getText(d, 'role') ?? '') && has(d, 'members', kind);
 const hasPartner = hasMember('partner');
 /** Total number of children / other adults in the family, also when there are more than the paper has room for. */
 const countMembers = (d: Data, kind: 'children' | 'adults'): number =>
@@ -40,7 +41,10 @@ const showWithin = (when: When, fields: Field[]): Field[] => fields.map(({ deriv
 /** A date for the paper's 8 boxes (DDMMYYYY). */
 const createBoxedDateFields = (key: string, label: string, pdf: Target, extra: Partial<Field> = {}): Field[] => [
   { key, label, type: 'date', ...extra },
-  createWrittenField(`${key}Printed`, pdf, (d) => (d[key] && !validateDate(d[key]) ? d[key].split('-').reverse().join('') : null), { label }),
+  createWrittenField(`${key}Printed`, pdf, (d) => {
+    const answeredDate = getText(d, key);
+    return answeredDate && !validateDate(answeredDate) ? answeredDate.split('-').reverse().join('') : null;
+  }, { label }),
 ];
 
 const createAmountFields = (key: string, label: string, pdf: Target | undefined, extra: Partial<Field> = {}): Field[] => [
@@ -73,14 +77,14 @@ const createNameFields = (p: string): Field[] => [
 const createCitizenshipFields = (p: string): Field[] => [
   { key: `${p}_citizenship`, label: 'Cetățenie', type: 'choice', req: true, options: [
     createOption('ro', 'Română', `${p}.citizenRo`), createOption('eu', 'Din UE', `${p}.citizenEu`), createOption('nonEu', 'Din afara UE', `${p}.citizenNonEu`)] },
-  { key: `${p}_country`, label: 'Țara', req: true, pdf: `${p}.country`, show: (d) => ['eu', 'nonEu'].includes(d[`${p}_citizenship`]) },
+  { key: `${p}_country`, label: 'Țara', req: true, pdf: `${p}.country`, show: (d) => ['eu', 'nonEu'].includes(getText(d, `${p}_citizenship`) ?? '') },
 ];
 const createIdDocumentFields = (p: string): Field[] => [
-  { key: `${p}_cnp`, label: 'CNP', req: (d) => !['eu', 'nonEu'].includes(d[`${p}_citizenship`]), check: 'cnp', numeric: true, pdf: `${p}.cnp` },
+  { key: `${p}_cnp`, label: 'CNP', req: (d) => !['eu', 'nonEu'].includes(getText(d, `${p}_citizenship`) ?? ''), check: 'cnp', numeric: true, pdf: `${p}.cnp` },
   { key: `${p}_docType`, label: 'Tipul actului', type: 'select', req: true, pdf: `${p}.docType`, groups: [
     ['Cetățeni români', p === 'beneficiary' ? [...ROMANIAN_IDS, BIRTH_CERTIFICATE] : ROMANIAN_IDS],
     ['Cetățeni UE, SEE sau Elveția', DOCS_EU], ['Cetățeni străini sau apatrizi', DOCS_FOREIGN]] },
-  { key: `${p}_docSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(d[`${p}_docType`]), pdf: `${p}.docSeries`, hint: 'Ex.: MZ' },
+  { key: `${p}_docSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(getText(d, `${p}_docType`) ?? ''), pdf: `${p}.docSeries`, hint: 'Ex.: MZ' },
   { key: `${p}_docNumber`, label: 'Numărul', w: 4, req: true, pdf: `${p}.docNumber`, hint: 'Ex.: 123456' },
   { key: `${p}_issuedBy`, label: 'Emis de', w: 3, req: true, pdf: `${p}.issuedBy`, hint: 'Ex.: SPCLEP Iași' },
   ...createBoxedDateFields(`${p}_issuedOn`, 'Data emiterii', `${p}.issuedOn`, { w: 3, req: true, hint: 'Pe buletin: prima dată de la „Valabilitate”' }),
@@ -116,7 +120,7 @@ const RELATIONS: [string, string][] = [['natural', 'Copil natural'], ['adopted',
   ['guardianship', 'Copil în tutelă'], ['curatorship', 'Copil în curatelă'], ['preAdoption', 'Copil încredințat spre adopție']];
 const createChildStep = (i: number): Step => {
   const p = `child${i}`;
-  const isInSchool: When = (d) => ['grades1to8', 'grades9to12'].includes(d[`${p}_school`]);
+  const isInSchool: When = (d) => ['grades1to8', 'grades9to12'].includes(getText(d, `${p}_school`) ?? '');
   return {
     group: 'Familia', title: i === 1 ? 'Datele copilului' : `Datele copilului ${i}`, intro: 'Le găsiți în certificatul de naștere sau în buletin.', show: hasChild(i),
     sections: [{ fields: showWithin(hasChild(i), [
@@ -231,7 +235,7 @@ const form: Form = {
         { key: 'role', type: 'choice', label: 'Cer ajutorul', req: true, options: [
           createOption('family', 'Pentru mine și familia mea', 'role.family'), createOption('own', 'Doar pentru mine', 'role.own', 'Sunt persoană singură.'),
           createOption('other', 'Pentru altcineva', 'role.other', 'Depun cererea în numele persoanei care are dreptul la ajutor.')] },
-        { key: 'members', type: 'multi', label: 'Cine mai face parte din familie?', req: true, show: (d) => ['family', 'other'].includes(d.role), options: [
+        { key: 'members', type: 'multi', label: 'Cine mai face parte din familie?', req: true, show: (d) => ['family', 'other'].includes(getText(d, 'role') ?? ''), options: [
           { ...createNoneOption('Nimeni, este persoană singură'), show: isForOther },
           createOption('partner', 'Soțul, soția, partenerul sau partenera'), createOption('children', 'Copii', undefined, 'Copiii majori se trec la „alți adulți”.'), createOption('adults', 'Alți adulți din familie')] },
         ...(['children', 'adults'] as const).flatMap((kind): Field[] => showWithin(hasMember(kind), [
@@ -239,8 +243,8 @@ const form: Form = {
           { key: `${kind}Total`, label: 'Câți în total?', numeric: true, req: true, show: (d) => d[`${kind}Count`] === 'more' },
           { key: `${kind}Note`, type: 'note', label: 'Formularul are loc pentru 4. Întrebați instituția cum îi treceți pe ceilalți.', show: (d) => d[`${kind}Count`] === 'more' },
         ])),
-        createWrittenField('familyAdults', 'family.adults', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${1 + Number(hasPartner(d)) + countMembers(d, 'adults')}` : null), { label: 'Persoane majore' }),
-        createWrittenField('familyChildren', 'family.children', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${countMembers(d, 'children')}` : null), { label: 'Copii' }),
+        createWrittenField('familyAdults', 'family.adults', (d) => (['family', 'other'].includes(getText(d, 'role') ?? '') && getList(d, 'members').length ? `${1 + Number(hasPartner(d)) + countMembers(d, 'adults')}` : null), { label: 'Persoane majore' }),
+        createWrittenField('familyChildren', 'family.children', (d) => (['family', 'other'].includes(getText(d, 'role') ?? '') && getList(d, 'members').length ? `${countMembers(d, 'children')}` : null), { label: 'Copii' }),
       ] }],
     },
 
@@ -284,7 +288,7 @@ const form: Form = {
       { key: 'pastHeating', type: 'multi', label: 'Ajutorul de încălzire a fost pentru', req: true, show: (d) => has(d, 'past', 'heating'), options: [
         createOption('gas', 'Gaze naturale', 'beneficiary.past.gas'), createOption('thermal', 'Energie termică', 'beneficiary.past.thermal'),
         createOption('solid', 'Lemne, cărbuni', 'beneficiary.past.solid'), createOption('electric', 'Energie electrică', 'beneficiary.past.electric')] },
-      createTickedField('pastAny', 'A beneficiat de drepturi de asistență socială', (d) => !has(d, 'past', 'none'), (d) => Boolean(d.past?.length), 'beneficiary.past.no', 'beneficiary.past.yes'),
+      createTickedField('pastAny', 'A beneficiat de drepturi de asistență socială', (d) => !has(d, 'past', 'none'), (d) => getList(d, 'past').length > 0, 'beneficiary.past.no', 'beneficiary.past.yes'),
     ] }] },
 
     { group: 'Locuința', title: 'Cum este locuința?', sections: [{ fields: [
@@ -326,7 +330,7 @@ const form: Form = {
       { key: 'incomeNote', type: 'note', label: '', text: (d) => `Scrieți sumele primite în ${getMonthText(d)}, în lei întregi. Dacă cineva nu a avut venituri, scrieți 0.` },
       ...EARNERS.flatMap(([p, label, applies]) => showWithin(applies, createAmountFields(`${p}_income`, label, ['applicant', 'beneficiary'].includes(p) ? undefined : `${p}.income`, { req: true }))),
       createWrittenField('beneficiaryIncomePrinted', 'beneficiary.income', (d) => parseLei(isForOther(d) ? d.beneficiary_income : d.applicant_income)?.toString() ?? null, { label: 'Venitul persoanei îndreptățite' }),
-      ...showWithin((d) => ['family', 'other'].includes(d.role), createAmountFields('extraIncome', 'Alte venituri ale familiei (lei)', undefined, { hint: 'De exemplu pensia de întreținere pentru copii, dacă nu ați pus-o mai sus.' })),
+      ...showWithin((d) => ['family', 'other'].includes(getText(d, 'role') ?? ''), createAmountFields('extraIncome', 'Alte venituri ale familiei (lei)', undefined, { hint: 'De exemplu pensia de întreținere pentru copii, dacă nu ați pus-o mai sus.' })),
       ...showWithin((d) => d.sharing === 'yes', createAmountFields('sharedIncome', 'Venitul din gospodărirea împreună cu cealaltă familie sau persoană (lei pe lună)', 'income.shared', { w: 6, req: true })),
       { key: 'totalNote', type: 'note', label: '', text: (d) => {
         const unclear = [...EARNERS.filter(([, , applies]) => applies(d)).map(([p]) => d[`${p}_income`]), d.extraIncome, d.sharedIncome].find((v) => v && parseLei(v) == null);
@@ -349,8 +353,8 @@ const form: Form = {
         createOption('boat', 'Șalupă, barcă cu motor, iaht sau altă ambarcațiune', 'assets.boat', 'Nu bifați dacă locuiți în Delta Dunării și vă trebuie pentru transport.'),
         createOption('farming', 'Venituri impozabile din agricultură, silvicultură sau piscicultură'),
         createOption('savings', 'Economii mari în bancă', 'bankSavings', 'Conturi sau depozite care adună peste 3 câștiguri salariale medii brute, conform legii asigurărilor sociale de stat. Suma o aflați de la instituție.')] },
-      createTickedField('ownsAssets', 'Deține bunuri din listă', (d) => ASSETS.some((a) => has(d, 'assets', a)), (d) => Boolean(d.assets?.length), 'assets.no', 'assets.yes'),
-      createTickedField('farmIncome', 'Venituri din agricultură', (d) => has(d, 'assets', 'farming'), (d) => Boolean(d.assets?.length), 'farm.no', 'farm.yes'),
+      createTickedField('ownsAssets', 'Deține bunuri din listă', (d) => ASSETS.some((a) => has(d, 'assets', a)), (d) => getList(d, 'assets').length > 0, 'assets.no', 'assets.yes'),
+      createTickedField('farmIncome', 'Venituri din agricultură', (d) => has(d, 'assets', 'farming'), (d) => getList(d, 'assets').length > 0, 'farm.no', 'farm.yes'),
     ] }] },
 
     { group: 'Final', title: 'Cum doriți să primiți banii?', show: isPaidDirectly, sections: [{ fields: showWithin(isPaidDirectly, [
@@ -360,7 +364,7 @@ const form: Form = {
         { key: 'bankName', label: 'Banca', req: true, pdf: 'pay.bankName' },
         { key: 'accountIsMine', type: 'check', label: 'Contul este pe numele meu' },
         { key: 'accountHolder', label: 'Pe numele cui este contul?', req: true, pdf: 'pay.holder',
-          derive: { when: (d) => Boolean(d.accountIsMine), get: (d) => joinFullName(d.applicant_lastName, d.applicant_firstName) || null } }]),
+          derive: { when: (d) => Boolean(d.accountIsMine), get: (d) => joinFullName(getText(d, 'applicant_lastName'), getText(d, 'applicant_firstName')) || null } }]),
     ]) }] },
     { group: 'Final', title: 'Ce acorduri dați?', intro: 'Formularul cere două acorduri. Bifați-le pe cele cu care sunteți de acord.', sections: [{ fields: [
       { key: 'consent', type: 'multi', label: 'Sunt de acord cu', req: true, options: [
@@ -370,7 +374,7 @@ const form: Form = {
     { group: 'Final', title: 'Descărcați cererea', final: true, sections: [{ title: 'Ultimele detalii', fields: [
       { key: 'signedOn', type: 'date', long: true, label: 'Data semnării', req: true, pdf: 'signedOn' },
       { key: 'monthNote', type: 'note', label: '', show: (d) => Boolean(getPreviousMonth(d)), text: (d) => `Pe cerere, veniturile sunt trecute pentru ${getMonthText(d)}, luna dinaintea semnării.` },
-      createWrittenField('signedName', 'signedName', (d) => joinFullName(d.applicant_lastName, d.applicant_firstName) || null, { label: 'Numele solicitantului' }),
+      createWrittenField('signedName', 'signedName', (d) => joinFullName(getText(d, 'applicant_lastName'), getText(d, 'applicant_firstName')) || null, { label: 'Numele solicitantului' }),
     ] }] },
   ],
   after: () => ['Citiți cererea, apoi tipăriți-o și semnați-o la pagina 10. Este o declarație pe propria răspundere.',
@@ -401,8 +405,9 @@ function getPreviousMonth(
   /** The answers so far. */
   data: Data,
 ): { month: string; year: number } | null {
-  if (!data.signedOn || validateDate(data.signedOn)) return null;
-  const [signedYear, signedMonth] = data.signedOn.split('-').map(Number);
+  const signingDate = getText(data, 'signedOn');
+  if (!signingDate || validateDate(signingDate)) return null;
+  const [signedYear, signedMonth] = signingDate.split('-').map(Number);
   if (signedYear == null || signedMonth == null) return null;
   // .at(-1) wraps January around to December of the year before.
   const previousMonth = MONTHS.at(signedMonth - 2);

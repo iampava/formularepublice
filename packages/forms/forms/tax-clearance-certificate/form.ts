@@ -2,12 +2,13 @@
 // `pdf` names refer to layout.json. Printed parts that this form never fills in, because someone else submits the request then:
 // section B (shareholders asking about a company) and section D (notaries).
 
+import { getFlag, getText } from '@formulare/engine/answers';
 import { createAddressFields, isAlwaysTrue, combineConditions, createFieldFromList, has, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Field, Form, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
 import { getToday } from '@formulare/engine/dates';
 
-const isRepresented: When = (d) => Boolean(d.represented);
+const isRepresented: When = (d) => getFlag(d, 'represented');
 const hasBusiness: When = (d) => has(d, 'situations', 'business');
 const hasDebts: When = (d) => has(d, 'situations', 'debts');
 const hasReceivables: When = (d) => has(d, 'extras', 'receivables');
@@ -48,7 +49,10 @@ const createAuthorityFields = (n: number): Field[] => showOnlyWhen((d) => hasRec
 
 /** The paper has separate places for day, month and year. */
 const createDatePart = (key: string, label: string, pdf: string, index: number) =>
-  createWrittenField(key, pdf, (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signingDate ?? '') ? d.signingDate.split('-')[index] : null), { label });
+  createWrittenField(key, pdf, (d) => {
+    const signingDate = getText(d, 'signingDate') ?? '';
+    return /^\d{4}-\d\d-\d\d$/.test(signingDate) ? signingDate.split('-').at(index) ?? null : null;
+  }, { label });
 
 const form: Form = {
   prepare: [
@@ -70,9 +74,9 @@ const form: Form = {
       sections: [
         { fields: [
           { key: 'name', label: 'Numele și prenumele', req: true, pdf: 'taxpayer_name', auto: 'name', hint: 'Ca în buletin' },
-          { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, show: (d) => !d.hasNif },
-          { key: 'nif', label: 'NIF', req: true, numeric: true, show: (d) => Boolean(d.hasNif) },
-          createWrittenField('taxpayerId', 'taxpayer_id', (d) => (d.hasNif ? d.nif : d.cnp), { label: 'Cod de identificare fiscală' }),
+          { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, show: (d) => !getFlag(d, 'hasNif') },
+          { key: 'nif', label: 'NIF', req: true, numeric: true, show: (d) => getFlag(d, 'hasNif') },
+          createWrittenField('taxpayerId', 'taxpayer_id', (d) => getText(d, getFlag(d, 'hasNif') ? 'nif' : 'cnp'), { label: 'Cod de identificare fiscală' }),
           { key: 'hasNif', type: 'check', label: 'Nu am CNP, am număr de identificare fiscală (NIF)' },
           { key: 'phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'taxpayer_phone' },
           { key: 'email', label: 'E-mail', w: 3, check: 'email', auto: 'email', pdf: 'taxpayer_email' },
@@ -159,7 +163,7 @@ const form: Form = {
       sections: [{ title: 'Ultimul detaliu', fields: [
         { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getToday() }) },
         { key: 'signingDate', label: 'Data semnării', type: 'date', req: true },
-        createWrittenField('signerName', 'signer_name', (d) => (isRepresented(d) ? d.representativeName : d.name), { label: 'Numele semnatarului' }),
+        createWrittenField('signerName', 'signer_name', (d) => getText(d, isRepresented(d) ? 'representativeName' : 'name'), { label: 'Numele semnatarului' }),
         createDatePart('signingDay', 'Ziua', 'signing_day', 2),
         createDatePart('signingMonth', 'Luna', 'signing_month', 1),
         createDatePart('signingYear', 'Anul', 'signing_year', 0),

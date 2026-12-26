@@ -1,4 +1,5 @@
 // Building blocks shared by all forms. Nothing here knows about a particular PDF.
+import { getList, getText } from './answers';
 import type { Data, Field, Option, Target, When } from './types';
 
 /** `pdf` is the name of the tick box in layout.json, if ticking it is how the paper records the answer. */
@@ -9,7 +10,7 @@ export const createNoYesOptions = (no?: string, yes?: string) => [createOption('
 
 export const isAlwaysTrue: When = () => true;
 export const combineConditions = (...fns: When[]): When => (d) => fns.every((f) => f(d));
-export const has = (d: Data, key: string, value: string) => (d[key] ?? []).includes(value);
+export const has = (d: Data, key: string, value: string) => getList(d, key).includes(value);
 /**
  * Holds when a question has exactly this answer.
  * @param key the question
@@ -42,7 +43,7 @@ export const createWrittenField = (key: string, pdf: Target, getText: (data: Dat
 /** A No/Yes pair on paper that we ask as one tick in a checklist. No tick on paper until the list is answered. */
 export const createFieldFromList = (key: string, label: string, list: string, item: string, no?: string, yes?: string, applies = isAlwaysTrue): Field => ({
   key, label, type: 'choice', options: createNoYesOptions(no, yes),
-  derive: { when: isAlwaysTrue, get: (d) => (applies(d) && d[list]?.length ? (has(d, list, item) ? 'yes' : 'no') : null) },
+  derive: { when: isAlwaysTrue, get: (d) => (applies(d) && getList(d, list).length ? (has(d, list, item) ? 'yes' : 'no') : null) },
 });
 
 // ---- Lists
@@ -78,7 +79,7 @@ export const getBankFromIban = (iban: string) => BANKS[iban.replace(/\s/g, '').s
 
 // ---- Addresses
 
-export const isInBucharest = (k: string): When => (d) => /^bucure/i.test(`${d[`${k}_county`] ?? ''}`.trim()) || /^bucure/i.test(`${d[`${k}_city`] ?? ''}`.trim());
+export const isInBucharest = (k: string): When => (d) => /^bucure/i.test((getText(d, `${k}_county`) ?? '').trim()) || /^bucure/i.test((getText(d, `${k}_city`) ?? '').trim());
 type AddressPart = 'county' | 'city' | 'sector' | 'street' | 'number' | 'building' | 'entrance' | 'apartment';
 /** An address, in the order of the Romanian identity card. Parts without a PDF target are not asked. `autofill`: it is the user's own address. */
 export const createAddressFields = (k: string, pdf: Partial<Record<AddressPart, Field['pdf']>>, autofill = false): Field[] => {

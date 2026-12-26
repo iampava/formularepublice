@@ -1,4 +1,5 @@
 // Addresses asked on one screen and written on one line, for forms whose PDF places are named `<who>_<part>`, like `owner_street`.
+import { getLabelledAnswer, getText } from '@formulare/engine/answers';
 import { createAddressFields, combineConditions, isFilled, isInBucharest, showOnlyWhen } from '@formulare/engine/kit';
 import { joinParts } from '@formulare/engine/text';
 import type { Data, Field, When } from '@formulare/engine/types';
@@ -31,8 +32,8 @@ export const createAddressQuestions = (who: string, applies: When, autofill = fa
  * @param who whose address it is, the prefix of its keys
  */
 export const getVillageOrSector = (who: string) => (data: Data): string | null => {
-  if (isInBucharest(who)(data)) return data[`${who}_sector`] && `Sector ${data[`${who}_sector`]}`;
-  return isFilled(`${who}_city`)(data) ? data[`${who}_village`] : null;
+  if (isInBucharest(who)(data)) return getLabelledAnswer(data, `${who}_sector`, 'Sector');
+  return isFilled(`${who}_city`)(data) ? getText(data, `${who}_village`) : null;
 };
 
 /**
@@ -41,8 +42,8 @@ export const getVillageOrSector = (who: string) => (data: Data): string | null =
  * @param data the answers
  */
 export const getStreetLine = (who: string, data: Data) => joinParts([
-  joinParts([data[`${who}_street`], data[`${who}_number`] && `nr. ${data[`${who}_number`]}`], ' '),
-  ...[['building', 'bl.'], ['entrance', 'sc.'], ['floor', 'et.'], ['apartment', 'ap.']].map(([part, shortName]) => data[`${who}_${part}`] && `${shortName} ${data[`${who}_${part}`]}`),
+  joinParts([getText(data, `${who}_street`), getLabelledAnswer(data, `${who}_number`, 'nr.')], ' '),
+  ...([['building', 'bl.'], ['entrance', 'sc.'], ['floor', 'et.'], ['apartment', 'ap.']] satisfies [string, string][]).map(([part, shortName]) => getLabelledAnswer(data, `${who}_${part}`, shortName)),
 ]);
 
 const isInCapital = (who: string): When => (data) => /^bucure[sșş]ti$/i.test(String(data[`${who}_county`] ?? '').trim());

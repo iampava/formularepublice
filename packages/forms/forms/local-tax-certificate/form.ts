@@ -2,6 +2,7 @@
 // template.pdf was converted with LibreOffice from the official "ITL010 CERERE CERTIFICAT.doc" published on https://www.primaria-iasi.ro
 // (page "Direcția Generală Economică și Finanțe Publice Locale"). `pdf` names refer to layout.json.
 
+import { getLabelledAnswer, getText } from '@formulare/engine/answers';
 import { isAlwaysTrue, combineConditions, has, isFilled, isInBucharest, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 import { fillLines, joinParts } from '@formulare/engine/text';
@@ -12,7 +13,7 @@ const isPurpose = (purpose: string): When => (d) => d.purpose === purpose;
 const isAboutAssets: When = (d) => isPurpose('transfer')(d) || isPurpose('asset')(d);
 const hasAsset = (asset: string): When => (d) => isAboutAssets(d) && has(d, 'assets', asset);
 const isOwner: When = (d) => d.quality === 'owner';
-const actsForOthers: When = (d) => ['proxy', 'executor'].includes(d.quality);
+const actsForOthers: When = (d) => ['proxy', 'executor'].includes(getText(d, 'quality') ?? '');
 
 /** The paper lists these words in a sentence. The one that applies gets underlined, with a row of long dashes: thicker than underscores, so it survives printing. */
 const createUnderlinedFields = (question: string, words: [value: string, pdf: string, length: number][]): Field[] =>
@@ -21,13 +22,13 @@ const createUnderlinedFields = (question: string, words: [value: string, pdf: st
 const createWrittenLines = (pdf: string, when: When, get: (d: Data) => string, lengths: number[]): Field[] =>
   lengths.map((_, i) => createWrittenField(`${pdf}_text${i + 1}`, `${pdf}_line${i + 1}`, (d) => (when(d) ? fillLines(get(d), lengths).at(i) ?? null : null)));
 
-const getCityLine = (d: Data) => joinParts([d.home_city, isInBucharest('home')(d) && d.home_sector && `sector ${d.home_sector}`], ', ');
+const getCityLine = (d: Data) => joinParts([getText(d, 'home_city'), isInBucharest('home')(d) && getLabelledAnswer(d, 'home_sector', 'sector')], ', ');
 const getHomeAddress = (d: Data) => joinParts([getStreetLine('home', d), getCityLine(d)]);
 
 const PROPERTIES = ['property1', 'property2', 'property3'];
-const getProperties = (d: Data) => PROPERTIES.filter((_, i) => PROPERTIES.slice(0, i).every((k) => isFilled(k)(d))).map((key) => d[key]);
+const getProperties = (d: Data) => PROPERTIES.filter((_, i) => PROPERTIES.slice(0, i).every((k) => isFilled(k)(d))).map((key) => getText(d, key));
 const getPropertyText = (d: Data) => joinParts(getProperties(d), '; ');
-const getVehicleText = (d: Data) => d.vehicleAddress ?? '';
+const getVehicleText = (d: Data) => getText(d, 'vehicleAddress') ?? '';
 
 const createTickField = (key: string, purpose: string, asset: string, pdf: string): Field => ({
   key, label: key, type: 'choice', options: [createOption('yes', 'Da', pdf)],
@@ -77,7 +78,7 @@ const form: Form = {
             createOption('other', 'Altceva, fără legătură cu un anumit bun')] },
           { key: 'assetPurpose', label: 'Pentru ce anume?', req: true, show: isPurpose('asset'), pdf: 'asset_purpose', hint: 'În 1–2 cuvinte: locul de pe formular este mic.' },
           { key: 'otherPurpose', label: 'Pentru ce anume?', req: true, show: isPurpose('other') },
-          ...createWrittenLines('other_purpose', isPurpose('other'), (d) => d.otherPurpose ?? '', [62, 57, 62]),
+          ...createWrittenLines('other_purpose', isPurpose('other'), (d) => getText(d, 'otherPurpose') ?? '', [62, 57, 62]),
         ] },
         { fields: [{ key: 'taxRole', label: 'Numărul de rol', pdf: 'tax_role_number', hint: 'Pe formular: „rolul nominal unic” de la taxe locale. Puteți lăsa gol.' }] },
       ],
@@ -122,7 +123,7 @@ const form: Form = {
         ...createUnderlinedFields('quality', [['owner', 'quality_owner', 5], ['coOwner', 'quality_co_owner', 6], ['proxy', 'quality_proxy', 4], ['executor', 'quality_executor', 4], ['heir', 'quality_heir', 5]]),
         { key: 'ownershipDocument', label: 'Actul de proprietate sau de moștenire', show: (d) => isFilled('quality')(d) && !actsForOthers(d), hint: 'Pe scurt, felul actului și numărul. Ex.: contract 123/2015' },
         { key: 'mandateDocument', label: 'Actul care vă dă acest drept', req: true, show: actsForOthers, hint: 'Pe scurt, felul actului și numărul. Ex.: procură 123/2026' },
-        createWrittenField('proofDocument', 'proof_document', (d) => (actsForOthers(d) ? d.mandateDocument : isFilled('quality')(d) ? d.ownershipDocument : null)),
+        createWrittenField('proofDocument', 'proof_document', (d) => (actsForOthers(d) ? getText(d, 'mandateDocument') : isFilled('quality')(d) ? getText(d, 'ownershipDocument') : null)),
         { key: 'share', type: 'choice', label: 'Dacă bunul are mai mulți proprietari, ce să scrie pe certificat?', req: true, show: (d) => isFilled('quality')(d) && !isOwner(d), options: [
           createOption('own', 'Doar cota mea de proprietate', 'share_only', 'Sau a persoanei pe care o reprezentați'),
           createOption('all', 'Tot bunul', 'share_all', 'Toți coproprietarii și toate sumele de plată pentru bun'),

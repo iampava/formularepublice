@@ -50,9 +50,9 @@ test('the disability checklist offers only this family', () => {
 });
 
 test('amounts', () => {
-  const getPrintedPartnerIncome = (partnerIncome: string | undefined) => getTextAt({ role: 'family', members: ['partner'], partner_income: partnerIncome }, 'partner.income');
+  const getPrintedPartnerIncome = (partnerIncome: string | null) => getTextAt({ role: 'family', members: ['partner'], partner_income: partnerIncome }, 'partner.income');
   assert.deepEqual(['2500', '2.500', '2500,50 lei', '0', '1.234.567', '12.5'].map(getPrintedPartnerIncome), ['2500', '2500', '2501', '0', '1234567', '13']);
-  assert.deepEqual(['', 'zero', '2,500', '-5', undefined].map(getPrintedPartnerIncome), [undefined, undefined, undefined, undefined, undefined]);
+  assert.deepEqual(['', 'zero', '2,500', '-5', null].map(getPrintedPartnerIncome), [undefined, undefined, undefined, undefined, undefined]);
 });
 
 test('the family total adds up, and waits for every adult', () => {

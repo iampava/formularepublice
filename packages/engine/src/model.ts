@@ -1,4 +1,5 @@
 // Pure logic over a form definition + the user's answers. No DOM, no PDF.
+import { getText } from './answers';
 import type { Data, Field, Form, Step, Value } from './types';
 import { validators } from './validators';
 
@@ -76,7 +77,8 @@ export function getErrorFor(field: Field, data: Data): string {
   const kind = field.type === 'date' ? 'date' : field.check;
   const error = kind ? validators[kind](String(v).trim()) : '';
   if (error) return error;
-  if (field.notBefore && data[field.notBefore] && v < data[field.notBefore]) {
+  const startDate = field.notBefore ? getText(data, field.notBefore) : null;
+  if (startDate && typeof v === 'string' && v < startDate) {
     return 'Data de sfârșit este înaintea datei de început.';
   }
   return '';
