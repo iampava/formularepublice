@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
+import { keepFittingAnswers } from '@formulare/engine/model';
 import { type Entry, loadForm } from '@formulare/forms';
 import { Button } from '@/components/ui/button';
 import { privacyPath } from '@/lib/paths';
@@ -37,7 +38,7 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
         key={round}
         entry={entry}
         {...loaded}
-        initial={saved && loaded.form.steps[saved.step] ? saved : { data: loaded.form.defaults(), step: 0, visited: [] }}
+        initial={saved && loaded.form.steps.at(saved.step) ? { ...saved, data: keepFittingAnswers(loaded.form, saved.data) } : { data: loaded.form.defaults(), step: 0, visited: [] }}
         onReset={() => {
           clearProgress(entry.id);
           setRound(round + 1);

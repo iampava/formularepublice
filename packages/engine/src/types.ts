@@ -1,3 +1,5 @@
+import type * as z from 'zod/mini';
+import type { checkSpotSchema, layoutSchema, metaSchema, textSpotSchema } from './schemas';
 import type * as validators from './validators';
 
 export type Value = string | string[] | boolean | undefined;
@@ -5,10 +7,10 @@ export type Value = string | string[] | boolean | undefined;
 export type Data = Record<string, any>;
 export type When = (data: Data) => boolean;
 
-/** A measured place on the PDF (points, origin bottom-left). Measured by packages/importer. */
-export interface TextSpot { page: number; x: number; y: number; w: number; cells?: number; /** Largest text size, for low rows. */ size?: number }
-export interface CheckSpot { page: number; /** Centre x, centre y, half-size of the X. */ check: [number, number, number] }
-export type Layout = Record<string, TextSpot | CheckSpot>;
+export type TextSpot = z.infer<typeof textSpotSchema>;
+export type CheckSpot = z.infer<typeof checkSpotSchema>;
+export type Layout = z.infer<typeof layoutSchema>;
+export type Meta = z.infer<typeof metaSchema>;
 /** A name from layout.json, or a position for lines the template has no field for. */
 export type Target = string | TextSpot;
 
@@ -59,26 +61,6 @@ export interface Field {
 export interface Section { title?: string; fields: Field[] }
 /** One screen. Consecutive steps with the same `group` are one entry in the sidebar. */
 export interface Step { group: string; title: string; intro?: string; sections: Section[]; show?: When; final?: boolean }
-/** meta.json: what the list of forms shows, without loading the form itself. All text is Romanian. */
-export interface Meta {
-  /** Page address. */
-  slug: string;
-  title: string;
-  description: string;
-  /** The kind of office that takes the form. Reuse an existing value where one fits: people filter by it. */
-  institution: string;
-  /** Cities whose offices use this very form. Empty: valid in the whole country. */
-  cities: string[];
-  /** Other words people may search for. */
-  keywords: string;
-  /** Which official version this is. */
-  source: string;
-  /** Title for search engines, about 60 characters, with the words people search for. */
-  seoTitle: string;
-  /** What the form is for, one or two paragraphs. Only what the form or the institution says. */
-  about: string[];
-  faq: { question: string; answer: string }[];
-}
 
 export interface Form {
   /** What to have at hand before starting. */

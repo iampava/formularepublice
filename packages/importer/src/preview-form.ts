@@ -4,7 +4,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
-import type { Field, Form, Layout } from '@formulare/engine/types';
+import { layoutSchema } from '@formulare/engine/schemas';
+import type { Field, Form } from '@formulare/engine/types';
 import { renderPages } from './analyze.ts';
 import { ROOT, fail, formDir, workDir } from './paths.ts';
 import { openPdf, renderPage } from './pdf.ts';
@@ -13,7 +14,7 @@ const id = process.argv[2];
 if (!id || !existsSync(join(formDir(id), 'layout.json'))) fail('Usage: pnpm preview-form <id>, where packages/forms/forms/<id>/layout.json exists');
 const read = (name: string) => readFileSync(join(formDir(id), name));
 
-const layout: Layout = JSON.parse(read('layout.json').toString());
+const layout = layoutSchema.parse(JSON.parse(read('layout.json').toString()));
 const fields = Object.entries(layout).map(([key, spot]): Field => ('check' in spot
   ? { key, label: key, type: 'choice', options: [{ value: 'x', label: 'x', pdf: key }] }
   : { key, label: key, pdf: key }));

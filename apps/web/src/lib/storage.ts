@@ -1,16 +1,26 @@
-import type { Data } from '@formulare/engine/types';
+import * as z from 'zod/mini';
+
+/** What is kept in the tab. It may have been written by an older version of the site, so it is checked when read. */
+const progressSchema = z.object({
+  data: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.boolean()])),
+  step: z.int().check(z.nonnegative()),
+  visited: z.array(z.int().check(z.nonnegative())),
+});
 
 /** Progress lives only in this tab: gone when it closes, never sent anywhere. */
-export interface Progress { data: Data; step: number; visited: number[] }
+export type Progress = z.infer<typeof progressSchema>;
 
 const key = (formId: string) => `form:${formId}`;
 
-export function loadProgress(formId: string): Progress | undefined {
+/** The progress saved in this tab, or null if there is none that can be used. */
+export function loadProgress(
+  /** The form's folder name in packages/forms. */
+  formId: string,
+): Progress | null {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(key(formId)) ?? 'null');
-    return saved?.data ? saved : undefined;
+    return progressSchema.safeParse(JSON.parse(sessionStorage.getItem(key(formId)) ?? 'null')).data ?? null;
   } catch {
-    return undefined; // storage blocked or unreadable: start fresh
+    return null; // storage blocked or unreadable: start fresh
   }
 }
 

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { describe, test } from 'vitest';
-import { allFields } from '@formulare/engine/model';
+import { allFields, keepFittingAnswers } from '@formulare/engine/model';
 import { fillPdf } from '@formulare/engine/pdf';
-import type { Form, Layout, Meta } from '@formulare/engine/types';
+import { layoutSchema, metaSchema } from '@formulare/engine/schemas';
+import type { Form } from '@formulare/engine/types';
 
 const root = new URL('../forms/', import.meta.url);
 const fontBytes = readFileSync(new URL('../../engine/assets/FormulareSans-Bold.ttf', import.meta.url));
@@ -14,16 +15,12 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
   const file = (name: string) => readFileSync(new URL(`${id}/${name}`, root));
   describe(id, async () => {
     const form: Form = (await import(`../forms/${id}/form.ts`)).default;
-    const layout: Layout = JSON.parse(file('layout.json').toString());
-    const meta: Meta = JSON.parse(file('meta.json').toString());
+    const layout = layoutSchema.parse(JSON.parse(file('layout.json').toString()));
+    const meta = metaSchema.parse(JSON.parse(file('meta.json').toString()));
     const fields = allFields(form);
 
-    test('meta.json is complete', () => {
-      assert.match(meta.slug, /^[a-z0-9-]+$/);
-      for (const key of ['title', 'description', 'institution', 'keywords', 'source'] as const) assert.ok(meta[key], key);
-      assert.ok(Array.isArray(meta.cities), 'cities');
-      assert.ok(meta.seoTitle.length <= 65, `seoTitle is ${meta.seoTitle.length} characters long`);
-      assert.ok(meta.about.length && meta.faq.length);
+    test('the answers filled in from the start survive a refresh', () => {
+      assert.deepEqual(keepFittingAnswers(form, form.defaults()), form.defaults());
     });
 
     test('every place on the PDF is used exactly once', () => {
