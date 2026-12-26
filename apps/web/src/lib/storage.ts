@@ -1,10 +1,10 @@
-import * as z from 'zod/mini';
+import { z } from 'zod';
 
 /** What is kept in the tab. It may have been written by an older version of the site, so it is checked when read. */
 const progressSchema = z.object({
   data: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.boolean()])),
-  step: z.int().check(z.nonnegative()),
-  visited: z.array(z.int().check(z.nonnegative())),
+  step: z.int().nonnegative(),
+  visited: z.array(z.int().nonnegative()),
 });
 
 /** Progress lives only in this tab: gone when it closes, never sent anywhere. */

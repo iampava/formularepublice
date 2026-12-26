@@ -1,4 +1,4 @@
-import type * as z from 'zod/mini';
+import type { z } from 'zod';
 import type { checkSpotSchema, layoutSchema, metaSchema, textSpotSchema } from './schemas';
 import type * as validators from './validators';
 
