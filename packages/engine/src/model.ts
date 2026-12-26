@@ -1,8 +1,15 @@
 // Pure logic over a form definition + the user's answers. No DOM, no PDF.
-import type { Data, Field, Form, Step, Value } from './types';
+import type { Data, Field, Form, Option, Step, Target, Value } from './types';
 import * as validators from './validators';
 
 export const allFields = (form: Form) => form.steps.flatMap((s) => s.sections.flatMap((x) => x.fields));
+
+/** Every place the form can write to, with the question (and option) behind it. */
+export const pdfTargets = (form: Form): { target: Target; field: Field; option?: Option }[] =>
+  allFields(form).flatMap((field) => [
+    ...(field.pdf ? [{ target: field.pdf, field }] : []),
+    ...(field.options ?? []).flatMap((option) => (option.pdf ? [{ target: option.pdf, field, option }] : [])),
+  ]);
 
 const isMirrored = (field: Field, data: Data) => Boolean(field.mirror?.when(data));
 

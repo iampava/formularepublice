@@ -9,7 +9,7 @@ Fill in official government forms in a simple, user friendly web interface inste
 | `apps/web` | The website: Astro, React, React Hook Form, Tailwind, shadcn/ui |
 | `packages/forms` | One folder per form: the blank PDF, where answers go on it, and the questions |
 | `packages/engine` | Form logic and PDF writing, shared by all forms. No UI |
-| `packages/importer` | Turns a blank PDF into a new folder in `packages/forms` |
+| `packages/importer` | Turns a blank PDF into a new folder in `packages/forms`; `pnpm inspect-forms` shows where every form writes on its PDF |
 
 ## Getting started
 

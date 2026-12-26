@@ -2,12 +2,16 @@ import { PDFDocument, PDFDict, PDFName, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { allFields, resolve } from './model';
 import { date } from './validators';
-import type { Data, Form, Layout, Target } from './types';
+import type { Data, Form, Layout, Target, TextSpot } from './types';
 
 export type Mark = { target: Target; text?: string; tick?: boolean };
 
 const INK = rgb(0.04, 0.1, 0.45);
 const SIZE = 10.5;
+/** Text is written this far above the bottom of its place. */
+export const LIFT = 2;
+/** The largest size text in this place can have. */
+export const textSize = (spot: TextSpot) => Math.min(spot.size ?? SIZE, SIZE);
 
 /** What to write where: [{ target, text } | { target, tick: true }]. */
 export function planMarks(form: Form, data: Data): Mark[] {
@@ -77,10 +81,10 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
       }
       continue;
     }
-    const full = Math.min(spot.size ?? SIZE, SIZE);
+    const full = textSize(spot);
     const str = clean(text ?? '');
     const chars = [...str];
-    const y = spot.y + 2;
+    const y = spot.y + LIFT;
     if (spot.cells && chars.length <= spot.cells) {
       const pitch = spot.w / spot.cells;
       chars.forEach((c, i) => {

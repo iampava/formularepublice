@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { describe, test } from 'vitest';
-import { allFields } from '@formulare/engine/model';
+import { allFields, pdfTargets } from '@formulare/engine/model';
 import { fillPdf } from '@formulare/engine/pdf';
 import type { Form, Layout, Meta } from '@formulare/engine/types';
 
@@ -27,7 +27,7 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
     });
 
     test('every place on the PDF is used exactly once', () => {
-      const used = fields.flatMap((f) => [f.pdf, ...(f.options ?? []).map((o) => o.pdf)]).filter((p) => typeof p === 'string');
+      const used = pdfTargets(form).map((t) => t.target).filter((t) => typeof t === 'string');
       assert.deepEqual([...used, ...(form.unused ?? [])].sort(), Object.keys(layout).sort());
     });
 

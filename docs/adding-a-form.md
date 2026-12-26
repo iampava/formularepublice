@@ -51,6 +51,17 @@ Check with every place filled in, and look up close at `.import/<id>/filled.pdf`
 pnpm preview-form <id>
 ```
 
+Or see every place drawn on the pages, in the browser:
+
+```bash
+pnpm inspect-forms
+```
+
+It lists all forms. Each place from `layout.json` is outlined with its name, in blue if a question writes there, grey if it is in `unused`,
+orange if neither (the forms test fails on those) and purple if `form.ts` gives the position itself. Hover for the question behind it,
+tick "Sample text" to see what the engine writes, and click an empty spot to copy its coordinates. Saving `layout.json` or `form.ts`
+reloads the page where you were.
+
 ## 2. Questions: simpler than the paper
 
 This is the point of the project. A form that merely mirrors the paper is not done.
