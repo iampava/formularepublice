@@ -5,56 +5,10 @@
 import { createAddressFields, isAlwaysTrue, combineConditions, createFieldFromList, hasChosen, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 
-const isRepresented: When = (d) => Boolean(d.represented);
-const hasBusiness: When = (d) => hasChosen(d, 'situations', 'business');
-const hasDebts: When = (d) => hasChosen(d, 'situations', 'debts');
-const hasReceivables: When = (d) => hasChosen(d, 'extras', 'receivables');
-const isFilled = (key: string): When => (d) => Boolean(d[key]);
-const createNoneOption = (label: string) => ({ ...createOption('none', label), exclusive: true });
-
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
-
-/** The shared address, plus the floor and postcode this form has. In Bucharest the city is not asked again. */
-const createAddressQuestions = (who: string): Field[] => {
-  const getPlaceKey = (part: string) => `${who}_${part}`;
-  const fields = createAddressFields(who, {
-    county: getPlaceKey('county'), city: getPlaceKey('city'), sector: getPlaceKey('sector'), street: getPlaceKey('street'),
-    number: getPlaceKey('number'), building: getPlaceKey('building'), entrance: getPlaceKey('entrance'), apartment: getPlaceKey('apartment'),
-  }).map((f): Field => {
-    if (f.pdf === getPlaceKey('city')) return { ...f, derive: { when: (d) => /^bucure[sșş]ti$/i.test(String(d[`${who}_county`] ?? '').trim()), get: () => 'București' } };
-    if (f.pdf === getPlaceKey('street')) return { ...f, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
-    return f;
-  });
-  const apartment = fields.pop()!;
-  return [...fields,
-    { key: `${who}_floor`, label: 'Etaj', w: 2, pdf: getPlaceKey('floor') },
-    apartment,
-    { key: `${who}_postcode`, label: 'Cod poștal', w: 4, numeric: true, pdf: getPlaceKey('postcode') }];
-};
-
-/** One row of the unpaid amounts table. The next row appears once this one is started. */
-const createDebtFields = (n: number): Field[] => showOnlyWhen((d) => hasDebts(d) && (n === 1 || isFilled(`debt${n - 1}_name`)(d)), [
-  { key: `debt${n}_name`, label: n === 1 ? 'Ce impozit sau contribuție?' : 'Altă sumă neplătită', req: n === 1, pdf: `debt${n}_name`, hint: n === 1 ? 'Ex.: impozit pe venit' : undefined },
-  { key: `debt${n}_principal`, label: 'Suma de bază (lei)', check: 'amount', numeric: true, w: 3, pdf: `debt${n}_principal`, show: isFilled(`debt${n}_name`) },
-  { key: `debt${n}_accessories`, label: 'Dobânzi și penalități (lei)', check: 'amount', numeric: true, w: 3, pdf: `debt${n}_accessories`, show: isFilled(`debt${n}_name`) },
-]);
-
-/** A public authority that owes money to the applicant. */
-const createAuthorityFields = (n: number): Field[] => showOnlyWhen((d) => hasReceivables(d) && (n === 1 || isFilled('authority1_name')(d)), [
-  { key: `authority${n}_name`, label: n === 1 ? 'Ce autoritate vă datorează bani?' : 'Altă autoritate', req: n === 1, pdf: `authority${n}_name`, hint: n === 1 ? 'Ex.: Primăria Iași' : undefined },
-  { key: `authority${n}_document`, label: 'Numărul și data documentului primit de la ea', w: 4, req: true, show: isFilled(`authority${n}_name`), pdf: `authority${n}_document`, hint: 'Ex.: 123/05.03.2026' },
-  { key: `authority${n}_amount`, label: 'Suma (lei)', check: 'amount', numeric: true, w: 2, req: true, show: isFilled(`authority${n}_name`), pdf: `authority${n}_amount` },
-]);
-
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
-/** The paper has separate places for day, month and year. */
-const createDatePart = (key: string, label: string, pdf: string, index: number) =>
-  createWrittenField(key, label, pdf, (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signingDate ?? '') ? d.signingDate.split('-')[index] : undefined));
+const isRepresented: When = (answers) => Boolean(answers.represented);
+const hasBusiness: When = (answers) => hasChosen(answers, 'situations', 'business');
+const hasDebts: When = (answers) => hasChosen(answers, 'situations', 'debts');
+const hasReceivables: When = (answers) => hasChosen(answers, 'extras', 'receivables');
 
 const form: Form = {
   prepare: [
@@ -62,7 +16,7 @@ const form: Form = {
     'Dacă aveți PFA sau altă activitate independentă: codul fiscal și numărul din registrul comerțului',
     'Dacă aveți sume neplătite la ANAF: ce sunt și cât datorați',
   ],
-  fileName: (d) => `certificat-fiscal-${d.name || 'cerere'}`,
+  fileName: (answers) => `certificat-fiscal-${answers.name || 'cerere'}`,
   defaults: () => ({ copies: '1' }),
   unused: [
     'taxpayer_fax', 'representative_fax', // hardly anyone has one; the phone and e-mail are enough
@@ -76,9 +30,9 @@ const form: Form = {
       sections: [
         { fields: [
           { key: 'name', label: 'Numele și prenumele', req: true, pdf: 'taxpayer_name', auto: 'name', hint: 'Ca în buletin' },
-          { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, show: (d) => !d.hasNif },
-          { key: 'nif', label: 'NIF', req: true, numeric: true, show: (d) => Boolean(d.hasNif) },
-          createWrittenField('taxpayerId', 'Cod de identificare fiscală', 'taxpayer_id', (d) => (d.hasNif ? d.nif : d.cnp)),
+          { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, show: (answers) => !answers.hasNif },
+          { key: 'nif', label: 'NIF', req: true, numeric: true, show: (answers) => Boolean(answers.hasNif) },
+          createWrittenField('taxpayerId', 'Cod de identificare fiscală', 'taxpayer_id', (answers) => (answers.hasNif ? answers.nif : answers.cnp)),
           { key: 'hasNif', type: 'check', label: 'Nu am CNP, am număr de identificare fiscală (NIF)' },
           { key: 'phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'taxpayer_phone' },
           { key: 'email', label: 'E-mail', w: 3, check: 'email', auto: 'email', pdf: 'taxpayer_email' },
@@ -110,7 +64,7 @@ const form: Form = {
         ] },
         { title: 'Banii de încasat de la autorități', fields: [...createAuthorityFields(1), ...createAuthorityFields(2)] },
         { fields: [
-          { key: 'statusDetails', label: 'Ce precizări doriți?', req: true, show: (d) => hasChosen(d, 'extras', 'status'), pdf: 'status_details', hint: 'Pe scurt: locul de pe formular este mic.',
+          { key: 'statusDetails', label: 'Ce precizări doriți?', req: true, show: (answers) => hasChosen(answers, 'extras', 'status'), pdf: 'status_details', hint: 'Pe scurt: locul de pe formular este mic.',
             suggest: ['Obligații în executare silită', 'Obligații cu executarea silită suspendată'] },
           { key: 'copies', label: 'Câte exemplare?', w: 3, req: true, numeric: true, pdf: 'copies' },
         ] },
@@ -127,11 +81,11 @@ const form: Form = {
             createOption('deregistration', 'Cer certificatul pentru radierea dintr-un registru', undefined, 'Registrul în care ați fost înregistrat, de exemplu registrul comerțului'),
           ] },
           { key: 'deregistration', type: 'choice', label: 'Radiere din registru', options: [createOption('yes', 'Da', 'deregistration_box')],
-            derive: { when: isAlwaysTrue, get: (d) => (hasChosen(d, 'situations', 'deregistration') ? 'yes' : undefined) } },
+            derive: { when: isAlwaysTrue, get: (answers) => (hasChosen(answers, 'situations', 'deregistration') ? 'yes' : undefined) } },
         ] },
         { title: 'Activitatea independentă', fields: showOnlyWhen(hasBusiness, [
           { key: 'businessId', label: 'Codul fiscal al activității (CUI sau CIF)', w: 3 },
-          createWrittenField('businessIdLine', 'CIF', 'taxpayer_business_id', (d) => (hasBusiness(d) && d.businessId ? `CIF ${d.businessId}` : undefined)),
+          createWrittenField('businessIdLine', 'CIF', 'taxpayer_business_id', (answers) => (hasBusiness(answers) && answers.businessId ? `CIF ${answers.businessId}` : undefined)),
           { key: 'registryNumber', label: 'Numărul din registrul comerțului', w: 3, pdf: 'taxpayer_registry_number', hint: 'Dacă aveți' },
         ]) },
         { title: 'Sumele neplătite, din evidența dvs.', fields: [...createDebtFields(1), ...createDebtFields(2), ...createDebtFields(3)] },
@@ -149,39 +103,150 @@ const form: Form = {
           { key: 'representativeEmail', label: 'E-mail', w: 3, check: 'email', pdf: 'representative_email' },
         ]) },
         { fields: [{ key: 'representativeTick', type: 'choice', label: 'Reprezentare prin împuternicit', options: [createOption('yes', 'Da', 'representative_box')],
-          derive: { when: isAlwaysTrue, get: (d) => (isRepresented(d) ? 'yes' : undefined) } }] },
+          derive: { when: isAlwaysTrue, get: (answers) => (isRepresented(answers) ? 'yes' : undefined) } }] },
       ],
     },
     {
       group: 'Împuternicitul', title: 'Ce adresă are împuternicitul?', show: isRepresented,
-      sections: [{ fields: createAddressQuestions('representative').map((f): Field => ({
-        ...f,
-        show: f.show ? combineConditions(isRepresented, f.show) : isRepresented,
-        derive: f.derive && { ...f.derive, when: combineConditions(isRepresented, f.derive.when) },
+      sections: [{ fields: createAddressQuestions('representative').map((field): Field => ({
+        ...field,
+        show: field.show ? combineConditions(isRepresented, field.show) : isRepresented,
+        derive: field.derive && { ...field.derive, when: combineConditions(isRepresented, field.derive.when) },
       })) }],
     },
     {
       group: 'Gata', title: 'Descărcați cererea', final: true,
       sections: [{ title: 'Ultimul detaliu', fields: [
-        { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getToday() }) },
+        { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getTodayDate() }) },
         { key: 'signingDate', label: 'Data semnării', type: 'date', req: true },
-        createWrittenField('signerName', 'Numele semnatarului', 'signer_name', (d) => (isRepresented(d) ? d.representativeName : d.name)),
-        createDatePart('signingDay', 'Ziua', 'signing_day', 2),
-        createDatePart('signingMonth', 'Luna', 'signing_month', 1),
-        createDatePart('signingYear', 'Anul', 'signing_year', 0),
+        createWrittenField('signerName', 'Numele semnatarului', 'signer_name', (answers) => (isRepresented(answers) ? answers.representativeName : answers.name)),
+        createSigningDatePartField('signingDay', 'Ziua', 'signing_day', 2),
+        createSigningDatePartField('signingMonth', 'Luna', 'signing_month', 1),
+        createSigningDatePartField('signingYear', 'Anul', 'signing_year', 0),
       ] }],
     },
   ],
-  after: (d) => [
+  after: (answers) => [
     'Tipăriți cererea și semnați-o la pagina 4.',
     'Depuneți-o la registratura organului fiscal competent sau trimiteți-o prin poștă, cu scrisoare recomandată cu confirmare de primire.',
     'Prima pagină începe cu câteva rânduri din altă anexă a ordinului. Așa este publicat formularul oficial.',
-    ...(hasBusiness(d) ? ['Adăugați de mână sediul activității sau locul unde lucrați de fapt. Procedura ANAF îl cere, dar formularul nu are rând pentru el.'] : []),
+    ...(hasBusiness(answers) ? ['Adăugați de mână sediul activității sau locul unde lucrați de fapt. Procedura ANAF îl cere, dar formularul nu are rând pentru el.'] : []),
   ],
-  attachments: (d) => [
-    ...(isRepresented(d) ? ['Actul de împuternicire trecut în cerere'] : []),
-    ...(hasReceivables(d) ? ['Documentul de la fiecare autoritate care vă datorează bani, în original, emis cu cel mult 20 de zile înainte de depunere'] : []),
+  attachments: (answers) => [
+    ...(isRepresented(answers) ? ['Actul de împuternicire trecut în cerere'] : []),
+    ...(hasReceivables(answers) ? ['Documentul de la fiecare autoritate care vă datorează bani, în original, emis cu cel mult 20 de zile înainte de depunere'] : []),
   ],
 };
 
 export default form;
+
+/**
+ * A condition that holds when an answer is not empty.
+ */
+function isFilled(
+  /** The key of the answer. */
+  key: string,
+): When {
+  return (answers) => Boolean(answers[key]);
+}
+
+/**
+ * The checklist option that rules out all the others.
+ */
+function createNoneOption(
+  /** What the option says. */
+  label: string,
+) {
+  return { ...createOption('none', label), exclusive: true };
+}
+
+/**
+ * An answer that is only written on paper, never asked.
+ */
+function createWrittenField(
+  /** The key of the answer. */
+  key: string,
+  /** What the answer is, for the summary. */
+  label: string,
+  /** Where it goes on the PDF. */
+  pdf: string,
+  /** Works out the text from the user's answers. */
+  getValue: (answers: Data) => string | undefined,
+): Field {
+  return { key, label, pdf, derive: { when: isAlwaysTrue, get: getValue } };
+}
+
+/**
+ * The shared address, plus the floor and postcode this form has. In Bucharest the city is not asked again.
+ */
+function createAddressQuestions(
+  /** The prefix of the address keys, which is also the prefix of the PDF names. */
+  addressKey: string,
+): Field[] {
+  const getPdfName = (part: string) => `${addressKey}_${part}`;
+  const addressFields = createAddressFields(addressKey, {
+    county: getPdfName('county'), city: getPdfName('city'), sector: getPdfName('sector'), street: getPdfName('street'),
+    number: getPdfName('number'), building: getPdfName('building'), entrance: getPdfName('entrance'), apartment: getPdfName('apartment'),
+  }).map((field): Field => {
+    if (field.pdf === getPdfName('city')) return { ...field, derive: { when: (answers) => /^bucure[sșş]ti$/i.test(String(answers[`${addressKey}_county`] ?? '').trim()), get: () => 'București' } };
+    if (field.pdf === getPdfName('street')) return { ...field, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
+    return field;
+  });
+  const apartmentField = addressFields.pop()!;
+  return [...addressFields,
+    { key: `${addressKey}_floor`, label: 'Etaj', w: 2, pdf: getPdfName('floor') },
+    apartmentField,
+    { key: `${addressKey}_postcode`, label: 'Cod poștal', w: 4, numeric: true, pdf: getPdfName('postcode') }];
+}
+
+/**
+ * One row of the unpaid amounts table. The next row appears once this one is started.
+ */
+function createDebtFields(
+  /** The row of the table, from 1. */
+  rowNumber: number,
+): Field[] {
+  return showOnlyWhen((answers) => hasDebts(answers) && (rowNumber === 1 || isFilled(`debt${rowNumber - 1}_name`)(answers)), [
+    { key: `debt${rowNumber}_name`, label: rowNumber === 1 ? 'Ce impozit sau contribuție?' : 'Altă sumă neplătită', req: rowNumber === 1, pdf: `debt${rowNumber}_name`, hint: rowNumber === 1 ? 'Ex.: impozit pe venit' : undefined },
+    { key: `debt${rowNumber}_principal`, label: 'Suma de bază (lei)', check: 'amount', numeric: true, w: 3, pdf: `debt${rowNumber}_principal`, show: isFilled(`debt${rowNumber}_name`) },
+    { key: `debt${rowNumber}_accessories`, label: 'Dobânzi și penalități (lei)', check: 'amount', numeric: true, w: 3, pdf: `debt${rowNumber}_accessories`, show: isFilled(`debt${rowNumber}_name`) },
+  ]);
+}
+
+/**
+ * A public authority that owes money to the applicant.
+ */
+function createAuthorityFields(
+  /** Which authority, from 1. */
+  authorityNumber: number,
+): Field[] {
+  return showOnlyWhen((answers) => hasReceivables(answers) && (authorityNumber === 1 || isFilled('authority1_name')(answers)), [
+    { key: `authority${authorityNumber}_name`, label: authorityNumber === 1 ? 'Ce autoritate vă datorează bani?' : 'Altă autoritate', req: authorityNumber === 1, pdf: `authority${authorityNumber}_name`, hint: authorityNumber === 1 ? 'Ex.: Primăria Iași' : undefined },
+    { key: `authority${authorityNumber}_document`, label: 'Numărul și data documentului primit de la ea', w: 4, req: true, show: isFilled(`authority${authorityNumber}_name`), pdf: `authority${authorityNumber}_document`, hint: 'Ex.: 123/05.03.2026' },
+    { key: `authority${authorityNumber}_amount`, label: 'Suma (lei)', check: 'amount', numeric: true, w: 2, req: true, show: isFilled(`authority${authorityNumber}_name`), pdf: `authority${authorityNumber}_amount` },
+  ]);
+}
+
+/**
+ * Gives today's date as YYYY-MM-DD.
+ */
+function getTodayDate(): string {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((datePart) => String(datePart).padStart(2, '0')).join('-');
+}
+
+/**
+ * One part of the signing date. The paper has separate places for day, month and year.
+ */
+function createSigningDatePartField(
+  /** The key of the answer. */
+  key: string,
+  /** What the part is, for the summary. */
+  label: string,
+  /** Where it goes on the PDF. */
+  pdf: string,
+  /** The position of the part in YYYY-MM-DD: 0 for the year, 1 for the month, 2 for the day. */
+  partIndex: number,
+): Field {
+  return createWrittenField(key, label, pdf, (answers) => (/^\d{4}-\d\d-\d\d$/.test(answers.signingDate ?? '') ? answers.signingDate.split('-')[partIndex] : undefined));
+}

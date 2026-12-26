@@ -5,10 +5,10 @@ import type { Data } from '@formulare/engine/types';
 import form from './form';
 import { compareText } from '@formulare/engine/sorting';
 
-const createData = (answers: Data): Data => ({ ...form.defaults(), personName: 'Maria Popescu', ...answers });
-const getStruckWords = (answers: Data) => planMarks(form, createData(answers)).map((m) => String(m.target)).filter((t) => t.startsWith('strike_')).sort(compareText);
-const getPersonLine = (answers: Data) => planMarks(form, createData(answers)).find((m) => m.target === 'person_name')?.text;
-const getPapers = (answers: Data) => form.attachments(createData(answers)).join('\n');
+const createFullAnswers = (answers: Data): Data => ({ ...form.defaults(), personName: 'Maria Popescu', ...answers });
+const getStruckWords = (answers: Data) => planMarks(form, createFullAnswers(answers)).map((mark) => String(mark.target)).filter((pdfName) => pdfName.startsWith('strike_')).sort(compareText);
+const getPersonLine = (answers: Data) => planMarks(form, createFullAnswers(answers)).find((mark) => mark.target === 'person_name')?.text;
+const getPapers = (answers: Data) => form.attachments(createFullAnswers(answers)).join('\n');
 
 test('nothing is crossed out until the user answers', () => {
   assert.deepEqual(getStruckWords({}), []);

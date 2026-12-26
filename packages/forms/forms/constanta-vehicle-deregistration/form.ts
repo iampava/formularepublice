@@ -7,53 +7,13 @@
 import { createAddressFields, isAlwaysTrue, combineConditions, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 
-const isRepresented: When = (d) => Boolean(d.represented);
-const isSold: When = (d) => d.reason === 'sold';
-const isTrailer: When = (d) => d.kind === 'trailer';
-const hasEngine: When = (d) => d.kind === 'motor';
-
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
-
-/** Underlines a printed word. `width` is that of the word, in points; "_" is about 5.8 wide and shrinks to fit. */
-const createUnderlineField = (word: string, width: number, when: When): Field =>
-  createWrittenField(`underline_${word}`, 'Varianta subliniată', `underline_${word}`, (d) => (when(d) ? '_'.repeat(Math.ceil(width / 5.8)) : undefined));
-
-/** An address with floor, village and postcode, in one screen. In Bucharest the city is not asked again. */
-const createAddressQuestions = (who: string, applies: When, autofill = false): Field[] => {
-  const getPlaceKey = (part: string) => `${who}_${part}`;
-  const fields = createAddressFields(who, {
-    county: getPlaceKey('county'), city: getPlaceKey('city'), sector: 'asked, but written together with the village', street: getPlaceKey('street'),
-    number: getPlaceKey('number'), building: getPlaceKey('building'), entrance: getPlaceKey('entrance'), apartment: getPlaceKey('apartment'),
-  }, autofill).map((f): Field => {
-    if (f.key === getPlaceKey('city')) return { ...f, hint: 'Municipiul, orașul sau comuna', derive: { when: combineConditions(applies, isBucharestCounty(who)), get: () => 'București' } };
-    if (f.key === getPlaceKey('sector')) return { ...f, pdf: undefined };
-    if (f.key === getPlaceKey('street')) return { ...f, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
-    return f;
-  });
-  const apartment = fields.pop()!;
-  const street = fields.findIndex((f) => f.key === getPlaceKey('street'));
-  fields.splice(street, 0, { key: getPlaceKey('village'), label: 'Satul', hint: 'Doar dacă locuiți într-o comună', show: (d) => Boolean(d[getPlaceKey('city')]) && !isInBucharest(who)(d) });
-  return [
-    ...showOnlyWhen(applies, [...fields, { key: getPlaceKey('floor'), label: 'Etaj', w: 2, pdf: getPlaceKey('floor') }, apartment,
-      { key: getPlaceKey('postcode'), label: 'Cod poștal', w: 4, numeric: true, pdf: getPlaceKey('postcode'), auto: autofill ? 'postal-code' : undefined }]),
-    createWrittenField(getPlaceKey('villageOrSector'), 'Satul/sectorul', getPlaceKey('village_or_sector'), (d) => {
-      if (!applies(d)) return undefined;
-      if (isInBucharest(who)(d)) return d[getPlaceKey('sector')] && `Sector ${d[getPlaceKey('sector')]}`;
-      return d[getPlaceKey('village')];
-    }),
-  ];
-};
-const isBucharestCounty = (who: string): When => (d) => /^bucure[sșş]ti$/i.test(String(d[`${who}_county`] ?? '').trim());
-
-const createIdCardFields = (who: string): Field[] => [
-  { key: `${who}_idSeries`, label: 'Seria buletinului', w: 3, req: true, pdf: `${who}_id_series`, hint: 'Ex.: KZ' },
-  { key: `${who}_idNumber`, label: 'Numărul buletinului', w: 3, req: true, pdf: `${who}_id_number`, hint: 'Ex.: 123456' },
-];
+const isRepresented: When = (answers) => Boolean(answers.represented);
+const isSold: When = (answers) => answers.reason === 'sold';
+const isTrailer: When = (answers) => answers.kind === 'trailer';
+const hasEngine: When = (answers) => answers.kind === 'motor';
 
 /** SPIT's list of papers that prove what happened. */
-const PROOF: Record<string, string> = {
+const PROOF_BY_REASON: Record<string, string> = {
   sold: 'Actul de înstrăinare (de exemplu contractul de vânzare-cumpărare), în original și 4 copii',
   scrapped: 'Dovada dezmembrării, casării sau predării la o unitate specializată (certificatul de distrugere), sau dovada retragerii definitive din circulație, în original și copie',
   stolen: 'Dovada furtului, în original și copie',
@@ -62,7 +22,7 @@ const PROOF: Record<string, string> = {
 
 const form: Form = {
   prepare: ['Buletinul', 'Cartea de identitate și talonul mașinii', 'Actul care dovedește ce s-a întâmplat, de exemplu contractul de vânzare', 'Dacă ați vândut-o: numele și adresa cumpărătorului'],
-  fileName: (d) => `scoatere-din-evidenta-auto-${d.owner_name || 'declaratie'}`,
+  fileName: (answers) => `scoatere-din-evidenta-auto-${answers.owner_name || 'declaratie'}`,
   defaults: () => ({}),
   unused: [
     'registration_number', 'registration_date', // filled in by the tax office
@@ -84,24 +44,24 @@ const form: Form = {
             createOption('moved', 'Mi-am schimbat domiciliul', undefined, 'SPIT are și un formular separat pentru asta: „Cerere transfer auto”'),
           ] },
           createUnderlineField('sold', 35.7, isSold),
-          createUnderlineField('scrapped', 74, (d) => d.reason === 'scrapped'),
-          createUnderlineField('stolen', 24.2, (d) => d.reason === 'stolen'),
-          createUnderlineField('exported', 89.6, (d) => d.reason === 'exported'),
-          createUnderlineField('leasing_ended', 176.4, (d) => d.reason === 'leasingEnded'),
-          createUnderlineField('moved', 74.1, (d) => d.reason === 'moved'),
+          createUnderlineField('scrapped', 74, (answers) => answers.reason === 'scrapped'),
+          createUnderlineField('stolen', 24.2, (answers) => answers.reason === 'stolen'),
+          createUnderlineField('exported', 89.6, (answers) => answers.reason === 'exported'),
+          createUnderlineField('leasing_ended', 176.4, (answers) => answers.reason === 'leasingEnded'),
+          createUnderlineField('moved', 74.1, (answers) => answers.reason === 'moved'),
           { key: 'since', label: 'Când s-a întâmplat?', type: 'date', long: true, w: 3, req: true, pdf: 'since',
-            fills: (v, d): Record<string, string> => (isSold(d) ? { documentDate: v } : {}) },
+            fills: (sinceDate, answers): Record<string, string> => (isSold(answers) ? { documentDate: sinceDate } : {}) },
         ] },
       ],
     },
     {
       group: 'Ce s-a întâmplat', title: 'Cu ce act dovediți?',
       sections: [{ fields: [
-        { key: 'proof', type: 'note', label: '', show: (d) => Boolean(PROOF[d.reason]), text: (d) => `SPIT cere: ${PROOF[d.reason].charAt(0).toLowerCase()}${PROOF[d.reason].slice(1)}.` },
+        { key: 'proof', type: 'note', label: '', show: (answers) => Boolean(PROOF_BY_REASON[answers.reason]), text: (answers) => `SPIT cere: ${PROOF_BY_REASON[answers.reason].charAt(0).toLowerCase()}${PROOF_BY_REASON[answers.reason].slice(1)}.` },
         { key: 'documentNumber', label: 'Numărul actului', w: 3, pdf: 'document_number', hint: 'Lăsați gol dacă nu are număr.' },
         { key: 'documentDate', label: 'Data actului', type: 'date', long: true, w: 3, req: true, pdf: 'document_date' },
         { key: 'deregistered', type: 'check', label: 'Am și certificat de radiere' },
-        ...showOnlyWhen((d) => Boolean(d.deregistered), [
+        ...showOnlyWhen((answers) => Boolean(answers.deregistered), [
           { key: 'deregistrationNumber', label: 'Numărul certificatului de radiere', w: 3, req: true, pdf: 'deregistration_number' },
           { key: 'deregistrationDate', label: 'Data certificatului de radiere', type: 'date', long: true, w: 3, req: true, pdf: 'deregistration_date' },
         ]),
@@ -124,16 +84,16 @@ const form: Form = {
       sections: [{ fields: showOnlyWhen(isSold, [
         { key: 'buyer_name', label: 'Numele și prenumele', req: true, pdf: 'buyer_name', hint: 'Sau numele firmei' },
         ...createAddressFields('buyer', { county: 'x', city: 'buyer_city', sector: 'x', street: 'buyer_street', number: 'buyer_number', building: 'buyer_building', entrance: 'buyer_entrance', apartment: 'buyer_apartment' })
-          .flatMap((f): Field[] => {
-            if (f.pdf === 'x') return [{ ...f, pdf: undefined }];
-            if (f.key === 'buyer_city') return [{ ...f, derive: { when: combineConditions(isSold, isBucharestCounty('buyer')), get: () => 'București' } }];
-            if (f.key === 'buyer_street') return [{ ...f, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' }];
-            if (f.key === 'buyer_apartment') return [{ key: 'buyer_floor', label: 'Etaj', w: 2, pdf: 'buyer_floor' }, f];
-            return [f];
+          .flatMap((field): Field[] => {
+            if (field.pdf === 'x') return [{ ...field, pdf: undefined }];
+            if (field.key === 'buyer_city') return [{ ...field, derive: { when: combineConditions(isSold, isBucharestCounty('buyer')), get: () => 'București' } }];
+            if (field.key === 'buyer_street') return [{ ...field, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' }];
+            if (field.key === 'buyer_apartment') return [{ key: 'buyer_floor', label: 'Etaj', w: 2, pdf: 'buyer_floor' }, field];
+            return [field];
           }),
-      ]).concat(createWrittenField('buyerCountyOrSector', 'Județul/sectorul', 'buyer_county_or_sector', (d) => {
-        if (!isSold(d)) return undefined;
-        return isInBucharest('buyer')(d) && d.buyer_sector ? `Sector ${d.buyer_sector}` : d.buyer_county;
+      ]).concat(createWrittenField('buyerCountyOrSector', 'Județul/sectorul', 'buyer_county_or_sector', (answers) => {
+        if (!isSold(answers)) return undefined;
+        return isInBucharest('buyer')(answers) && answers.buyer_sector ? `Sector ${answers.buyer_sector}` : answers.buyer_county;
       })) }],
     },
     {
@@ -145,10 +105,10 @@ const form: Form = {
           ...createIdCardFields('owner'),
           { key: 'owner_phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'owner_phone' },
           { key: 'owner_email', label: 'E-mail', w: 3, check: 'email', auto: 'email', pdf: 'owner_email' },
-          { key: 'capacity', type: 'choice', label: 'Ce sunteți pentru acest vehicul?', req: true, show: (d) => !isRepresented(d), options: [createOption('owner', 'Proprietar'), createOption('coowner', 'Coproprietar'), createOption('heir', 'Moștenitor')] },
-          createUnderlineField('owner', 33.2, (d) => !isRepresented(d) && d.capacity === 'owner'),
-          createUnderlineField('coowner', 40.7, (d) => !isRepresented(d) && d.capacity === 'coowner'),
-          createUnderlineField('heir', 36.6, (d) => !isRepresented(d) && d.capacity === 'heir'),
+          { key: 'capacity', type: 'choice', label: 'Ce sunteți pentru acest vehicul?', req: true, show: (answers) => !isRepresented(answers), options: [createOption('owner', 'Proprietar'), createOption('coowner', 'Coproprietar'), createOption('heir', 'Moștenitor')] },
+          createUnderlineField('owner', 33.2, (answers) => !isRepresented(answers) && answers.capacity === 'owner'),
+          createUnderlineField('coowner', 40.7, (answers) => !isRepresented(answers) && answers.capacity === 'coowner'),
+          createUnderlineField('heir', 36.6, (answers) => !isRepresented(answers) && answers.capacity === 'heir'),
           createUnderlineField('proxy', 40, isRepresented),
         ] },
         { fields: [
@@ -176,25 +136,113 @@ const form: Form = {
     },
     { group: 'Gata', title: 'Descărcați declarația', final: true, sections: [] },
   ],
-  after: (d) => [
+  after: (answers) => [
     'Tipăriți declarația și semnați-o. Variantele alese de dvs. sunt subliniate în text.',
     'Pe fiecare copie atașată scrieți „Conform cu originalul” și semnați.',
     'Depuneți-o la Serviciul Public de Impozite și Taxe (SPIT) Constanța, împreună cu documentele de mai jos. „Nr.” din colțul de sus rămâne gol.',
-    ...(d.reason === 'scrapped' ? ['Nu mai aveți dovada dezmembrării? SPIT cere atunci o declarație pe propria răspundere despre cum s-a pierdut documentul. În acest caz mașina se scoate din evidență de la 1 ianuarie al anului următor și numai dacă impozitul pe ea este plătit integral.'] : []),
+    ...(answers.reason === 'scrapped' ? ['Nu mai aveți dovada dezmembrării? SPIT cere atunci o declarație pe propria răspundere despre cum s-a pierdut documentul. În acest caz mașina se scoate din evidență de la 1 ianuarie al anului următor și numai dacă impozitul pe ea este plătit integral.'] : []),
   ],
-  attachments: (d) => [
-    ...(PROOF[d.reason] ? [PROOF[d.reason]] : ['Actul trecut în declarație']),
-    ...(isSold(d) ? [
+  attachments: (answers) => [
+    ...(PROOF_BY_REASON[answers.reason] ? [PROOF_BY_REASON[answers.reason]] : ['Actul trecut în declarație']),
+    ...(isSold(answers) ? [
       'Certificatul de atestare fiscală eliberat pentru vânzare, în copie. Nu este necesar dacă ați folosit contractul tipizat ITL-054',
       'Certificatul de atestare fiscală al cumpărătorului, de la primăria localității în care are domiciliul',
     ] : []),
-    ...(d.deregistered ? ['Certificatul de radiere'] : []),
-    ...(!isRepresented(d) && d.capacity === 'heir' ? ['Certificatul de moștenitor'] : []),
+    ...(answers.deregistered ? ['Certificatul de radiere'] : []),
+    ...(!isRepresented(answers) && answers.capacity === 'heir' ? ['Certificatul de moștenitor'] : []),
     'Cărțile de identitate ale proprietarilor',
     'Certificatul de căsătorie, dacă este cazul',
     'Cartea de identitate și certificatul de înmatriculare (talonul) ale vehiculului',
-    ...(isRepresented(d) ? ['Împuternicirea și cartea de identitate a împuternicitului'] : []),
+    ...(isRepresented(answers) ? ['Împuternicirea și cartea de identitate a împuternicitului'] : []),
   ],
 };
 
 export default form;
+
+/**
+ * An answer that is only written on paper, never asked.
+ */
+function createWrittenField(
+  /** The key of the answer. */
+  key: string,
+  /** What the answer is, for the summary. */
+  label: string,
+  /** Where it goes on the PDF. */
+  pdf: string,
+  /** Works out the text from the user's answers. */
+  getValue: (answers: Data) => string | undefined,
+): Field {
+  return { key, label, pdf, derive: { when: isAlwaysTrue, get: getValue } };
+}
+
+/**
+ * Underlines a printed word. "_" is about 5.8 points wide and shrinks to fit.
+ */
+function createUnderlineField(
+  /** The printed word, as named in layout.json after `underline_`. */
+  word: string,
+  /** The width of the printed word, in points. */
+  wordWidth: number,
+  /** When the word is the chosen one. */
+  when: When,
+): Field {
+  return createWrittenField(`underline_${word}`, 'Varianta subliniată', `underline_${word}`, (answers) => (when(answers) ? '_'.repeat(Math.ceil(wordWidth / 5.8)) : undefined));
+}
+
+/**
+ * An address with floor, village and postcode, in one screen. In Bucharest the city is not asked again.
+ */
+function createAddressQuestions(
+  /** The prefix of the address keys, which is also the prefix of the PDF names. */
+  addressKey: string,
+  /** When the address is asked at all. */
+  isAsked: When,
+  /** Whether it is the user's own address, so the browser may fill it in. */
+  autofill = false,
+): Field[] {
+  const getAddressKey = (part: string) => `${addressKey}_${part}`;
+  const addressFields = createAddressFields(addressKey, {
+    county: getAddressKey('county'), city: getAddressKey('city'), sector: 'asked, but written together with the village', street: getAddressKey('street'),
+    number: getAddressKey('number'), building: getAddressKey('building'), entrance: getAddressKey('entrance'), apartment: getAddressKey('apartment'),
+  }, autofill).map((field): Field => {
+    if (field.key === getAddressKey('city')) return { ...field, hint: 'Municipiul, orașul sau comuna', derive: { when: combineConditions(isAsked, isBucharestCounty(addressKey)), get: () => 'București' } };
+    if (field.key === getAddressKey('sector')) return { ...field, pdf: undefined };
+    if (field.key === getAddressKey('street')) return { ...field, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
+    return field;
+  });
+  const apartmentField = addressFields.pop()!;
+  const streetIndex = addressFields.findIndex((field) => field.key === getAddressKey('street'));
+  addressFields.splice(streetIndex, 0, { key: getAddressKey('village'), label: 'Satul', hint: 'Doar dacă locuiți într-o comună', show: (answers) => Boolean(answers[getAddressKey('city')]) && !isInBucharest(addressKey)(answers) });
+  return [
+    ...showOnlyWhen(isAsked, [...addressFields, { key: getAddressKey('floor'), label: 'Etaj', w: 2, pdf: getAddressKey('floor') }, apartmentField,
+      { key: getAddressKey('postcode'), label: 'Cod poștal', w: 4, numeric: true, pdf: getAddressKey('postcode'), auto: autofill ? 'postal-code' : undefined }]),
+    createWrittenField(getAddressKey('villageOrSector'), 'Satul/sectorul', getAddressKey('village_or_sector'), (answers) => {
+      if (!isAsked(answers)) return undefined;
+      if (isInBucharest(addressKey)(answers)) return answers[getAddressKey('sector')] && `Sector ${answers[getAddressKey('sector')]}`;
+      return answers[getAddressKey('village')];
+    }),
+  ];
+}
+
+/**
+ * A condition that holds when the county of the address is typed as Bucharest.
+ */
+function isBucharestCounty(
+  /** The prefix of the address keys. */
+  addressKey: string,
+): When {
+  return (answers) => /^bucure[sșş]ti$/i.test(String(answers[`${addressKey}_county`] ?? '').trim());
+}
+
+/**
+ * The series and number of a person's identity card.
+ */
+function createIdCardFields(
+  /** Whose card it is: "owner" or "proxy". */
+  person: string,
+): Field[] {
+  return [
+    { key: `${person}_idSeries`, label: 'Seria buletinului', w: 3, req: true, pdf: `${person}_id_series`, hint: 'Ex.: KZ' },
+    { key: `${person}_idNumber`, label: 'Numărul buletinului', w: 3, req: true, pdf: `${person}_id_number`, hint: 'Ex.: 123456' },
+  ];
+}

@@ -8,41 +8,10 @@
 import { isAlwaysTrue, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 
-const isForSelf: When = (d) => d.relation === 'self';
-const isForOther: When = (d) => Boolean(d.relation) && !isForSelf(d);
-const isUnlisted: When = (d) => d.relation === 'other';
-const CAR_OF_RELATIVE = ['spouse', 'family'];
-
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | undefined): Field =>
-  ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
-/** Crosses out a printed word once `question` is answered with something else. Long dashes join into one line. */
-const createStrikeField = (pdf: string, question: string, value: string, dashes: number): Field =>
-  createWrittenField(pdf, pdf, (d) => (d[question] && d[question] !== value ? '—'.repeat(dashes) : undefined));
-
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
-
-/** The papers about the car depend on whose it is. When that is unknown, the conditions are spelled out as on the form. */
-const getCarPapers = (d: Data): string[] => {
-  const car = d.car as string | undefined;
-  const known = car && car !== 'unknown';
-  return [
-    'Copii după certificatul de înmatriculare, ITP și RCA. Mașina trebuie să aibă sub 3,5 tone și sub 5,2 m lungime',
-    'Cartea de identitate a mașinii',
-    ...(car === 'person' ? [] : ['Buletinul proprietarului mașinii']),
-    'Declarație la notar că mașina este folosită și pentru persoana cu dizabilitate',
-    ...(car === 'spouse' ? ['Certificatul de căsătorie'] : []),
-    ...(car === 'family' ? ['Certificatul de naștere care arată rudenia cu proprietarul mașinii'] : []),
-    ...(known ? [] : ['Certificatul de căsătorie, dacă mașina este a soțului sau a soției persoanei cu dizabilitate',
-      'Certificatul de naștere, dacă mașina este a unui părinte, copil, frate sau a unei surori']),
-    ...(car && CAR_OF_RELATIVE.includes(car) && d.carSameAddress === 'yes' || car === 'person' ? []
-      : car && CAR_OF_RELATIVE.includes(car) && d.carSameAddress === 'no' ? ['Contract de comodat autentificat pentru folosirea mașinii']
-        : ['Contract de comodat autentificat pentru folosirea mașinii, dacă nu puteți dovedi că locuiți la aceeași adresă cu proprietarul ei, rudă a persoanei cu dizabilitate']),
-  ];
-};
+const isForSelf: When = (answers) => answers.relation === 'self';
+const isForOther: When = (answers) => Boolean(answers.relation) && !isForSelf(answers);
+const isUnlisted: When = (answers) => answers.relation === 'other';
+const RELATIVE_CAR_OWNERS = ['spouse', 'family'];
 
 const form: Form = {
   prepare: [
@@ -50,8 +19,8 @@ const form: Form = {
     'Certificatul de încadrare în grad de handicap',
     'Actele mașinii folosite pentru persoana cu dizabilitate',
   ],
-  fileName: (d) => ['cerere-loc-parcare', d.lastName, d.firstName].filter(Boolean).join('-'),
-  defaults: () => ({ signingDate: getToday() }),
+  fileName: (answers) => ['cerere-loc-parcare', answers.lastName, answers.firstName].filter(Boolean).join('-'),
+  defaults: () => ({ signingDate: getTodayDate() }),
   unused: ['separator_line', 'signature'],
   steps: [
     {
@@ -66,7 +35,7 @@ const form: Form = {
           { key: 'personName', label: 'Numele și prenumele persoanei cu dizabilitate', req: true, show: isForOther },
         ] },
         { fields: [
-          { key: 'validity', type: 'choice', label: 'Ce valabilitate are certificatul de încadrare în grad de handicap?', req: true, show: (d) => Boolean(d.relation), options: [
+          { key: 'validity', type: 'choice', label: 'Ce valabilitate are certificatul de încadrare în grad de handicap?', req: true, show: (answers) => Boolean(answers.relation), options: [
             createOption('permanent', 'Permanent', undefined, 'Nu are termen de revizuire.'), createOption('reviewable', 'Revizuibil', undefined, 'Are un termen la care trebuie revizuit.')] },
           createStrikeField('strike_reviewable', 'validity', 'reviewable', 7),
           createStrikeField('strike_permanent', 'validity', 'permanent', 8),
@@ -74,7 +43,7 @@ const form: Form = {
           createStrikeField('strike_daughter', 'relation', 'daughter', 3),
           createStrikeField('strike_wife', 'relation', 'wife', 3),
           createStrikeField('strike_husband', 'relation', 'husband', 3),
-          createWrittenField('paper_person', 'person_name', (d) => (isForSelf(d) ? 'mine' : isForOther(d) ? [isUnlisted(d) && d.otherRelation, d.personName].filter(Boolean).join(', ') : undefined)),
+          createWrittenField('paper_person', 'person_name', (answers) => (isForSelf(answers) ? 'mine' : isForOther(answers) ? [isUnlisted(answers) && answers.otherRelation, answers.personName].filter(Boolean).join(', ') : undefined)),
         ] },
       ],
     },
@@ -114,7 +83,7 @@ const form: Form = {
           createOption('family', 'Părintele, copilul, fratele sau sora persoanei cu dizabilitate'),
           createOption('unknown', 'Altcineva sau nu știu încă')] },
         { key: 'carSameAddress', type: 'choice', label: 'Puteți dovedi că proprietarul mașinii locuiește la aceeași adresă cu persoana cu dizabilitate sau cu reprezentantul ei legal?', req: true,
-          show: (d) => CAR_OF_RELATIVE.includes(d.car), options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
+          show: (answers) => RELATIVE_CAR_OWNERS.includes(answers.car), options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
       ] }],
     },
     {
@@ -128,14 +97,76 @@ const form: Form = {
     'Tipăriți cererea și semnați-o. Cuvintele tăiate cu o linie sunt cele care nu vi se potrivesc.',
     'Depuneți-o la Serviciul Administrare Parcări din Primăria Iași, împreună cu actele de mai jos.',
   ],
-  attachments: (d) => [
-    isForSelf(d) ? 'Buletinul dvs.' : 'Buletinul persoanei cu dizabilitate sau, pentru un copil, certificatul de naștere',
-    ...(isForSelf(d) ? [] : ['Buletinul reprezentantului legal sau al asistentului maternal și documentul care arată această calitate']),
+  attachments: (answers) => [
+    isForSelf(answers) ? 'Buletinul dvs.' : 'Buletinul persoanei cu dizabilitate sau, pentru un copil, certificatul de naștere',
+    ...(isForSelf(answers) ? [] : ['Buletinul reprezentantului legal sau al asistentului maternal și documentul care arată această calitate']),
     'Certificatul de încadrare în grad de handicap, valabil',
     '2 fotografii color recente, tip buletin, ale persoanei cu dizabilitate',
     'Contractul de proprietate sau actul pe baza căruia dețineți locuința',
-    ...getCarPapers(d),
+    ...getCarPapers(answers),
   ],
 };
 
 export default form;
+
+/**
+ * An answer that is only written on paper, never asked.
+ */
+function createWrittenField(
+  /** The key of the answer, also used as its label. */
+  key: string,
+  /** Where it goes on the PDF. */
+  pdf: string,
+  /** Works out the text from the user's answers. */
+  getValue: (answers: Data) => string | undefined,
+): Field {
+  return { key, label: key, pdf, derive: { when: isAlwaysTrue, get: getValue } };
+}
+
+/**
+ * Crosses out a printed word once its question is answered with something else. Long dashes join into one line.
+ */
+function createStrikeField(
+  /** Where the printed word is on the PDF. */
+  pdf: string,
+  /** The key of the question the word answers. */
+  questionKey: string,
+  /** The answer that keeps the word. */
+  keptValue: string,
+  /** How many dashes cover the word. */
+  dashCount: number,
+): Field {
+  return createWrittenField(pdf, pdf, (answers) => (answers[questionKey] && answers[questionKey] !== keptValue ? '—'.repeat(dashCount) : undefined));
+}
+
+/**
+ * Gives today's date as YYYY-MM-DD.
+ */
+function getTodayDate(): string {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((datePart) => String(datePart).padStart(2, '0')).join('-');
+}
+
+/**
+ * Lists the papers about the car, which depend on whose it is. When that is unknown, the conditions are spelled out as on the form.
+ */
+function getCarPapers(
+  /** The user's answers. */
+  answers: Data,
+): string[] {
+  const carOwner = answers.car as string | undefined;
+  const isCarOwnerKnown = carOwner && carOwner !== 'unknown';
+  return [
+    'Copii după certificatul de înmatriculare, ITP și RCA. Mașina trebuie să aibă sub 3,5 tone și sub 5,2 m lungime',
+    'Cartea de identitate a mașinii',
+    ...(carOwner === 'person' ? [] : ['Buletinul proprietarului mașinii']),
+    'Declarație la notar că mașina este folosită și pentru persoana cu dizabilitate',
+    ...(carOwner === 'spouse' ? ['Certificatul de căsătorie'] : []),
+    ...(carOwner === 'family' ? ['Certificatul de naștere care arată rudenia cu proprietarul mașinii'] : []),
+    ...(isCarOwnerKnown ? [] : ['Certificatul de căsătorie, dacă mașina este a soțului sau a soției persoanei cu dizabilitate',
+      'Certificatul de naștere, dacă mașina este a unui părinte, copil, frate sau a unei surori']),
+    ...(carOwner && RELATIVE_CAR_OWNERS.includes(carOwner) && answers.carSameAddress === 'yes' || carOwner === 'person' ? []
+      : carOwner && RELATIVE_CAR_OWNERS.includes(carOwner) && answers.carSameAddress === 'no' ? ['Contract de comodat autentificat pentru folosirea mașinii']
+        : ['Contract de comodat autentificat pentru folosirea mașinii, dacă nu puteți dovedi că locuiți la aceeași adresă cu proprietarul ei, rudă a persoanei cu dizabilitate']),
+  ];
+}

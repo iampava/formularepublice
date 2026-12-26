@@ -9,38 +9,38 @@ import { layoutSchema, metaSchema } from '@formulare/engine/schemas';
 import type { Form } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
 
-const root = new URL('../forms/', import.meta.url);
+const formsFolderUrl = new URL('../forms/', import.meta.url);
 const fontBytes = readFileSync(new URL('../../engine/assets/FormulareSans-Bold.ttf', import.meta.url));
 
-for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)) {
-  const readFormFile = (name: string) => readFileSync(new URL(`${id}/${name}`, root));
-  describe(id, async () => {
-    const form: Form = (await import(`../forms/${id}/form.ts`)).default;
+for (const formId of readdirSync(formsFolderUrl, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
+  const readFormFile = (fileName: string) => readFileSync(new URL(`${formId}/${fileName}`, formsFolderUrl));
+  describe(formId, async () => {
+    const form: Form = (await import(`../forms/${formId}/form.ts`)).default;
     const layout = layoutSchema.parse(JSON.parse(readFormFile('layout.json').toString()));
     const meta = metaSchema.parse(JSON.parse(readFormFile('meta.json').toString()));
-    const fields = getAllFields(form);
+    const allFields = getAllFields(form);
 
     test('the answers filled in from the start survive a refresh', () => {
       assert.deepEqual(keepFittingAnswers(form, form.defaults()), form.defaults());
     });
 
     test('every place on the PDF is used exactly once', () => {
-      const used = fields.flatMap((f) => [f.pdf, ...(f.options ?? []).map((o) => o.pdf)]).filter((p) => typeof p === 'string');
-      assert.deepEqual([...used, ...(form.unused ?? [])].sort(compareText), Object.keys(layout).sort(compareText));
+      const usedPdfNames = allFields.flatMap((field) => [field.pdf, ...(field.options ?? []).map((option) => option.pdf)]).filter((pdfName) => typeof pdfName === 'string');
+      assert.deepEqual([...usedPdfNames, ...(form.unused ?? [])].sort(compareText), Object.keys(layout).sort(compareText));
     });
 
     test('keys are unique and mirrors point to real questions', () => {
-      const keys = fields.map((f) => f.key);
-      assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
-      for (const f of fields) if (typeof f.mirror?.key === 'string') assert.ok(keys.includes(f.mirror.key), `${f.key} -> ${f.mirror.key}`);
+      const fieldKeys = allFields.map((field) => field.key);
+      assert.deepEqual(fieldKeys.filter((fieldKey, keyIndex) => fieldKeys.indexOf(fieldKey) !== keyIndex), []);
+      for (const field of allFields) if (typeof field.mirror?.key === 'string') assert.ok(fieldKeys.includes(field.mirror.key), `${field.key} -> ${field.mirror.key}`);
     });
 
     test('fills the PDF, keeping its pages and leaving no inputs', async () => {
-      const template = readFormFile('template.pdf');
-      const out = await PDFDocument.load(await fillPdf({ form, title: meta.title, layout, template, fontBytes, data: form.defaults() }));
-      const pages = form.pages?.(form.defaults()).length ?? (await PDFDocument.load(template)).getPageCount();
-      assert.equal(out.getPageCount(), pages);
-      assert.equal(out.getForm().getFields().length, 0);
+      const templateBytes = readFormFile('template.pdf');
+      const filledPdf = await PDFDocument.load(await fillPdf({ form, title: meta.title, layout, template: templateBytes, fontBytes, data: form.defaults() }));
+      const expectedPageCount = form.pages?.(form.defaults()).length ?? (await PDFDocument.load(templateBytes)).getPageCount();
+      assert.equal(filledPdf.getPageCount(), expectedPageCount);
+      assert.equal(filledPdf.getForm().getFields().length, 0);
     });
   });
 }
