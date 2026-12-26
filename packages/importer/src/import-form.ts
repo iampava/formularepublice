@@ -18,42 +18,35 @@ const ALLOWED_TOOLS = [
   'Bash(pnpm test)', 'Bash(pnpm --filter @formulare/forms test)', 'Bash(pnpm typecheck)', 'Bash(pnpm build)',
 ];
 
-function readArgs() {
-  try {
-    return parseArgs({ allowPositionals: true, options: { id: { type: 'string' }, source: { type: 'string' }, 'analyze-only': { type: 'boolean' } } });
-  } catch (e) {
-    return fail(`${(e as Error).message}\n${USAGE}`);
-  }
-}
 const { values, positionals } = readArgs();
 if (positionals.length !== 1) fail(USAGE);
-const pdf = resolveUserPath(positionals[0]);
-if (!existsSync(pdf)) fail(`No such file: ${pdf}`);
+const pdfPath = resolveUserPath(positionals[0]);
+if (!existsSync(pdfPath)) fail(`No such file: ${pdfPath}`);
 const { id, source } = values;
 if (id && !isId(id)) fail(`--id must be lowercase English words joined by "-", like "child-raising-allowance", not "${id}".`);
 if (id && existsSync(getFormDir(id))) fail(`The form "${id}" already exists. Choose another --id, or edit packages/forms/forms/${id}/.`);
 
-const slug = basename(pdf).replace(/\.pdf$/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const dir = getWorkDir(id ?? (slug || 'form'));
-const template = join(dir, 'template.pdf');
-mkdirSync(dir, { recursive: true });
-if (pdf !== template) copyFileSync(pdf, template);
+const fileSlug = basename(pdfPath).replace(/\.pdf$/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const workDir = getWorkDir(id ?? (fileSlug || 'form'));
+const templatePath = join(workDir, 'template.pdf');
+mkdirSync(workDir, { recursive: true });
+if (pdfPath !== templatePath) copyFileSync(pdfPath, templatePath);
 
-const work = relative(ROOT, dir);
-console.log(`Measuring ${basename(pdf)}...`);
+const workDirFromRoot = relative(ROOT, workDir);
+console.log(`Measuring ${basename(pdfPath)}...`);
 try {
-  const { items, pages, warnings } = await writeAnalysis(template, dir);
-  const countPlaces = (kind: string) => items.filter((p) => p.kind === kind).length;
+  const { items, pages, warnings } = await writeAnalysis(templatePath, workDir);
+  const countPlaces = (kind: string) => items.filter((item) => item.kind === kind).length;
   console.log(`${pages} pages: ${countPlaces('boxes')} rows of letter boxes, ${countPlaces('tick')} tick boxes, ${countPlaces('line')} lines.`);
-  for (const w of warnings) console.log(`Note: ${w}`);
-  console.log(`Written to ${work}/: layout.json, inventory.md and page-<n>.png (every place numbered).`);
-} catch (e) {
-  if (e instanceof UnusablePdf) fail(e.message);
-  throw e;
+  for (const warning of warnings) console.log(`Note: ${warning}`);
+  console.log(`Written to ${workDirFromRoot}/: layout.json, inventory.md and page-<n>.png (every place numbered).`);
+} catch (error) {
+  if (error instanceof UnusablePdf) fail(error.message);
+  throw error;
 }
 
 const prompt = [
-  `Use the add-form skill (.claude/skills/add-form/SKILL.md) to turn the PDF measured in ${work}/ into a working form.`,
+  `Use the add-form skill (.claude/skills/add-form/SKILL.md) to turn the PDF measured in ${workDirFromRoot}/ into a working form.`,
   id ? `The form id is "${id}".` : 'Choose the form id.',
   source ? `Where the PDF comes from, according to the user: ${source}` : 'The user did not say where the PDF comes from.',
 ].join(' ');
@@ -63,8 +56,19 @@ if (values['analyze-only']) {
   console.log(`\n${nextStep}`);
 } else {
   console.log('\nClaude Code is now writing the form. This takes a while and prints only at the end.\n');
-  const run = spawnSync('claude', ['-p', prompt, '--permission-mode', 'dontAsk', '--allowedTools', ...ALLOWED_TOOLS], { cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit'] });
-  if (run.error && 'code' in run.error && run.error.code === 'ENOENT') console.log(`Claude Code is not installed (https://claude.com/claude-code), so only the measuring is done.\n${nextStep}`);
-  else if (run.error) throw run.error;
-  else if (run.status !== 0) fail(`Claude Code stopped with an error. The measurements are still in ${work}/.\n${nextStep}`);
+  const claudeRun = spawnSync('claude', ['-p', prompt, '--permission-mode', 'dontAsk', '--allowedTools', ...ALLOWED_TOOLS], { cwd: ROOT, stdio: ['ignore', 'inherit', 'inherit'] });
+  if (claudeRun.error && 'code' in claudeRun.error && claudeRun.error.code === 'ENOENT') console.log(`Claude Code is not installed (https://claude.com/claude-code), so only the measuring is done.\n${nextStep}`);
+  else if (claudeRun.error) throw claudeRun.error;
+  else if (claudeRun.status !== 0) fail(`Claude Code stopped with an error. The measurements are still in ${workDirFromRoot}/.\n${nextStep}`);
+}
+
+/**
+ * Reads the command line; on a mistake, says how to use the command and stops.
+ */
+function readArgs() {
+  try {
+    return parseArgs({ allowPositionals: true, options: { id: { type: 'string' }, source: { type: 'string' }, 'analyze-only': { type: 'boolean' } } });
+  } catch (error) {
+    return fail(`${(error as Error).message}\n${USAGE}`);
+  }
 }

@@ -11,29 +11,38 @@ import type { CheckSpot, TextSpot } from '@formulare/engine/types';
 import { UnusablePdf, analyze, convertToLayout } from '../src/analyze.ts';
 import { ROOT, getFormDir } from '../src/paths.ts';
 
-const tmp = mkdtempSync(join(tmpdir(), 'importer-'));
-afterAll(() => rmSync(tmp, { recursive: true }));
+const tempDir = mkdtempSync(join(tmpdir(), 'importer-'));
+afterAll(() => rmSync(tempDir, { recursive: true }));
 
-const getMiddle = (s: TextSpot | CheckSpot) => ('check' in s ? s.check : [s.x + s.w / 2, s.y]);
+const getMiddle = (spot: TextSpot | CheckSpot) => ('check' in spot ? spot.check : [spot.x + spot.w / 2, spot.y]);
 const assertNear = (actual: number, expected: number, tolerance: number, what: string) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${what}: ${actual} instead of ${expected}`);
 
-/** Compares with a layout checked by hand: every place found, right kind, right number of boxes, right position. */
-async function compare(form: string, sameCells: (name: string) => boolean = () => true) {
-  const truth = layoutSchema.parse(JSON.parse(readFileSync(join(getFormDir(form), 'layout.json'), 'utf8')));
-  const found = Object.values(convertToLayout((await analyze(join(getFormDir(form), 'template.pdf'))).items));
-  for (const [name, spot] of Object.entries(truth)) {
-    const [x, y] = getMiddle(spot);
-    const getDistance = (f: TextSpot | CheckSpot) => Math.hypot((getMiddle(f)[0] - x) / 3, getMiddle(f)[1] - y);
-    const best = found.filter((f) => f.page === spot.page && 'check' in f === 'check' in spot).sort((a, b) => getDistance(a) - getDistance(b))[0];
+/**
+ * Compares with a layout checked by hand: every place found, right kind, right number of boxes, right position.
+ */
+async function compareWithHandLayout(
+  /** Id of a finished form whose layout.json was measured by hand. */
+  formId: string,
+  /** Whether the number of boxes and the width of a place should match too. */
+  hasSameCells: (name: string) => boolean = () => true,
+) {
+  const handLayout = layoutSchema.parse(JSON.parse(readFileSync(join(getFormDir(formId), 'layout.json'), 'utf8')));
+  const foundSpots = Object.values(convertToLayout((await analyze(join(getFormDir(formId), 'template.pdf'))).items));
+  for (const [name, spot] of Object.entries(handLayout)) {
+    const [middleX, middleY] = getMiddle(spot);
+    const getDistance = (foundSpot: TextSpot | CheckSpot) => Math.hypot((getMiddle(foundSpot)[0] - middleX) / 3, getMiddle(foundSpot)[1] - middleY);
+    const best = foundSpots
+      .filter((foundSpot) => foundSpot.page === spot.page && 'check' in foundSpot === 'check' in spot)
+      .sort((first, second) => getDistance(first) - getDistance(second))[0];
     assert.ok(best && getDistance(best) < 5, `${name} not found`);
     if ('check' in spot || 'check' in best) {
-      assertNear(getMiddle(best)[0], x, 0.8, `${name} x`);
-      assertNear(getMiddle(best)[1], y, 0.8, `${name} y`);
+      assertNear(getMiddle(best)[0], middleX, 0.8, `${name} x`);
+      assertNear(getMiddle(best)[1], middleY, 0.8, `${name} y`);
       continue;
     }
     assertNear(best.y, spot.y, 1, `${name} y`);
-    if (!sameCells(name)) continue;
+    if (!hasSameCells(name)) continue;
     assert.equal(best.cells, spot.cells, `${name} boxes`);
     assertNear(best.x, spot.x, spot.cells ? 0.7 : 3, `${name} x`);
     // Hand-measured dotted lines may stop earlier or later than the dots.
@@ -42,18 +51,18 @@ async function compare(form: string, sameCells: (name: string) => boolean = () =
 }
 
 describe('finds what was measured by hand', { timeout: 60_000 }, () => {
-  test('open letter boxes, diamonds and hexagons, partly on scanned pages', () => compare('child-raising-allowance'));
+  test('open letter boxes, diamonds and hexagons, partly on scanned pages', () => compareWithHandLayout('child-raising-allowance'));
   // Its CNP rows have 14 boxes on paper; the form uses the 13 a CNP needs.
-  test('closed letter boxes', () => compare('state-child-allowance', (name) => !name.endsWith('.cnp')));
+  test('closed letter boxes', () => compareWithHandLayout('state-child-allowance', (name) => !name.endsWith('.cnp')));
 });
 
 test('flat PDF with drawn and typed places', { timeout: 30_000 }, async () => {
-  const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const page = doc.addPage([400, 400]);
-  const drawText = (s: string, x: number, y: number) => page.drawText(s, { x, y, size: 10, font });
-  const drawLine = (x0: number, y0: number, x1: number, y1: number, gray = 0, dashArray?: number[]) =>
-    page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y1 }, thickness: 0.8, color: rgb(gray, gray, gray), dashArray });
+  const pdfDocument = await PDFDocument.create();
+  const font = await pdfDocument.embedFont(StandardFonts.Helvetica);
+  const page = pdfDocument.addPage([400, 400]);
+  const drawText = (text: string, left: number, baseline: number) => page.drawText(text, { x: left, y: baseline, size: 10, font });
+  const drawLine = (fromX: number, fromY: number, toX: number, toY: number, gray = 0, dashArray?: number[]) =>
+    page.drawLine({ start: { x: fromX, y: fromY }, end: { x: toX, y: toY }, thickness: 0.8, color: rgb(gray, gray, gray), dashArray });
 
   drawText('Nume', 20, 350);
   drawLine(80, 350, 220, 350, 0.75);
@@ -68,10 +77,10 @@ test('flat PDF with drawn and typed places', { timeout: 30_000 }, async () => {
   drawText('Telefon ....................', 20, 170);
   drawText('Underlined heading', 20, 140);
   drawLine(20, 138.5, 110, 138.5);
-  const file = join(tmp, 'flat.pdf');
-  writeFileSync(file, await doc.save());
+  const flatPdfPath = join(tempDir, 'flat.pdf');
+  writeFileSync(flatPdfPath, await pdfDocument.save());
 
-  const layout = convertToLayout((await analyze(file)).items) as Record<string, any>;
+  const layout = convertToLayout((await analyze(flatPdfPath)).items) as Record<string, any>;
   assert.deepEqual(Object.keys(layout), ['p1_lastName', 'p1_yes', 'p1_street', 'p1_building', 'p1_cnp', 'p1_no', 'p1_phone']);
   assert.equal(layout.p1_lastName.cells, 10);
   assertNear(layout.p1_lastName.x, 80, 0.3, 'boxes x');
@@ -83,41 +92,41 @@ test('flat PDF with drawn and typed places', { timeout: 30_000 }, async () => {
 });
 
 test('explains what to do when there is nothing to write on', async () => {
-  const doc = await PDFDocument.create();
-  doc.addPage();
-  const file = join(tmp, 'empty.pdf');
-  writeFileSync(file, await doc.save());
-  await assert.rejects(analyze(file), UnusablePdf);
-  writeFileSync(file, 'not a pdf');
-  await assert.rejects(analyze(file), UnusablePdf);
+  const pdfDocument = await PDFDocument.create();
+  pdfDocument.addPage();
+  const emptyPdfPath = join(tempDir, 'empty.pdf');
+  writeFileSync(emptyPdfPath, await pdfDocument.save());
+  await assert.rejects(analyze(emptyPdfPath), UnusablePdf);
+  writeFileSync(emptyPdfPath, 'not a pdf');
+  await assert.rejects(analyze(emptyPdfPath), UnusablePdf);
 });
 
 describe('pnpm import-form', { timeout: 60_000 }, () => {
-  const id = `test-${process.pid}`;
-  const work = join(ROOT, '.import', id);
-  afterAll(() => rmSync(work, { recursive: true, force: true }));
-  const template = join(tmp, 'flat.pdf'); // written by the test above
-  const run = (path: string, ...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'packages/importer/src/import-form.ts'), template, '--id', id, ...args], {
-    encoding: 'utf8', env: { ...process.env, INIT_CWD: tmp, PATH: path },
+  const formId = `test-${process.pid}`;
+  const workDir = join(ROOT, '.import', formId);
+  afterAll(() => rmSync(workDir, { recursive: true, force: true }));
+  const templatePath = join(tempDir, 'flat.pdf'); // written by the test above
+  const runImportForm = (searchPath: string, ...args: string[]) => spawnSync(process.execPath, [join(ROOT, 'packages/importer/src/import-form.ts'), templatePath, '--id', formId, ...args], {
+    encoding: 'utf8', env: { ...process.env, INIT_CWD: tempDir, PATH: searchPath },
   });
 
   test('measures, then starts Claude Code with the skill and without bypassing permissions', () => {
-    const stub = join(tmp, 'claude');
-    writeFileSync(stub, `#!${process.execPath}\nconsole.log('ARGS ' + JSON.stringify(process.argv.slice(2)));\n`);
-    chmodSync(stub, 0o755);
-    const { stdout, status } = run(tmp + delimiter + dirname(process.execPath), '--source', 'HG 1/2020; $(touch x)');
+    const claudeStub = join(tempDir, 'claude');
+    writeFileSync(claudeStub, `#!${process.execPath}\nconsole.log('ARGS ' + JSON.stringify(process.argv.slice(2)));\n`);
+    chmodSync(claudeStub, 0o755);
+    const { stdout, status } = runImportForm(tempDir + delimiter + dirname(process.execPath), '--source', 'HG 1/2020; $(touch x)');
     assert.equal(status, 0);
-    for (const name of ['template.pdf', 'layout.json', 'inventory.md', 'page-1.png']) assert.ok(existsSync(join(work, name)), name);
+    for (const name of ['template.pdf', 'layout.json', 'inventory.md', 'page-1.png']) assert.ok(existsSync(join(workDir, name)), name);
     const args = z.array(z.string()).parse(JSON.parse(stdout.match(/^ARGS (.*)$/m)?.at(1) ?? 'null'));
     assert.equal(args[0], '-p');
     assert.match(args[1], /add-form skill/);
-    assert.ok(args[1].includes(`.import/${id}/`) && args[1].includes('HG 1/2020; $(touch x)'));
+    assert.ok(args[1].includes(`.import/${formId}/`) && args[1].includes('HG 1/2020; $(touch x)'));
     assert.equal(args[args.indexOf('--permission-mode') + 1], 'dontAsk');
-    assert.ok(!args.some((a) => /dangerously|bypass/.test(a)));
+    assert.ok(!args.some((arg) => /dangerously|bypass/.test(arg)));
   });
 
   test('without Claude Code it says what to do next', () => {
-    const { stdout, status } = run('/nonexistent');
+    const { stdout, status } = runImportForm('/nonexistent');
     assert.equal(status, 0);
     assert.match(stdout, /Claude Code is not installed/);
     assert.match(stdout, /open Claude Code in .* and paste:/);

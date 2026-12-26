@@ -6,7 +6,7 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 
 const { OPS, Util } = pdfjs;
-const assets = new URL('../node_modules/pdfjs-dist/', import.meta.url).pathname;
+const pdfjsAssetsDir = new URL('../node_modules/pdfjs-dist/', import.meta.url).pathname;
 const TEXT_OPS = new Set<number>([OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
 
 /** Points, origin bottom-left (as in layout.json). `y` is the baseline. */
@@ -15,93 +15,142 @@ export interface Widget { name: string; tick: boolean; x0: number; y0: number; x
 /** Brightness (0-255) of each pixel, `scale` pixels per point. `left` and `top`: where the image's corner is on the page. */
 export interface Raster { lum: Uint8Array; width: number; height: number; scale: number; left: number; top: number }
 
-export const openPdf = (path: string): Promise<PDFDocumentProxy> => pdfjs.getDocument({
-  data: new Uint8Array(readFileSync(path)),
-  standardFontDataUrl: `${assets}standard_fonts/`,
-  cMapUrl: `${assets}cmaps/`,
+/**
+ * Opens a PDF file with pdf.js, with the fonts and character maps it needs to read text.
+ */
+export const openPdf = (
+  /** Path of the PDF file on disk. */
+  pdfPath: string,
+): Promise<PDFDocumentProxy> => pdfjs.getDocument({
+  data: new Uint8Array(readFileSync(pdfPath)),
+  standardFontDataUrl: `${pdfjsAssetsDir}standard_fonts/`,
+  cMapUrl: `${pdfjsAssetsDir}cmaps/`,
   cMapPacked: true,
-  wasmUrl: `${assets}wasm/`,
+  wasmUrl: `${pdfjsAssetsDir}wasm/`,
   verbosity: 0,
 }).promise;
 
-// Page rotation is ignored everywhere, because the engine writes in unrotated coordinates.
-const getView = (page: PDFPageProxy, scale: number) => page.getViewport({ scale, rotation: 0 });
-
-export async function renderPage(page: PDFPageProxy, scale: number, withText = true): Promise<Canvas> {
-  const viewport = getView(page, scale);
+/**
+ * Draws a page onto a new canvas, without its input fields.
+ */
+export async function renderPage(
+  /** The page to draw. */
+  page: PDFPageProxy,
+  /** Pixels per point. */
+  scale: number,
+  /** Whether to draw the printed text too, or only lines, boxes and pictures. */
+  withText = true,
+): Promise<Canvas> {
+  const viewport = getUnrotatedViewport(page, scale);
   const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
   await page.render({
     canvas: canvas as unknown as HTMLCanvasElement,
     viewport,
     annotationMode: pdfjs.AnnotationMode.DISABLE,
-    operationsFilter: withText ? undefined : ((i: number, list: { fnArray: number[] }) => !TEXT_OPS.has(list.fnArray[i])) as (i: number) => boolean,
+    operationsFilter: withText ? undefined : ((operationIndex: number, operatorList: { fnArray: number[] }) => !TEXT_OPS.has(operatorList.fnArray[operationIndex])) as (operationIndex: number) => boolean,
   }).promise;
   return canvas;
 }
 
-/** The page without its text: only lines, boxes and pictures. */
-export async function renderShapes(page: PDFPageProxy, scale: number): Promise<Raster> {
-  const { width, height, data } = await renderPage(page, scale, false).then((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height));
+/**
+ * The page without its text: only lines, boxes and pictures.
+ */
+export async function renderShapes(
+  /** The page to draw. */
+  page: PDFPageProxy,
+  /** Pixels per point. */
+  scale: number,
+): Promise<Raster> {
+  const { width, height, data } = await renderPage(page, scale, false).then((canvas) => canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height));
   const lum = new Uint8Array(width * height);
-  for (let i = 0; i < lum.length; i++) lum[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
+  for (let pixelIndex = 0; pixelIndex < lum.length; pixelIndex++) lum[pixelIndex] = 0.299 * data[pixelIndex * 4] + 0.587 * data[pixelIndex * 4 + 1] + 0.114 * data[pixelIndex * 4 + 2];
   return { lum, width, height, scale, left: page.view[0], top: page.view[3] };
 }
 
 interface TextState { ctm: number[]; font: string; size: number; charSpacing: number; wordSpacing: number; hScale: number; rise: number; leading: number }
 
-/** pdf.js only reports positions per run of text; boxes typed as "|_|_|" need them per character. */
-export async function readChars(page: PDFPageProxy): Promise<Char[]> {
+/**
+ * pdf.js only reports positions per run of text; boxes typed as "|_|_|" need them per character.
+ */
+export async function readChars(
+  /** The page whose printed characters to read. */
+  page: PDFPageProxy,
+): Promise<Char[]> {
   const { fnArray, argsArray } = await page.getOperatorList({ annotationMode: pdfjs.AnnotationMode.DISABLE });
   const chars: Char[] = [];
-  let s: TextState = { ctm: [1, 0, 0, 1, 0, 0], font: '', size: 0, charSpacing: 0, wordSpacing: 0, hScale: 1, rise: 0, leading: 0 };
-  const stack: TextState[] = [];
-  let matrix = [1, 0, 0, 1, 0, 0];
-  let line = [0, 0];
-  let at = [0, 0];
-  const move = (x: number, y: number) => { line = [line[0] + x, line[1] + y]; at = [...line]; };
+  let textState: TextState = { ctm: [1, 0, 0, 1, 0, 0], font: '', size: 0, charSpacing: 0, wordSpacing: 0, hScale: 1, rise: 0, leading: 0 };
+  const stateStack: TextState[] = [];
+  let textMatrix = [1, 0, 0, 1, 0, 0];
+  let lineStart = [0, 0];
+  let textCursor = [0, 0];
+  const moveToNextLine = (offsetX: number, offsetY: number) => { lineStart = [lineStart[0] + offsetX, lineStart[1] + offsetY]; textCursor = [...lineStart]; };
 
-  fnArray.forEach((fn, i) => {
-    const a = argsArray[i] ?? [];
-    if (fn === OPS.save) stack.push({ ...s });
-    else if (fn === OPS.restore) s = stack.pop() ?? s;
-    else if (fn === OPS.transform) s.ctm = Util.transform(s.ctm, a);
-    else if (fn === OPS.paintFormXObjectBegin) { stack.push({ ...s }); if (a[0]) s.ctm = Util.transform(s.ctm, a[0]); }
-    else if (fn === OPS.paintFormXObjectEnd) s = stack.pop() ?? s;
-    else if (fn === OPS.beginText) { matrix = [1, 0, 0, 1, 0, 0]; line = [0, 0]; at = [0, 0]; }
-    else if (fn === OPS.setTextMatrix) { matrix = [...(a.length === 1 ? a[0] : a)]; line = [0, 0]; at = [0, 0]; }
-    else if (fn === OPS.setFont) [s.font, s.size] = a;
-    else if (fn === OPS.setCharSpacing) s.charSpacing = a[0];
-    else if (fn === OPS.setWordSpacing) s.wordSpacing = a[0];
-    else if (fn === OPS.setHScale) s.hScale = a[0] / 100;
-    else if (fn === OPS.setTextRise) s.rise = a[0];
-    else if (fn === OPS.setLeading) s.leading = -a[0];
-    else if (fn === OPS.moveText) move(a[0], a[1]);
-    else if (fn === OPS.setLeadingMoveText) { s.leading = a[1]; move(a[0], a[1]); }
-    else if (fn === OPS.nextLine) move(0, s.leading);
+  fnArray.forEach((fn, operatorIndex) => {
+    const operatorArgs = argsArray[operatorIndex] ?? [];
+    if (fn === OPS.save) stateStack.push({ ...textState });
+    else if (fn === OPS.restore) textState = stateStack.pop() ?? textState;
+    else if (fn === OPS.transform) textState.ctm = Util.transform(textState.ctm, operatorArgs);
+    else if (fn === OPS.paintFormXObjectBegin) { stateStack.push({ ...textState }); if (operatorArgs[0]) textState.ctm = Util.transform(textState.ctm, operatorArgs[0]); }
+    else if (fn === OPS.paintFormXObjectEnd) textState = stateStack.pop() ?? textState;
+    else if (fn === OPS.beginText) { textMatrix = [1, 0, 0, 1, 0, 0]; lineStart = [0, 0]; textCursor = [0, 0]; }
+    else if (fn === OPS.setTextMatrix) { textMatrix = [...(operatorArgs.length === 1 ? operatorArgs[0] : operatorArgs)]; lineStart = [0, 0]; textCursor = [0, 0]; }
+    else if (fn === OPS.setFont) [textState.font, textState.size] = operatorArgs;
+    else if (fn === OPS.setCharSpacing) textState.charSpacing = operatorArgs[0];
+    else if (fn === OPS.setWordSpacing) textState.wordSpacing = operatorArgs[0];
+    else if (fn === OPS.setHScale) textState.hScale = operatorArgs[0] / 100;
+    else if (fn === OPS.setTextRise) textState.rise = operatorArgs[0];
+    else if (fn === OPS.setLeading) textState.leading = -operatorArgs[0];
+    else if (fn === OPS.moveText) moveToNextLine(operatorArgs[0], operatorArgs[1]);
+    else if (fn === OPS.setLeadingMoveText) { textState.leading = operatorArgs[1]; moveToNextLine(operatorArgs[0], operatorArgs[1]); }
+    else if (fn === OPS.nextLine) moveToNextLine(0, textState.leading);
     else if (fn === OPS.showText) {
-      const font = page.commonObjs.has(s.font) ? page.commonObjs.get(s.font) : undefined;
-      const unit = font?.fontMatrix?.[0] ?? 0.001;
-      const m = Util.transform(s.ctm, matrix);
-      const across = Math.hypot(m[0], m[1]);
-      for (const glyph of a[0]) {
-        if (typeof glyph === 'number') { at[0] -= (glyph / 1000) * s.size * s.hScale; continue; }
-        const width = glyph.width * unit * s.size * s.hScale;
-        const x = m[0] * at[0] + m[2] * (at[1] + s.rise) + m[4];
-        const y = m[1] * at[0] + m[3] * (at[1] + s.rise) + m[5];
+      const font = page.commonObjs.has(textState.font) ? page.commonObjs.get(textState.font) : undefined;
+      const fontUnit = font?.fontMatrix?.[0] ?? 0.001;
+      const pageMatrix = Util.transform(textState.ctm, textMatrix);
+      const across = Math.hypot(pageMatrix[0], pageMatrix[1]);
+      for (const glyph of operatorArgs[0]) {
+        if (typeof glyph === 'number') { textCursor[0] -= (glyph / 1000) * textState.size * textState.hScale; continue; }
+        const glyphWidth = glyph.width * fontUnit * textState.size * textState.hScale;
+        const glyphX = pageMatrix[0] * textCursor[0] + pageMatrix[2] * (textCursor[1] + textState.rise) + pageMatrix[4];
+        const glyphY = pageMatrix[1] * textCursor[0] + pageMatrix[3] * (textCursor[1] + textState.rise) + pageMatrix[5];
         // Ligatures and invisible glyphs give 2+ or 0 characters.
-        const parts = [...(glyph.unicode as string)];
-        for (const [n, c] of parts.entries()) {
-          chars.push({ c, x: x + (n * width * across) / parts.length, y, w: (width * across) / parts.length, size: Math.abs(s.size) * Math.hypot(m[2], m[3]) });
+        const glyphCharacters = [...(glyph.unicode as string)];
+        for (const [characterIndex, character] of glyphCharacters.entries()) {
+          chars.push({
+            c: character,
+            x: glyphX + (characterIndex * glyphWidth * across) / glyphCharacters.length,
+            y: glyphY,
+            w: (glyphWidth * across) / glyphCharacters.length,
+            size: Math.abs(textState.size) * Math.hypot(pageMatrix[2], pageMatrix[3]),
+          });
         }
-        at[0] += width + (s.charSpacing + (glyph.isSpace ? s.wordSpacing : 0)) * s.hScale;
+        textCursor[0] += glyphWidth + (textState.charSpacing + (glyph.isSpace ? textState.wordSpacing : 0)) * textState.hScale;
       }
     }
   });
   return chars;
 }
 
-export async function readWidgets(page: PDFPageProxy): Promise<Widget[]> {
+/**
+ * Reads the AcroForm input fields of a page: text fields and tick boxes, without buttons and signatures.
+ */
+export async function readWidgets(
+  /** The page whose input fields to read. */
+  page: PDFPageProxy,
+): Promise<Widget[]> {
   return (await page.getAnnotations())
-    .filter((a) => a.subtype === 'Widget' && !a.pushButton && a.fieldType !== 'Sig')
-    .map((a) => ({ name: a.fieldName as string, tick: a.fieldType === 'Btn', x0: a.rect[0], y0: a.rect[1], x1: a.rect[2], y1: a.rect[3] }));
+    .filter((annotation) => annotation.subtype === 'Widget' && !annotation.pushButton && annotation.fieldType !== 'Sig')
+    .map((annotation) => ({ name: annotation.fieldName as string, tick: annotation.fieldType === 'Btn', x0: annotation.rect[0], y0: annotation.rect[1], x1: annotation.rect[2], y1: annotation.rect[3] }));
+}
+
+/**
+ * The page viewport without its rotation, because the engine writes in unrotated coordinates.
+ */
+function getUnrotatedViewport(
+  /** The page to measure. */
+  page: PDFPageProxy,
+  /** Pixels per point. */
+  scale: number,
+) {
+  return page.getViewport({ scale, rotation: 0 });
 }

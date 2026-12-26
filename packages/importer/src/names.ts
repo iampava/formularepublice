@@ -42,7 +42,13 @@ const WORDS: [RegExp, string][] = [
   [/^suma/, 'amount'],
 ];
 
-export function getEnglishName(label: string): string | undefined {
-  const plain = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^[^a-z(]+/, '').trim();
-  return WORDS.find(([pattern]) => pattern.test(plain))?.[1];
+/**
+ * Gives a draft English name for a Romanian label, or nothing when the label is not a known one.
+ */
+export function getEnglishName(
+  /** The text printed next to a place, as found in the PDF. */
+  label: string,
+): string | undefined {
+  const plainLabel = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^[^a-z(]+/, '').trim();
+  return WORDS.find(([pattern]) => pattern.test(plainLabel))?.[1];
 }
