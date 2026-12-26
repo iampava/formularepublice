@@ -1,7 +1,7 @@
 // What the two housing requests of Iași City Hall share (this folder and iasi-youth-housing): the same two rows of
 // personal details, and a list of papers where the applicant writes DA or NU after each one.
 
-import { createAddressFields, isAlwaysTrue, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { createAddressFields, isAlwaysTrue, hasChosen, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 
 export type Person = 'applicant' | 'spouse';
@@ -90,20 +90,20 @@ export interface Paper {
 export const createPapersStep = (papers: Paper[]): Step => {
   const options: Option[] = papers.map(({ key, label, hint, show }) => ({ value: key, label, hint, show }));
   const applies = (paper: Paper, d: Data) => !paper.show || paper.show(d);
-  const isAnswered = (d: Data) => has(d, 'papers', 'none') || papers.some((p) => applies(p, d) && has(d, 'papers', p.key));
+  const isAnswered = (d: Data) => hasChosen(d, 'papers', 'none') || papers.some((p) => applies(p, d) && hasChosen(d, 'papers', p.key));
   return {
     group: 'Actele', title: 'Ce acte depuneți cu cererea?',
     intro: 'Pe cerere apare „DA” la actele bifate și „NU” la celelalte.',
     sections: [{ fields: [
       { key: 'papers', type: 'multi', label: 'Bifați actele pe care le aveți', req: true, options: [...options, { ...createOption('none', 'Nu am încă niciunul'), exclusive: true }] },
       ...papers.map((p) => createWrittenField(`paper_${p.key}`, p.label, `paper_${p.key}`,
-        (d) => (isAnswered(d) ? (applies(p, d) && has(d, 'papers', p.key) ? 'DA' : 'NU') : undefined))),
+        (d) => (isAnswered(d) ? (applies(p, d) && hasChosen(d, 'papers', p.key) ? 'DA' : 'NU') : undefined))),
     ] }],
   };
 };
 
 export const getPapersToAttach = (papers: Paper[], d: Data) =>
-  papers.filter((p) => !p.show || p.show(d)).map((p) => (p.ifApplicable && !has(d, 'papers', p.key) ? `Dacă este cazul: ${p.attach[0].toLowerCase()}${p.attach.slice(1)}` : p.attach));
+  papers.filter((p) => !p.show || p.show(d)).map((p) => (p.ifApplicable && !hasChosen(d, 'papers', p.key) ? `Dacă este cazul: ${p.attach[0].toLowerCase()}${p.attach.slice(1)}` : p.attach));
 
 // ---- The end
 

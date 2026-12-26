@@ -14,8 +14,8 @@ let order = 0;
       <div class="mt-5 flex items-end gap-2">
         <span class="w-16 shrink-0 text-sm font-bold">{row.label}</span>
         <span class="flex">
-          {Array.from({ length: row.cells }, (_, i) => (
-            <span class="cell"><span class="ink" style={`--i:${row.text[i] ? order++ : 0}`}>{row.text[i]}</span></span>
+          {Array.from({ length: row.cells }, (_, cellIndex) => (
+            <span class="cell"><span class="ink" style={`--i:${row.text[cellIndex] ? order++ : 0}`}>{row.text[cellIndex]}</span></span>
           ))}
         </span>
       </div>

@@ -13,16 +13,16 @@ const { form, templateUrl } = await loadForm(entry.id);
 const { id, title, institution, preview } = entry;
 
 // What a typical person meets: the default answers.
-const typical = form.defaults();
-const questions = [...new Set(form.steps.filter((s) => !s.final && (!s.show || s.show(typical))).map((s) => s.title))];
-const after = form.after(typical);
-const attachments = form.attachments(typical);
+const typicalAnswers = form.defaults();
+const questions = [...new Set(form.steps.filter((step) => !step.final && (!step.show || step.show(typicalAnswers))).map((step) => step.title))];
+const afterFillingTexts = form.after(typicalAnswers);
+const attachments = form.attachments(typicalAnswers);
 
 // Same city first, then nationwide forms for the same office. Never another city's.
-const isNear = (f: Entry) => f.cities.some((c) => entry.cities.includes(c));
-const related = catalog
-  .filter((f) => f.id !== id && (isNear(f) || (!f.cities.length && f.institution === institution)))
-  .sort((a, b) => Number(isNear(b)) - Number(isNear(a)))
+const isNear = (otherEntry: Entry) => otherEntry.cities.some((city) => entry.cities.includes(city));
+const relatedEntries = catalog
+  .filter((otherEntry) => otherEntry.id !== id && (isNear(otherEntry) || (!otherEntry.cities.length && otherEntry.institution === institution)))
+  .sort((firstEntry, secondEntry) => Number(isNear(secondEntry)) - Number(isNear(firstEntry)))
   .slice(0, 4);
 ---
 <Base title={entry.seoTitle} description={`${entry.description} Completați online, gratuit și fără cont, apoi descărcați PDF-ul gata de semnat.`} image={`og/${entry.slug}.png`}>
@@ -45,7 +45,7 @@ const related = catalog
         </section>
         <section>
           <h2 class="text-2xl font-bold">După ce îl completați</h2>
-          <ol class="mt-4 list-decimal space-y-2 pl-5">{after.map((text) => <li>{text}</li>)}</ol>
+          <ol class="mt-4 list-decimal space-y-2 pl-5">{afterFillingTexts.map((text) => <li>{text}</li>)}</ol>
         </section>
       </div>
 
@@ -70,10 +70,10 @@ const related = catalog
         <p class="mt-3 text-sm text-muted-foreground">Versiunea folosită: {entry.source}. Întrebați instituția dacă o acceptă în continuare.</p>
       </section>
 
-      {related.length > 0 && (
+      {relatedEntries.length > 0 && (
         <section>
           <h2 class="text-3xl font-bold">V-ar putea folosi și</h2>
-          <ul class="mt-6 grid gap-5 md:grid-cols-2">{related.map((f) => <li><FormCard form={f} /></li>)}</ul>
+          <ul class="mt-6 grid gap-5 md:grid-cols-2">{relatedEntries.map((relatedEntry) => <li><FormCard form={relatedEntry} /></li>)}</ul>
           {entry.cities.map((city) => <p class="mt-6"><a class="font-semibold text-primary underline underline-offset-4" href={getCityPath(city)}>Toate formularele pentru {city}</a></p>)}
         </section>
       )}

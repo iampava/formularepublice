@@ -7,25 +7,26 @@ import { Input } from '@/components/ui/input';
 
 interface Suggestion { name: string; institution: string; link: string; email: string; website: string }
 
-const endpoint = import.meta.env.PUBLIC_SUGGEST_ENDPOINT;
+const suggestEndpoint = import.meta.env.PUBLIC_SUGGEST_ENDPOINT;
 
+/** A short form to ask for a form we do not have yet. */
 export function SuggestForm() {
   const { register, handleSubmit, setError, reset, formState } = useForm<Suggestion>({ mode: 'onTouched' });
   const { errors, isSubmitting, isSubmitSuccessful } = formState;
 
-  const send = async ({ website, ...suggestion }: Suggestion) => {
+  const sendSuggestion = async ({ website, ...suggestion }: Suggestion) => {
     if (website) return; // only bots fill in the hidden field
     try {
-      if (!endpoint) throw new Error('PUBLIC_SUGGEST_ENDPOINT is not set');
-      const res = await fetch(endpoint, {
+      if (!suggestEndpoint) throw new Error('PUBLIC_SUGGEST_ENDPOINT is not set');
+      const response = await fetch(suggestEndpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(suggestion),
       });
-      if (!res.ok) throw new Error(`${res.status}`);
-    } catch (e) {
-      console.error(e);
-      setError('root', { message: endpoint ? 'Sugestia nu a putut fi trimisă. Încercați din nou.' : 'Trimiterea sugestiilor nu este încă activă.' });
+      if (!response.ok) throw new Error(`${response.status}`);
+    } catch (error) {
+      console.error(error);
+      setError('root', { message: suggestEndpoint ? 'Sugestia nu a putut fi trimisă. Încercați din nou.' : 'Trimiterea sugestiilor nu este încă activă.' });
     }
   };
 
@@ -39,17 +40,17 @@ export function SuggestForm() {
   }
   return (
     <div className="rounded-3xl bg-background p-6 sm:p-8">
-        <form noValidate onSubmit={handleSubmit(send)}>
+        <form noValidate onSubmit={handleSubmit(sendSuggestion)}>
           <FieldGroup className="gap-5">
-            <TextField label="Ce formular?" hint="De exemplu: cerere pentru cartea de identitate" error={errors.name} input={register('name', { validate: (v) => v.trim() !== '' || 'Spuneți-ne numele formularului.' })} />
+            <TextField label="Ce formular?" hint="De exemplu: cerere pentru cartea de identitate" error={errors.name} input={register('name', { validate: (name) => name.trim() !== '' || 'Spuneți-ne numele formularului.' })} />
             <TextField label="Instituția" optional error={errors.institution} input={register('institution')} />
             <TextField
               label="Link către formular" optional type="url" error={errors.link}
-              input={register('link', { validate: (v) => !v.trim() || URL.canParse(v.trim()) || 'Copiați adresa întreagă, cu https:// la început.' })}
+              input={register('link', { validate: (link) => !link.trim() || URL.canParse(link.trim()) || 'Copiați adresa întreagă, cu https:// la început.' })}
             />
             <TextField
               label="E-mail" optional type="email" hint="Doar dacă vreți să vă anunțăm când îl adăugăm." error={errors.email}
-              input={register('email', { validate: (v) => (v.trim() && validateEmail(v.trim())) || true })}
+              input={register('email', { validate: (email) => (email.trim() && validateEmail(email.trim())) || true })}
             />
             <div className="hidden" aria-hidden><input tabIndex={-1} autoComplete="off" {...register('website')} /></div>
             {errors.root && <p role="alert" className="text-destructive">{errors.root.message}</p>}
@@ -63,11 +64,11 @@ export function SuggestForm() {
 interface TextFieldProps { label: string; hint?: string; optional?: boolean; type?: string; error?: RhfError; input: UseFormRegisterReturn }
 
 function TextField({ label, hint, optional, type = 'text', error, input }: TextFieldProps) {
-  const id = useId();
+  const inputId = useId();
   return (
     <Field className="gap-1.5" data-invalid={Boolean(error)}>
-      <FieldLabel htmlFor={id} className="text-base font-semibold text-foreground">{label}{optional && <span className="font-normal text-muted-foreground">(opțional)</span>}</FieldLabel>
-      <Input id={id} type={type} aria-invalid={Boolean(error)} className="h-14 rounded-xl bg-muted px-4 text-lg shadow-none focus-visible:bg-background md:text-lg" {...input} />
+      <FieldLabel htmlFor={inputId} className="text-base font-semibold text-foreground">{label}{optional && <span className="font-normal text-muted-foreground">(opțional)</span>}</FieldLabel>
+      <Input id={inputId} type={type} aria-invalid={Boolean(error)} className="h-14 rounded-xl bg-muted px-4 text-lg shadow-none focus-visible:bg-background md:text-lg" {...input} />
       {hint && <FieldDescription>{hint}</FieldDescription>}
       {error && <FieldError>{error.message}</FieldError>}
     </Field>

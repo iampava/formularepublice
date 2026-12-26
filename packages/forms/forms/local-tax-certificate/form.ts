@@ -2,12 +2,12 @@
 // template.pdf was converted with LibreOffice from the official "ITL010 CERERE CERTIFICAT.doc" published on https://www.primaria-iasi.ro
 // (page "Direcția Generală Economică și Finanțe Publice Locale"). `pdf` names refer to layout.json.
 
-import { isAlwaysTrue, combineConditions, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { isAlwaysTrue, combineConditions, hasChosen, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 
 const isPurpose = (purpose: string): When => (d) => d.purpose === purpose;
 const isAboutAssets: When = (d) => isPurpose('transfer')(d) || isPurpose('asset')(d);
-const hasAsset = (asset: string): When => (d) => isAboutAssets(d) && has(d, 'assets', asset);
+const hasAsset = (asset: string): When => (d) => isAboutAssets(d) && hasChosen(d, 'assets', asset);
 const isOwner: When = (d) => d.quality === 'owner';
 const actsForOthers: When = (d) => ['proxy', 'executor'].includes(d.quality);
 const isFilled = (key: string): When => (d) => Boolean(d[key]?.trim());
@@ -50,7 +50,7 @@ const getVehicleText = (d: Data) => d.vehicleAddress ?? '';
 
 const createTickField = (key: string, purpose: string, asset: string, pdf: string): Field => ({
   key, label: key, type: 'choice', options: [createOption('yes', 'Da', pdf)],
-  derive: { when: isAlwaysTrue, get: (d) => (d.purpose === purpose && has(d, 'assets', asset) ? 'yes' : undefined) },
+  derive: { when: isAlwaysTrue, get: (d) => (d.purpose === purpose && hasChosen(d, 'assets', asset) ? 'yes' : undefined) },
 });
 
 const form: Form = {

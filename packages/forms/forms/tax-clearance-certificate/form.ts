@@ -2,13 +2,13 @@
 // `pdf` names refer to layout.json. Printed parts that this form never fills in, because someone else submits the request then:
 // section B (shareholders asking about a company) and section D (notaries).
 
-import { createAddressFields, isAlwaysTrue, combineConditions, createFieldFromList, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { createAddressFields, isAlwaysTrue, combineConditions, createFieldFromList, hasChosen, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 
 const isRepresented: When = (d) => Boolean(d.represented);
-const hasBusiness: When = (d) => has(d, 'situations', 'business');
-const hasDebts: When = (d) => has(d, 'situations', 'debts');
-const hasReceivables: When = (d) => has(d, 'extras', 'receivables');
+const hasBusiness: When = (d) => hasChosen(d, 'situations', 'business');
+const hasDebts: When = (d) => hasChosen(d, 'situations', 'debts');
+const hasReceivables: When = (d) => hasChosen(d, 'extras', 'receivables');
 const isFilled = (key: string): When => (d) => Boolean(d[key]);
 const createNoneOption = (label: string) => ({ ...createOption('none', label), exclusive: true });
 
@@ -110,7 +110,7 @@ const form: Form = {
         ] },
         { title: 'Banii de încasat de la autorități', fields: [...createAuthorityFields(1), ...createAuthorityFields(2)] },
         { fields: [
-          { key: 'statusDetails', label: 'Ce precizări doriți?', req: true, show: (d) => has(d, 'extras', 'status'), pdf: 'status_details', hint: 'Pe scurt: locul de pe formular este mic.',
+          { key: 'statusDetails', label: 'Ce precizări doriți?', req: true, show: (d) => hasChosen(d, 'extras', 'status'), pdf: 'status_details', hint: 'Pe scurt: locul de pe formular este mic.',
             suggest: ['Obligații în executare silită', 'Obligații cu executarea silită suspendată'] },
           { key: 'copies', label: 'Câte exemplare?', w: 3, req: true, numeric: true, pdf: 'copies' },
         ] },
@@ -127,7 +127,7 @@ const form: Form = {
             createOption('deregistration', 'Cer certificatul pentru radierea dintr-un registru', undefined, 'Registrul în care ați fost înregistrat, de exemplu registrul comerțului'),
           ] },
           { key: 'deregistration', type: 'choice', label: 'Radiere din registru', options: [createOption('yes', 'Da', 'deregistration_box')],
-            derive: { when: isAlwaysTrue, get: (d) => (has(d, 'situations', 'deregistration') ? 'yes' : undefined) } },
+            derive: { when: isAlwaysTrue, get: (d) => (hasChosen(d, 'situations', 'deregistration') ? 'yes' : undefined) } },
         ] },
         { title: 'Activitatea independentă', fields: showOnlyWhen(hasBusiness, [
           { key: 'businessId', label: 'Codul fiscal al activității (CUI sau CIF)', w: 3 },

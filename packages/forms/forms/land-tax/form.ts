@@ -3,7 +3,7 @@
 // The 30-day term and the list of papers come from https://taxelocale6.ro/impozite_taxe_primariesector6/persoane-fizice
 // The paper has 5 rows for land; we offer 3. Printed words to choose from are underlined.
 
-import { isAlwaysTrue, combineConditions, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { isAlwaysTrue, combineConditions, hasChosen, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 import { ID_TYPES, createAddressQuestions, getDateParts, is, isFilled, joinParts, getToday, createUnderlineField, getVillageOrSector, createWrittenField } from './shared';
 
@@ -35,7 +35,7 @@ const createUseOption = ({ value, label, hint }: Use): Option => createOption(va
 
 /** The answers about one plot, under short names. */
 const usesPlot = (n: number, use: Use): When => (d) =>
-  (RARE_USES.includes(use) ? has(d, `plot${n}_uses`, 'other') && has(d, `plot${n}_rareUses`, use.value) : has(d, `plot${n}_uses`, use.value));
+  (RARE_USES.includes(use) ? hasChosen(d, `plot${n}_uses`, 'other') && hasChosen(d, `plot${n}_rareUses`, use.value) : hasChosen(d, `plot${n}_uses`, use.value));
 const createAreaFields = (n: number): Field[] => [...COMMON_USES, ...RARE_USES].flatMap((use) => use.areas.map(([column, label], i): Field => ({
   key: `plot${n}_area_${column}`, label, w: use.areas.length > 1 ? 3 : 6, check: 'number', numeric: true, pdf: `row${n}_area_${column}`, show: usesPlot(n, use),
   // With two columns for the same use, one of them is enough.
@@ -150,7 +150,7 @@ const createPlotSteps = (n: number): Step[] => {
         { fields: showOnlyWhen(isShown, [
           { key: getKey('uses'), type: 'multi', label: 'Bifați tot ce se potrivește', req: true, options: [
             ...COMMON_USES.map(createUseOption), createOption('other', 'Altceva', undefined, 'Ape, drumuri sau teren neproductiv')] },
-          { key: getKey('rareUses'), type: 'multi', label: 'Ce anume?', req: true, options: RARE_USES.map(createUseOption), show: (d) => has(d, getKey('uses'), 'other') },
+          { key: getKey('rareUses'), type: 'multi', label: 'Ce anume?', req: true, options: RARE_USES.map(createUseOption), show: (d) => hasChosen(d, getKey('uses'), 'other') },
         ]) },
         { title: 'Ce suprafață are?', fields: [
           ...showOnlyWhen(combineConditions(isShown, (d) => Boolean(d[getKey('uses')]?.length)), [
@@ -176,7 +176,7 @@ const PAPERS: [value: string, label: string, attach: string, show?: When][] = [
   ['other', 'Altceva', ''],
 ];
 const getPapers = (d: Data): string[] => PAPERS
-  .filter(([value, , , show]) => has(d, 'papers', value) && (!show || show(d)))
+  .filter(([value, , , show]) => hasChosen(d, 'papers', value) && (!show || show(d)))
   .map(([value, , attach]) => (value === 'other' ? d.otherPaper ?? '' : attach)).filter(Boolean);
 
 const form: Form = {
@@ -260,7 +260,7 @@ const form: Form = {
       group: 'Scutiri și acte', title: 'Ce acte depuneți cu declarația?', intro: 'Le trecem pe formular. Bifați doar ce depuneți.',
       sections: [{ fields: [
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, , show]) => ({ ...createOption(value, label), show })) },
-        { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
+        { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => hasChosen(d, 'papers', 'other') },
         ...[1, 2, 3, 4, 5, 6].map((n) => createWrittenField(`paper${n}`, (d) => getPapers(d)[n - 1])),
       ] }],
     },

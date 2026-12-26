@@ -8,43 +8,43 @@ import { privacyPath } from '@/lib/paths';
 import { clearProgress, loadProgress, type Progress } from '@/lib/storage';
 import { Wizard } from './Wizard';
 
-type Loaded = Awaited<ReturnType<typeof loadForm>>;
+type LoadedForm = Awaited<ReturnType<typeof loadForm>>;
 
 export type AppEntry = Pick<Entry, 'id' | 'title' | 'institution' | 'preview'>;
 
 /** The start of a form's page (also in the static HTML, for search engines), then the form itself. */
 export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: string[] }) {
-  const [state, setState] = useState<'start' | 'loading' | 'failed' | 'filling'>('start');
-  const [loaded, setLoaded] = useState<Loaded>();
-  const [round, setRound] = useState(0);
+  const [screenState, setScreenState] = useState<'start' | 'loading' | 'failed' | 'filling'>('start');
+  const [loadedForm, setLoadedForm] = useState<LoadedForm>();
+  const [resetCount, setResetCount] = useState(0);
 
-  const start = useCallback(() => {
-    setState('loading');
-    loadForm(entry.id).then((form) => { setLoaded(form); setState('filling'); }, () => setState('failed'));
+  const startFilling = useCallback(() => {
+    setScreenState('loading');
+    loadForm(entry.id).then((form) => { setLoadedForm(form); setScreenState('filling'); }, () => setScreenState('failed'));
   }, [entry.id]);
 
   // Someone who refreshes in the middle continues where they were.
   useEffect(() => {
-    if (loadProgress(entry.id)) start();
-  }, [entry.id, start]);
+    if (loadProgress(entry.id)) startFilling();
+  }, [entry.id, startFilling]);
 
   // While filling in, the texts about the form step aside (see global.css).
   useEffect(() => {
-    document.documentElement.toggleAttribute('data-filling', state === 'filling');
-  }, [state]);
+    document.documentElement.toggleAttribute('data-filling', screenState === 'filling');
+  }, [screenState]);
 
-  if (state === 'filling' && loaded) {
+  if (screenState === 'filling' && loadedForm) {
     return (
       <Wizard
-        key={round}
+        key={resetCount}
         entry={entry}
-        {...loaded}
-        initial={getStartingProgress(entry.id, loaded.form)}
+        {...loadedForm}
+        initial={getStartingProgress(entry.id, loadedForm.form)}
         onReset={() => {
           clearProgress(entry.id);
-          setRound(round + 1);
+          setResetCount(resetCount + 1);
         }}
-        onExit={() => setState('start')}
+        onExit={() => setScreenState('start')}
       />
     );
   }
@@ -59,10 +59,10 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
         <ul className="mt-4 grid gap-3">
           {prepare.map((item) => <li key={item} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{item}</li>)}
         </ul>
-        <Button className="mt-10 h-16 rounded-full text-xl font-semibold has-[>svg]:px-10" disabled={state === 'loading'} onClick={start}>
-          Începe{state === 'loading' ? <LoaderCircle className="size-6 animate-spin" /> : <ArrowRight className="size-6" />}
+        <Button className="mt-10 h-16 rounded-full text-xl font-semibold has-[>svg]:px-10" disabled={screenState === 'loading'} onClick={startFilling}>
+          Începe{screenState === 'loading' ? <LoaderCircle className="size-6 animate-spin" /> : <ArrowRight className="size-6" />}
         </Button>
-        {state === 'failed' && <p role="alert" className="mt-4 text-destructive">Formularul nu s-a putut încărca. Verificați conexiunea și încercați din nou.</p>}
+        {screenState === 'failed' && <p role="alert" className="mt-4 text-destructive">Formularul nu s-a putut încărca. Verificați conexiunea și încercați din nou.</p>}
         <p className="mt-5 flex gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden /><span>Datele rămân pe dispozitivul dvs. și dispar când închideți pagina. <a className="underline underline-offset-4 hover:text-foreground" href={privacyPath}>Ce se întâmplă cu datele dvs.</a></span></p>
       </div>
       {entry.preview && (

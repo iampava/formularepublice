@@ -7,15 +7,15 @@ const trail = [{ name: 'Formulare', path: homePath }, ...Astro.props.trail];
 const data = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
-  itemListElement: trail.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: new URL(item.path, Astro.site).href })),
+  itemListElement: trail.map((item, itemIndex) => ({ '@type': 'ListItem', position: itemIndex + 1, name: item.name, item: new URL(item.path, Astro.site).href })),
 };
 ---
 <nav aria-label="Unde sunteți" class="about-form mx-auto max-w-5xl px-5 pt-4 text-sm text-muted-foreground">
   <ol class="flex flex-wrap gap-x-2 gap-y-1">
-    {trail.map((item, i) => (
+    {trail.map((item, itemIndex) => (
       <li class="flex gap-2">
-        {i > 0 && <span aria-hidden="true">/</span>}
-        {i < trail.length - 1 ? <a class="underline-offset-4 hover:underline" href={item.path}>{item.name}</a> : <span aria-current="page">{item.name}</span>}
+        {itemIndex > 0 && <span aria-hidden="true">/</span>}
+        {itemIndex < trail.length - 1 ? <a class="underline-offset-4 hover:underline" href={item.path}>{item.name}</a> : <span aria-current="page">{item.name}</span>}
       </li>
     ))}
   </ol>

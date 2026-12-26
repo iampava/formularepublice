@@ -5,14 +5,14 @@ import FormList from '@/components/FormList.astro';
 import Base from '@/layouts/Base.astro';
 import { getInstitutionPath, convertToSlug } from '@/lib/paths';
 
-export const getStaticPaths = () => [...new Set(catalog.map((f) => f.institution))].map((institution) => ({ params: { institution: convertToSlug(institution) }, props: { institution } }));
+export const getStaticPaths = () => [...new Set(catalog.map((entry) => entry.institution))].map((institution) => ({ params: { institution: convertToSlug(institution) }, props: { institution } }));
 
 const { institution } = Astro.props;
-const forms = catalog.filter((f) => f.institution === institution);
+const forms = catalog.filter((entry) => entry.institution === institution);
 ---
 <Base
   title={`Formulare ${institution}: completare online și PDF`}
-  description={`${forms.slice(0, 3).map((f) => f.title).join(', ')}. Răspundeți la întrebări simple și descărcați formularul completat.`}
+  description={`${forms.slice(0, 3).map((form) => form.title).join(', ')}. Răspundeți la întrebări simple și descărcați formularul completat.`}
 >
   <Crumbs trail={[{ name: institution, path: getInstitutionPath(institution) }]} />
   <main>

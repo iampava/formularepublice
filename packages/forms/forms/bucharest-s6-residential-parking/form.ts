@@ -2,7 +2,7 @@
 // Source: https://taxelocale6.ro/impozite_taxe_primariesector6/formular-tip ("Declaratie parcare PF - vr 2026.pdf").
 // The list of papers and the ways to submit come from .../persoane-fizice on the same site.
 
-import { isAlwaysTrue, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { isAlwaysTrue, hasChosen, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 import { ID_TYPES, getDateParts, is, isFilled, joinParts, getToday, createWrittenField } from '../land-tax/shared';
 
@@ -19,7 +19,7 @@ const PAPERS: [value: string, label: string, hint: string | undefined, attach: s
   ['other', 'Altceva', undefined, ''],
 ];
 const getPapers = (d: Data): string[] => PAPERS
-  .filter(([value, , , , show]) => has(d, 'papers', value) && (!show || show(d)))
+  .filter(([value, , , , show]) => hasChosen(d, 'papers', value) && (!show || show(d)))
   .map(([value, , , attach]) => (value === 'other' ? d.otherPaper ?? '' : attach)).filter(Boolean);
 
 const getFullName = (d: Data) => joinParts([d.lastName, d.firstName], ' ');
@@ -96,7 +96,7 @@ const form: Form = {
       group: 'Actele', title: 'Ce acte depuneți cu declarația?', intro: 'Le trecem pe formular. Bifați doar ce depuneți.',
       sections: [{ fields: [
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...createOption(value, label, undefined, hint), show })) },
-        { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
+        { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => hasChosen(d, 'papers', 'other') },
         { key: 'papersNote', type: 'note', label: 'Contractul de parcare și talonul le poate obține și DGITL Sector 6, dar atunci răspunsul poate dura mai mult.' },
         ...[1, 2, 3, 4, 5, 6].map((n): Field => createWrittenField(`paper${n}`, (d) => getPapers(d)[n - 1])),
       ] }],

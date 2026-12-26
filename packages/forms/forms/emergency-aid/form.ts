@@ -1,6 +1,6 @@
 // Emergency aid from the Iași local budget: questions, when they are asked, and where each answer goes in layout.json.
 
-import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, COUNTIES, isAlwaysTrue, has, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, COUNTIES, isAlwaysTrue, hasChosen, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
 import { validateCnp, validateDate } from '@formulare/engine/validators';
 import { formatAmount, parseAmount } from '@formulare/engine/amounts';
@@ -29,8 +29,8 @@ const getFullName = (d: Data, person: string) => [d[`${person}_surname`], d[`${p
 
 // ---- Description of the situation: a few short questions, written as one text on the lines of page 2
 
-const wantsFuneralAid: When = (d) => has(d, 'aid', 'funeral');
-const wantsHardshipAid: When = (d) => has(d, 'aid', 'money') || has(d, 'aid', 'goods');
+const wantsFuneralAid: When = (d) => hasChosen(d, 'aid', 'funeral');
+const wantsHardshipAid: When = (d) => hasChosen(d, 'aid', 'money') || hasChosen(d, 'aid', 'goods');
 const SITUATION_LINES = 6;
 const SITUATION_WIDTH = 74;
 /** Beyond this many characters per line the text gets too small to read comfortably. */
@@ -133,7 +133,7 @@ const INCOMES = [
   { key: 'selfEmployed', label: 'Activități independente', hint: 'De exemplu PFA.' },
   { key: 'other', label: 'Alt venit' },
 ];
-const getChosenIncomes = (d: Data) => INCOMES.filter((x) => has(d, 'incomes', x.key));
+const getChosenIncomes = (d: Data) => INCOMES.filter((x) => hasChosen(d, 'incomes', x.key));
 const getIncomeName = (d: Data, x: (typeof INCOMES)[number]) => (x.key === 'other' && d.income_other_name?.trim()) || x.label;
 
 function getEarners(d: Data, key: string): string {
@@ -147,12 +147,12 @@ function getEarners(d: Data, key: string): string {
 }
 /** undefined until every ticked income has a readable amount. */
 export function getIncomeTotal(d: Data): string | undefined {
-  if (has(d, 'incomes', 'none')) return '0';
+  if (hasChosen(d, 'incomes', 'none')) return '0';
   const amounts = getChosenIncomes(d).map((x) => parseAmount(d[`income_${x.key}_amount`]));
   return amounts.length && !amounts.includes(undefined) ? formatAmount(amounts.reduce<number>((sum, a) => sum + a!, 0)) : undefined;
 }
 function getIncomeText(d: Data): string {
-  if (has(d, 'incomes', 'none')) return 'Fără venituri';
+  if (hasChosen(d, 'incomes', 'none')) return 'Fără venituri';
   return getChosenIncomes(d).map((x) => {
     const amount = String(d[`income_${x.key}_amount`] ?? '').trim();
     const value = parseAmount(amount);
@@ -162,7 +162,7 @@ function getIncomeText(d: Data): string {
 }
 const createIncomeFields = (x: (typeof INCOMES)[number]): Field[] => {
   const k = `income_${x.key}`;
-  return showOnlyWhen((d) => has(d, 'incomes', x.key), [
+  return showOnlyWhen((d) => hasChosen(d, 'incomes', x.key), [
     { key: `${k}_heading`, type: 'heading', label: x.label },
     ...(x.key === 'other' ? [{ key: `${k}_name`, label: 'Ce fel de venit?', req: true }] : []),
     { key: `${k}_amount`, label: 'Suma netă, în lei', req: true, numeric: true, check: 'amount', hint: 'Doar cifre. Ex.: 2500' },
@@ -172,7 +172,7 @@ const createIncomeFields = (x: (typeof INCOMES)[number]): Field[] => {
       { ...createOption('partner', 'Partenerul(a)'), show: hasPartner },
       { ...createOption('children', 'Copiii'), show: (d) => countChildren(d) > 0 },
       createOption('other', 'Altcineva din familie')] },
-    { key: `${k}_whoName`, label: 'Numele persoanei', req: true, show: (d) => isFamily(d) && has(d, `${k}_who`, 'other') },
+    { key: `${k}_whoName`, label: 'Numele persoanei', req: true, show: (d) => isFamily(d) && hasChosen(d, `${k}_who`, 'other') },
   ]);
 };
 
@@ -284,7 +284,7 @@ const form: Form = {
           createOption('unemployed', 'Șomer(ă)', 'work_unemployed'), createOption('homemaker', 'Casnic(ă)', 'work_homemaker'), createOption('occasional', 'Lucrător ocazional', 'work_occasional'),
           createOption('farmer', 'Lucrător agricol', 'work_farmer'), createOption('selfEmployed', 'Independent', 'work_selfEmployed'),
           createOption('student', 'Student(ă)', 'work_student'), createOption('pupil', 'Elev(ă)', 'work_pupil'), createOption('other', 'Altceva', 'work_other')] },
-        { key: 'workOther', label: 'Ce anume?', req: true, pdf: 'work_otherText', show: (d) => has(d, 'work', 'other') }] }],
+        { key: 'workOther', label: 'Ce anume?', req: true, pdf: 'work_otherText', show: (d) => hasChosen(d, 'work', 'other') }] }],
     },
 
     {
@@ -368,7 +368,7 @@ const form: Form = {
     ...(isFamily(d) && d.childCount === 'more' ? ['Treceți ceilalți copii pe o foaie separată.'] : []),
     'Direcția de Asistență Socială Iași: str. Mitropolit Varlaam nr. 54, telefon 0232 206 344.'],
   attachments: (d) => ['Documente care dovedesc situația pentru care cereți ajutorul. Întrebați la DAS Iași ce acte trebuie în cazul dvs.',
-    ...(has(d, 'benefits', 'romania') || has(d, 'benefits', 'abroad') ? ['Dovada beneficiilor sociale pe care le primiți: mandat poștal, extras de cont, decizie sau adeverință'] : [])],
+    ...(hasChosen(d, 'benefits', 'romania') || hasChosen(d, 'benefits', 'abroad') ? ['Dovada beneficiilor sociale pe care le primiți: mandat poștal, extras de cont, decizie sau adeverință'] : [])],
   // The registration box is for the institution; "Nr." is printed twice for the partner; signatures are by hand.
   unused: ['office_number', 'office_date', 'partner_idNumberDuplicate', 'signature'],
 };

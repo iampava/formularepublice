@@ -2,7 +2,7 @@
 // Layout names are `<person>.<field>`; persons are applicant, beneficiary, partner, child1-4 and adult1-4.
 // The paper repeats the applicant (chapter 1) as beneficiary (chapter 2) unless they apply for someone else.
 
-import { ROMANIAN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, createNoYesOptions, createOption } from '@formulare/engine/kit';
+import { ROMANIAN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, hasChosen, mirrorFieldsFrom, createNoYesOptions, createOption } from '@formulare/engine/kit';
 import { parseAmount } from '@formulare/engine/amounts';
 import { validateDate } from '@formulare/engine/validators';
 import type { Data, Field, Form, Option, Section, Step, Target, When } from '@formulare/engine/types';
@@ -14,7 +14,7 @@ const createNoneOption = (label: string): Option => ({ ...createOption('none', l
 
 const isForOther: When = (d) => d.role === 'other';
 const isForSelf: When = (d) => Boolean(d.role) && !isForOther(d);
-const hasMember = (kind: string): When => (d) => ['family', 'other'].includes(d.role) && has(d, 'members', kind);
+const hasMember = (kind: string): When => (d) => ['family', 'other'].includes(d.role) && hasChosen(d, 'members', kind);
 const hasPartner = hasMember('partner');
 /** Total number of children / other adults in the family, also when there are more than the paper has room for. */
 const countMembers = (d: Data, kind: 'children' | 'adults'): number =>
@@ -22,9 +22,9 @@ const countMembers = (d: Data, kind: 'children' | 'adults'): number =>
 const hasChild = (i: number): When => (d) => i <= countMembers(d, 'children');
 const hasAdult = (i: number): When => (d) => i <= countMembers(d, 'adults');
 
-const wantsVmi: When = (d) => has(d, 'benefits', 'vmi');
-const wantsEnergy: When = (d) => has(d, 'benefits', 'energy');
-const wantsHeatingOrEnergy: When = (d) => has(d, 'benefits', 'heating') || wantsEnergy(d);
+const wantsVmi: When = (d) => hasChosen(d, 'benefits', 'vmi');
+const wantsEnergy: When = (d) => hasChosen(d, 'benefits', 'energy');
+const wantsHeatingOrEnergy: When = (d) => hasChosen(d, 'benefits', 'heating') || wantsEnergy(d);
 
 // ---- Building blocks
 
@@ -110,7 +110,7 @@ const createOccupationFields = (p: string): Field[] => [
   { key: `${p}_education`, label: 'Ultimele studii absolvite', type: 'choice', req: true, options: EDUCATION.map(([v, l]) => createOption(v, l, `${p}.${v}`)) },
   { key: `${p}_occupation`, label: 'Ocupația (bifați tot ce se potrivește)', type: 'multi', req: true,
     options: [...OCCUPATIONS.map(([v, l]) => createOption(v, l, `${p}.${v}`)), createOption('other', 'Altceva', undefined, 'De exemplu casnic(ă) sau fără loc de muncă.')] },
-  { key: `${p}_otherOccupation`, label: 'Ce anume?', req: true, pdf: `${p}.otherOccupation`, show: (d) => has(d, `${p}_occupation`, 'other') },
+  { key: `${p}_otherOccupation`, label: 'Ce anume?', req: true, pdf: `${p}.otherOccupation`, show: (d) => hasChosen(d, `${p}_occupation`, 'other') },
 ];
 
 /** Chapter 2: repeats the applicant, unless they apply for someone else. */
@@ -173,7 +173,7 @@ const DISABILITY: Option[] = [
   ...SLOTS.map((i): Option => ({ ...createOption(`adult${i}`, i === 1 ? 'Celălalt adult din familie' : `Adultul ${i} din familie`), show: hasAdult(i) })),
 ];
 /** Ticks that still apply after the family changed. */
-const getDisabilities = (d: Data): string[] => DISABILITY.filter((o) => (!o.show || o.show(d)) && has(d, 'disability', o.value)).map((o) => o.value);
+const getDisabilities = (d: Data): string[] => DISABILITY.filter((o) => (!o.show || o.show(d)) && hasChosen(d, 'disability', o.value)).map((o) => o.value);
 const createDisabilityField = (p: string, applies: When): Field => createTickedField(`${p}_disability`, 'Grad de dizabilitate',
   (d) => getDisabilities(d).includes(p) || (p === 'beneficiary' && getDisabilities(d).includes('applicant')),
   (d) => applies(d) && getDisabilities(d).length > 0, `${p}.disabilityNo`, `${p}.disabilityYes`);
@@ -187,7 +187,7 @@ const SOURCES: [string, string, string?][] = [['gas', 'Gaze naturale'], ['therma
 const createSourceOptions = (prefix: string): Option[] => SOURCES.map(([v, l, hint]) => createOption(v, l, `${prefix}.${v}`, hint));
 const SUPPLIERS = ['E.ON Energie', 'Engie', 'Electrica Furnizare', 'Hidroelectrica', 'PPC Energie'];
 const createContractFields = (source: string, title: string, clc: boolean): Field[] =>
-  showWithin((d) => hasHome(d) && wantsHeatingOrEnergy(d) && has(d, 'heating', source), [
+  showWithin((d) => hasHome(d) && wantsHeatingOrEnergy(d) && hasChosen(d, 'heating', source), [
     { key: `${source}_heading`, type: 'heading', label: title },
     { key: `${source}_supplier`, label: 'Furnizorul', req: true, pdf: `heat.${source}Supplier`, suggest: source === 'thermal' ? undefined : SUPPLIERS },
     { key: `${source}_code`, label: clc ? 'Codul de client' : 'Codul titularului de contract', w: clc ? 3 : 6, req: true, pdf: `heat.${source}Code` },
@@ -217,7 +217,7 @@ export function getTotalIncome(d: Data): number | undefined {
 }
 
 const ASSETS = ['buildings', 'land', 'oldVehicles', 'newCar', 'boat'];
-const isPaidDirectly: When = (d) => wantsVmi(d) || (wantsHeatingOrEnergy(d) && hasHome(d) && (has(d, 'heating', 'solid') || (wantsEnergy(d) && has(d, 'otherUse', 'solid'))));
+const isPaidDirectly: When = (d) => wantsVmi(d) || (wantsHeatingOrEnergy(d) && hasHome(d) && (hasChosen(d, 'heating', 'solid') || (wantsEnergy(d) && hasChosen(d, 'otherUse', 'solid'))));
 
 const createOccupationSection = (p: string, title: Field[], show: When): Section => ({ fields: showWithin(show, [...title, ...createOccupationFields(p)]) });
 
@@ -299,10 +299,10 @@ const form: Form = {
       { key: 'past', type: 'multi', label: 'Bifați tot ce s-a primit', req: true, options: [
         createNoneOption('Niciunul'), createOption('vmi', 'Venit minim de incluziune', 'beneficiary.past.vmi'), createOption('energy', 'Supliment pentru energie', 'beneficiary.past.energy'),
         createOption('heating', 'Ajutor pentru încălzire, în sezonul rece anterior', 'beneficiary.past.heating')] },
-      { key: 'pastHeating', type: 'multi', label: 'Ajutorul de încălzire a fost pentru', req: true, show: (d) => has(d, 'past', 'heating'), options: [
+      { key: 'pastHeating', type: 'multi', label: 'Ajutorul de încălzire a fost pentru', req: true, show: (d) => hasChosen(d, 'past', 'heating'), options: [
         createOption('gas', 'Gaze naturale', 'beneficiary.past.gas'), createOption('thermal', 'Energie termică', 'beneficiary.past.thermal'),
         createOption('solid', 'Lemne, cărbuni', 'beneficiary.past.solid'), createOption('electric', 'Energie electrică', 'beneficiary.past.electric')] },
-      createTickedField('pastAny', 'A beneficiat de drepturi de asistență socială', (d) => !has(d, 'past', 'none'), (d) => Boolean(d.past?.length), 'beneficiary.past.no', 'beneficiary.past.yes'),
+      createTickedField('pastAny', 'A beneficiat de drepturi de asistență socială', (d) => !hasChosen(d, 'past', 'none'), (d) => Boolean(d.past?.length), 'beneficiary.past.no', 'beneficiary.past.yes'),
     ] }] },
 
     { group: 'Locuința', title: 'Cum este locuința?', sections: [{ fields: [
@@ -333,7 +333,7 @@ const form: Form = {
     { group: 'Locuința', title: 'Cu ce vă încălziți?', show: hasHome, sections: [
       { fields: showWithin(hasHome, [
         { key: 'heating', type: 'multi', label: 'Locuința se încălzește cu', req: true, options: createSourceOptions('heat') },
-        { key: 'invoiceNote', type: 'note', label: 'Codurile de mai jos sunt pe factură.', show: (d) => wantsHeatingOrEnergy(d) && ['gas', 'thermal', 'electric'].some((s) => has(d, 'heating', s)) }]) },
+        { key: 'invoiceNote', type: 'note', label: 'Codurile de mai jos sunt pe factură.', show: (d) => wantsHeatingOrEnergy(d) && ['gas', 'thermal', 'electric'].some((s) => hasChosen(d, 'heating', s)) }]) },
       { fields: createContractFields('gas', 'Contractul de gaze', true) },
       { fields: createContractFields('thermal', 'Contractul de energie termică', false) },
       { fields: createContractFields('electric', 'Contractul de energie electrică', true) },
@@ -367,8 +367,8 @@ const form: Form = {
         createOption('boat', 'Șalupă, barcă cu motor, iaht sau altă ambarcațiune', 'assets.boat', 'Nu bifați dacă locuiți în Delta Dunării și vă trebuie pentru transport.'),
         createOption('farming', 'Venituri impozabile din agricultură, silvicultură sau piscicultură'),
         createOption('savings', 'Economii mari în bancă', 'bankSavings', 'Conturi sau depozite care adună peste 3 câștiguri salariale medii brute, conform legii asigurărilor sociale de stat. Suma o aflați de la instituție.')] },
-      createTickedField('ownsAssets', 'Deține bunuri din listă', (d) => ASSETS.some((a) => has(d, 'assets', a)), (d) => Boolean(d.assets?.length), 'assets.no', 'assets.yes'),
-      createTickedField('farmIncome', 'Venituri din agricultură', (d) => has(d, 'assets', 'farming'), (d) => Boolean(d.assets?.length), 'farm.no', 'farm.yes'),
+      createTickedField('ownsAssets', 'Deține bunuri din listă', (d) => ASSETS.some((a) => hasChosen(d, 'assets', a)), (d) => Boolean(d.assets?.length), 'assets.no', 'assets.yes'),
+      createTickedField('farmIncome', 'Venituri din agricultură', (d) => hasChosen(d, 'assets', 'farming'), (d) => Boolean(d.assets?.length), 'farm.no', 'farm.yes'),
     ] }] },
 
     { group: 'Final', title: 'Cum doriți să primiți banii?', show: isPaidDirectly, sections: [{ fields: showWithin(isPaidDirectly, [

@@ -6,7 +6,7 @@
 // Not supported, so left out of layout.json: motorcycles (they fit in more than one table), tractors, buses, vehicles that are only
 // registered by the city, more than two vehicles of a kind, and the block for companies.
 
-import { createAddressFields, isAlwaysTrue, combineConditions, has, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { createAddressFields, isAlwaysTrue, combineConditions, hasChosen, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import { parseAmount } from '@formulare/engine/amounts';
 import type { Data, Field, Form, Section, Step, When } from '@formulare/engine/types';
 
@@ -156,7 +156,7 @@ const PAPERS_ON_PAPER: Record<string, string> = {
   registration: 'Certificatul de înmatriculare', marriage: 'Certificatul de căsătorie', taxClearance: 'Certificatul de atestare fiscală',
 };
 const createAttachmentField = (line: number): Field => createWrittenField(`attachment${line}`, 'Anexez', `attachment${line}`, (d) => {
-  const chosen = PAPERS.filter((p) => has(d, 'papers', p.value)).map((p) => PAPERS_ON_PAPER[p.value]);
+  const chosen = PAPERS.filter((p) => hasChosen(d, 'papers', p.value)).map((p) => PAPERS_ON_PAPER[p.value]);
   return chosen.filter((_, i) => i % 4 === line - 1).join(', ') || undefined; // more than four: two on a line
 });
 

@@ -3,7 +3,7 @@
 // The list of papers and the ways to submit come from .../persoane-fizice on the same site.
 // The words in italics on the paper (from "Subscrisa" to "reprezentată prin") are for companies only. Printed words to choose from are underlined.
 
-import { isAlwaysTrue, getBankFromIban, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { isAlwaysTrue, getBankFromIban, hasChosen, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Form, When } from '@formulare/engine/types';
 import { fillLines } from '../local-tax-certificate/form';
 import { ID_TYPES, createAddressQuestions, is, isFilled, joinParts, formatReadableDate, getStreetLine, getToday, createUnderlineField, getVillageOrSector, createWrittenField } from '../land-tax/shared';
@@ -32,7 +32,7 @@ const PAPERS: [value: string, label: string, hint: string | undefined, attach: s
   ['other', 'Altceva', undefined, ''],
 ];
 const getPapers = (d: Data): string[] => PAPERS
-  .filter(([value, , , , show]) => has(d, 'papers', value) && (!show || show(d)))
+  .filter(([value, , , , show]) => hasChosen(d, 'papers', value) && (!show || show(d)))
   .map(([value, , , attach]) => (value === 'other' ? d.otherPaper ?? '' : attach)).filter(Boolean);
 
 const getHomeLine = (d: Data) => joinParts([getStreetLine('home', d), d.home_sector && /^bucure/i.test(`${d.home_county ?? ''}`) ? `sector ${d.home_sector}` : d.home_village,
@@ -118,7 +118,7 @@ const form: Form = {
       group: 'Actele', title: 'Ce acte depuneți cu cererea?', intro: 'Le trecem pe formular. Bifați doar ce depuneți.',
       sections: [{ fields: [
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...createOption(value, label, undefined, hint), show })) },
-        { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
+        { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => hasChosen(d, 'papers', 'other') },
         ...PAPER_LINES.map((_, i) => createWrittenField(`papers_line${i + 1}`, (d) => fillLines(getPapers(d).join('; '), PAPER_LINES)[i])),
       ] }],
     },

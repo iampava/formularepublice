@@ -6,7 +6,7 @@
 // who can't read or write, the tax number and agricultural register, and what the tax office fills in (zone, rank, officer).
 // The paper has room for three owners; with more, it asks for a second declaration.
 
-import { COUNTIES, ROMANIAN_IDS, isAlwaysTrue, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { COUNTIES, ROMANIAN_IDS, isAlwaysTrue, hasChosen, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 
 /** A paper to attach: how we ask for it, how it is written on the declaration, and when it applies. */
@@ -110,7 +110,7 @@ const ROOMS: [value: string, label: string, hint: string, title: string][] = [
   ['living', 'Camere în care se locuiește, la subsol, demisol sau mansardă', '', 'Camerele de la subsol, demisol sau mansardă'],
   ['storage', 'Alte încăperi la subsol, demisol sau mansardă', 'Folosite pentru altceva decât locuit: boxă, pivniță', 'Celelalte încăperi de la subsol, demisol sau mansardă'],
 ];
-const hasRoom = (room: string): When => (d) => has(d, 'extras', room);
+const hasRoom = (room: string): When => (d) => hasChosen(d, 'extras', room);
 
 const createAreaFields = (what: string, applies: When): Field[] => showOnlyWhen(applies, [
   { key: `${what}_built`, label: 'Suprafața construită desfășurată (m²)', w: 3, check: 'number', numeric: true, req: (d) => !d[`${what}_usable`], hint: 'Toate nivelurile, cu tot cu pereți' },
@@ -128,7 +128,7 @@ const COLUMNS: Record<string, { what: string; applies: When }> = {
 };
 /** The paper only has "yes" for all four installations together. */
 const hasAllInstallations = (d: Data, what: string): boolean | undefined => {
-  if (what === 'home') return d.installations?.length ? INSTALLATIONS.every((i) => has(d, 'installations', i)) : undefined;
+  if (what === 'home') return d.installations?.length ? INSTALLATIONS.every((i) => hasChosen(d, 'installations', i)) : undefined;
   return d[`${what}_installations`] ? d[`${what}_installations`] === 'yes' : undefined;
 };
 const table = Object.entries(COLUMNS).flatMap(([column, { what, applies }]) => [
@@ -241,7 +241,7 @@ export function createBuildingTaxForm(office: Office): Form {
 
   const getApplicablePapers = (d: Data) => office.papers.filter((p) => !p.show || p.show(d));
   const createPaperLine = (line: number): Field => createWrittenField(`paper${line}`, (d) => getApplicablePapers(d)
-    .filter((p) => has(d, 'papers', p.value)).filter((_, i) => i % office.paperLines === line - 1).map((p) => p.onPaper).join(', ') || undefined);
+    .filter((p) => hasChosen(d, 'papers', p.value)).filter((_, i) => i % office.paperLines === line - 1).map((p) => p.onPaper).join(', ') || undefined);
 
   return {
     prepare: [

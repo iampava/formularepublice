@@ -5,16 +5,16 @@
 // five are instructions). ANAF draws the letter boxes for the year and tax IDs as form inputs, which the app removes,
 // so those five drawings were moved into the page itself. It renders identically to the original.
 
-import { createAddressFields, isAlwaysTrue, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { createAddressFields, isAlwaysTrue, hasChosen, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, TextSpot, When } from '@formulare/engine/types';
 import layout from './layout.json';
 
 // ---- When things apply
 
-const hasScholarship: When = (d) => has(d, 'special', 'scholarship');
-const isSplit: When = (d) => has(d, 'special', 'split');
-const hasProxy: When = (d) => has(d, 'special', 'proxy');
-const usesNif: When = (d) => has(d, 'special', 'nif');
+const hasScholarship: When = (d) => hasChosen(d, 'special', 'scholarship');
+const isSplit: When = (d) => hasChosen(d, 'special', 'split');
+const hasProxy: When = (d) => hasChosen(d, 'special', 'proxy');
+const usesNif: When = (d) => hasChosen(d, 'special', 'nif');
 /** Everyone supports an organisation, except people who only want a scholarship refunded. */
 const hasOrg: When = (d) => Boolean(d.special?.length) && (!hasScholarship(d) || isSplit(d) || d.alsoOrg === 'yes');
 const isSingle: When = (d) => hasOrg(d) && !isSplit(d);

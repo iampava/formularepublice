@@ -3,7 +3,7 @@
 // `pdf` names refer to layout.json; `mirror` = take the answer from another question.
 
 import * as kit from '@formulare/engine/kit';
-import { BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, createNoYesOptions, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, hasChosen, mirrorFieldsFrom, createNoYesOptions, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 
 /** The document types listed in the footnote of this form. */
@@ -99,15 +99,15 @@ const createChildStep = (i: number): Step => {
 const PAPERS: { key: string; label: string; when: When }[] = [
   { key: 'birthCertificate', label: 'Copia certificatului de naștere al copilului', when: (d) => Boolean(d.childCount && d.role) },
   { key: 'applicantId', label: 'Copia actului dvs. de identitate', when: (d) => Boolean(d.childCount && d.role) },
-  { key: 'familyBooklet', label: 'Livretul de familie', when: (d) => has(d, 'extraPapers', 'familyBooklet') },
-  { key: 'divorceRuling', label: 'Hotărârea judecătorească de încredințare a copilului în caz de divorț', when: combineConditions(isParent, (d) => has(d, 'extraPapers', 'divorceRuling')) },
+  { key: 'familyBooklet', label: 'Livretul de familie', when: (d) => hasChosen(d, 'extraPapers', 'familyBooklet') },
+  { key: 'divorceRuling', label: 'Hotărârea judecătorească de încredințare a copilului în caz de divorț', when: combineConditions(isParent, (d) => hasChosen(d, 'extraPapers', 'divorceRuling')) },
   { key: 'preAdoptionRuling', label: 'Hotărârea judecătorească de încredințare în vederea adopției', when: isAny('preAdoption') },
   { key: 'adoptionRuling', label: 'Hotărârea judecătorească de încuviințare a adopției', when: isAny('adoptiveParent') },
-  { key: 'placementRuling', label: 'Hotărârea instanței sau a comisiei pentru protecția copilului privind plasamentul', when: (d) => isInPlacement(d) && has(d, 'placementPaper', 'regular') },
-  { key: 'emergencyPlacement', label: 'Dispoziția DGASPC sau hotărârea instanței privind plasamentul în regim de urgență', when: (d) => isInPlacement(d) && has(d, 'placementPaper', 'emergency') },
+  { key: 'placementRuling', label: 'Hotărârea instanței sau a comisiei pentru protecția copilului privind plasamentul', when: (d) => isInPlacement(d) && hasChosen(d, 'placementPaper', 'regular') },
+  { key: 'emergencyPlacement', label: 'Dispoziția DGASPC sau hotărârea instanței privind plasamentul în regim de urgență', when: (d) => isInPlacement(d) && hasChosen(d, 'placementPaper', 'emergency') },
   { key: 'guardianshipRuling', label: 'Hotărârea judecătorească de instituire a tutelei (sau dispoziția autorității tutelare emisă până la 31 decembrie 2004)', when: isAny('guardian') },
   { key: 'curatorship', label: 'Dispoziția autorității tutelare de instituire a curatelei', when: isAny('curator') },
-  { key: 'deathCertificate', label: 'Actul de deces al unuia dintre părinți', when: (d) => otherParentDied(d) || (!isParent(d) && has(d, 'extraPapers', 'deathCertificate')) },
+  { key: 'deathCertificate', label: 'Actul de deces al unuia dintre părinți', when: (d) => otherParentDied(d) || (!isParent(d) && hasChosen(d, 'extraPapers', 'deathCertificate')) },
   { key: 'disabilityCertificate', label: 'Certificatul de handicap al copilului', when: hasDisability },
 ];
 const getPapers = (d: Data) => PAPERS.filter((p) => p.when(d)).map((p) => p.label);

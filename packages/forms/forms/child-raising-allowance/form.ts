@@ -3,7 +3,7 @@
 
 import { validateCnp } from '@formulare/engine/validators';
 import * as kit from '@formulare/engine/kit';
-import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, showOnlyWhen } from '@formulare/engine/kit';
+import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, hasChosen, mirrorFieldsFrom, showOnlyWhen } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
 
@@ -127,7 +127,7 @@ const createYearPeriodFields = (k: string, from: number, to: number, show: When)
 
 const createWorkedFields = (p: string, [no, yes, inRomania, inEu]: [number, number, number, number], t: number): Field[] => {
   const createPlaceFields = (where: string, title: string, from: number): Field[] => {
-    const isHere: When = (d) => d[`${p}_worked`] === 'yes' && has(d, `${p}_where`, where);
+    const isHere: When = (d) => d[`${p}_worked`] === 'yes' && hasChosen(d, `${p}_where`, where);
     return [{ key: `${p}_${where}_h`, type: 'heading', label: title, show: isHere }, ...createYearPeriodFields(`${p}_${where}`, from, from + 1, isHere)];
   };
   return [
@@ -227,7 +227,7 @@ const form: Form = {
       sections: [{ fields: [...createContactFields('applicant', 25), ...createMoreContactFields('applicant', 25),
         // Applying for yourself: asked in "Situații mai rare".
         { key: 'applicant_abroad', label: 'Locuiți de obicei în afara României?', type: 'choice', req: true, show: isNotSelf, options: createNoYesOptions(3, 4),
-          derive: { when: (d) => !isNotSelf(d), get: (d) => (d.rare?.length ? (has(d, 'rare', 'livesAbroad') ? 'yes' : 'no') : undefined) } },
+          derive: { when: (d) => !isNotSelf(d), get: (d) => (d.rare?.length ? (hasChosen(d, 'rare', 'livesAbroad') ? 'yes' : 'no') : undefined) } },
         ...showOnlyWhen(isNotSelf, createAbroadPlaceFields('applicantAway', 17, (d) => d.applicant_abroad === 'yes')).map((f) => ({ ...f, pdf: undefined }))] }],
     },
 
@@ -277,7 +277,7 @@ const form: Form = {
           createOption('employee', 'Salariat', 22), createOption('selfEmployed', 'Independent', 21), createOption('student', 'Student', 19), createOption('pupil', 'Elev', 18),
           createOption('unemployed', 'Șomer', 23), createOption('homemaker', 'Casnic(ă)', 27), createOption('noJob', 'Fără loc de muncă', 26), createOption('farmer', 'Lucrător agricol', 20),
           createOption('casual', 'Lucrător ocazional', 24), createOption('pensioner', 'Pensionar', 25), createOption('other', 'Altceva', 28)] },
-        { key: 'occupationOther', label: 'Ce anume?', req: true, pdf: getTextName(60), show: (d) => has(d, 'occupation', 'other') }] }],
+        { key: 'occupationOther', label: 'Ce anume?', req: true, pdf: getTextName(60), show: (d) => hasChosen(d, 'occupation', 'other') }] }],
     },
     {
       group: 'Munca', title: 'Înainte de nașterea copilului', intro: 'De aceste răspunsuri depinde dreptul la indemnizație.',
@@ -305,18 +305,18 @@ const form: Form = {
           createFieldFromList('worksAbroad', 'Lucrează în străinătate', 'rare', 'worksAbroad', 29, 30),
           createFieldFromList('personalAssistant', 'Asistent personal', 'rare', 'personalAssistant', 91, 90),
           createFieldFromList('article42', 'Indemnizația art. 42', 'rare', 'article42', 93, 92),
-          ...createAbroadPlaceFields('abroadHome', 0, (d) => has(d, 'rare', 'livesAbroad')).map((f) => ({ ...f, pdf: undefined })),
-          { key: 'pastBenefits', type: 'multi', label: 'Ce a mai primit?', req: true, show: (d) => has(d, 'rare', 'received'), options: PAST_BENEFITS.map((b) => createOption(b.k, b.label, b.box)) },
-          ...PAST_BENEFITS.flatMap((b) => showOnlyWhen((d) => has(d, 'rare', 'received') && has(d, 'pastBenefits', b.k), [
+          ...createAbroadPlaceFields('abroadHome', 0, (d) => hasChosen(d, 'rare', 'livesAbroad')).map((f) => ({ ...f, pdf: undefined })),
+          { key: 'pastBenefits', type: 'multi', label: 'Ce a mai primit?', req: true, show: (d) => hasChosen(d, 'rare', 'received'), options: PAST_BENEFITS.map((b) => createOption(b.k, b.label, b.box)) },
+          ...PAST_BENEFITS.flatMap((b) => showOnlyWhen((d) => hasChosen(d, 'rare', 'received') && hasChosen(d, 'pastBenefits', b.k), [
             { key: `past_${b.k}_t`, type: 'heading', label: b.label }, ...createPeriodFields(`past_${b.k}`, b.t, b.t + 1)])),
           { key: 'noPastBenefits', label: 'Fără beneficii anterioare', type: 'choice', options: [createOption('no', 'Nu', 89)],
-            derive: { when: isAlwaysTrue, get: (d) => (d.rare?.length && !has(d, 'rare', 'received') ? 'no' : undefined) } },
+            derive: { when: isAlwaysTrue, get: (d) => (d.rare?.length && !hasChosen(d, 'rare', 'received') ? 'no' : undefined) } },
           // Where on paper the address abroad goes: A3 for the applicant, C3 for the person they act for.
           ...(['City', 'Country'] as const).flatMap((part, i): Field[] => [
             { key: `applicant_abroad${part}`, label: 'Reședința în străinătate (A3)', pdf: getTextName(17 + i), derive: { when: isAlwaysTrue, get: (d) =>
-              (isSelf(d) ? (has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) : d.applicant_abroad === 'yes' ? d[`applicantAway_abroad${part}`] : undefined) } },
+              (isSelf(d) ? (hasChosen(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) : d.applicant_abroad === 'yes' ? d[`applicantAway_abroad${part}`] : undefined) } },
             { key: `beneficiary_abroad${part}`, label: 'Reședința în străinătate (C3)', pdf: getTextName(46 + i), derive: { when: isAlwaysTrue, get: (d) =>
-              ((isNotSelf(d) || isCopiedToC(d)) && has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) } }]),
+              ((isNotSelf(d) || isCopiedToC(d)) && hasChosen(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) } }]),
         ] },
       ],
     },
