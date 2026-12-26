@@ -57,24 +57,6 @@
         "!packages/importer/test/analyze.test.ts"
       ]
     },
-    // Files that still return undefined when nothing is found.
-    {
-      "path": "./biome-plugins/no-return-undefined.grit",
-      "includes": [
-        "**",
-        "!packages/engine/src/model.ts",
-        "!packages/forms/forms/anaf-form-230/form.ts",
-        "!packages/forms/forms/car-sale-contract/price.ts",
-        "!packages/forms/forms/child-raising-allowance/form.ts",
-        "!packages/forms/forms/constanta-vehicle-deregistration/form.ts",
-        "!packages/forms/forms/constanta-vehicle-tax/form.ts",
-        "!packages/forms/forms/emergency-aid/form.ts",
-        "!packages/forms/forms/iasi-social-housing/housing.ts",
-        "!packages/forms/forms/land-tax/form.ts",
-        "!packages/forms/forms/land-tax/shared.ts",
-        "!packages/forms/forms/minimum-income-heating/form.ts"
-      ]
-    },
     // Files that still have single-letter names.
     {
       "path": "./biome-plugins/no-single-letter-name.grit",
