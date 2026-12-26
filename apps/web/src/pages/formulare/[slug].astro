@@ -4,7 +4,7 @@ import Crumbs from '@/components/Crumbs.astro';
 import FormApp from '@/components/form/FormApp';
 import { FormCard } from '@/components/FormCard';
 import Base from '@/layouts/Base.astro';
-import { cityPath, formPath, institutionPath } from '@/lib/paths';
+import { getCityPath, getFormPath, getInstitutionPath } from '@/lib/paths';
 
 export const getStaticPaths = () => catalog.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
 
@@ -26,7 +26,7 @@ const related = catalog
   .slice(0, 4);
 ---
 <Base title={entry.seoTitle} description={`${entry.description} Completați online, gratuit și fără cont, apoi descărcați PDF-ul gata de semnat.`} image={`og/${entry.slug}.png`}>
-  <Crumbs trail={[{ name: institution, path: institutionPath(institution) }, { name: title, path: formPath(entry.slug) }]} />
+  <Crumbs trail={[{ name: institution, path: getInstitutionPath(institution) }, { name: title, path: getFormPath(entry.slug) }]} />
   <main>
     <FormApp entry={{ id, title, institution, preview }} prepare={form.prepare} client:load />
     <noscript><p class="mx-auto max-w-5xl px-5 py-8">Completarea are nevoie de JavaScript. Puteți descărca mai jos formularul gol.</p></noscript>
@@ -74,7 +74,7 @@ const related = catalog
         <section>
           <h2 class="text-3xl font-bold">V-ar putea folosi și</h2>
           <ul class="mt-6 grid gap-5 md:grid-cols-2">{related.map((f) => <li><FormCard form={f} /></li>)}</ul>
-          {entry.cities.map((city) => <p class="mt-6"><a class="font-semibold text-primary underline underline-offset-4" href={cityPath(city)}>Toate formularele pentru {city}</a></p>)}
+          {entry.cities.map((city) => <p class="mt-6"><a class="font-semibold text-primary underline underline-offset-4" href={getCityPath(city)}>Toate formularele pentru {city}</a></p>)}
         </section>
       )}
     </div>

@@ -58,7 +58,7 @@ This is the point of the project. A form that merely mirrors the paper is not do
 - One topic per screen, about 1–8 fields, titled with a plain question ("Unde locuiți?"). Group screens with `group`.
 - Everyday Romanian with correct diacritics (ș, ț), polite "dvs.". If the paper's term matters, mention it in a hint.
 - Never ask for something you can work out (`derive`, `mirror`) or suggest (`fills`): bank from IBAN, same address, surname.
-- Fold rare Nu/Da questions into one "Se aplică ceva din listă?" checklist with an exclusive "Nimic din listă" (`fromList`).
+- Fold rare Nu/Da questions into one "Se aplică ceva din listă?" checklist with an exclusive "Nimic din listă" (`createFieldFromList`).
 - Only what is truly mandatory gets `req`. Hide what doesn't apply (`show`).
 - These are legal declarations: never pre-answer a declaration. Until the user answers, nothing gets ticked.
 - Don't invent rules, deadlines, amounts or legal advice. Say only what the form or an official source says.

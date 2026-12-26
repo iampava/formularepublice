@@ -14,7 +14,7 @@ export function wrap(text: string, count: number, width: number): string[] {
   }
 }
 
-export const sentence = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
+export const endSentence = (text: string) => (/[.!?…]$/.test(text) ? text : `${text}.`);
 
 /** 2024-03-05 -> 05.03.2024 */
 export const formatDate = (iso = '') => iso.split('-').reverse().join('.');

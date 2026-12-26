@@ -8,36 +8,36 @@ import { afterAll, describe, test } from 'vitest';
 import { z } from 'zod';
 import { layoutSchema } from '@formulare/engine/schemas';
 import type { CheckSpot, TextSpot } from '@formulare/engine/types';
-import { UnusablePdf, analyze, toLayout } from '../src/analyze.ts';
-import { ROOT, formDir } from '../src/paths.ts';
+import { UnusablePdf, analyze, convertToLayout } from '../src/analyze.ts';
+import { ROOT, getFormDir } from '../src/paths.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'importer-'));
 afterAll(() => rmSync(tmp, { recursive: true }));
 
-const middle = (s: TextSpot | CheckSpot) => ('check' in s ? s.check : [s.x + s.w / 2, s.y]);
-const near = (actual: number, expected: number, tolerance: number, what: string) =>
+const getMiddle = (s: TextSpot | CheckSpot) => ('check' in s ? s.check : [s.x + s.w / 2, s.y]);
+const assertNear = (actual: number, expected: number, tolerance: number, what: string) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${what}: ${actual} instead of ${expected}`);
 
 /** Compares with a layout checked by hand: every place found, right kind, right number of boxes, right position. */
 async function compare(form: string, sameCells: (name: string) => boolean = () => true) {
-  const truth = layoutSchema.parse(JSON.parse(readFileSync(join(formDir(form), 'layout.json'), 'utf8')));
-  const found = Object.values(toLayout((await analyze(join(formDir(form), 'template.pdf'))).items));
+  const truth = layoutSchema.parse(JSON.parse(readFileSync(join(getFormDir(form), 'layout.json'), 'utf8')));
+  const found = Object.values(convertToLayout((await analyze(join(getFormDir(form), 'template.pdf'))).items));
   for (const [name, spot] of Object.entries(truth)) {
-    const [x, y] = middle(spot);
-    const distance = (f: TextSpot | CheckSpot) => Math.hypot((middle(f)[0] - x) / 3, middle(f)[1] - y);
-    const best = found.filter((f) => f.page === spot.page && 'check' in f === 'check' in spot).sort((a, b) => distance(a) - distance(b))[0];
-    assert.ok(best && distance(best) < 5, `${name} not found`);
+    const [x, y] = getMiddle(spot);
+    const getDistance = (f: TextSpot | CheckSpot) => Math.hypot((getMiddle(f)[0] - x) / 3, getMiddle(f)[1] - y);
+    const best = found.filter((f) => f.page === spot.page && 'check' in f === 'check' in spot).sort((a, b) => getDistance(a) - getDistance(b))[0];
+    assert.ok(best && getDistance(best) < 5, `${name} not found`);
     if ('check' in spot || 'check' in best) {
-      near(middle(best)[0], x, 0.8, `${name} x`);
-      near(middle(best)[1], y, 0.8, `${name} y`);
+      assertNear(getMiddle(best)[0], x, 0.8, `${name} x`);
+      assertNear(getMiddle(best)[1], y, 0.8, `${name} y`);
       continue;
     }
-    near(best.y, spot.y, 1, `${name} y`);
+    assertNear(best.y, spot.y, 1, `${name} y`);
     if (!sameCells(name)) continue;
     assert.equal(best.cells, spot.cells, `${name} boxes`);
-    near(best.x, spot.x, spot.cells ? 0.7 : 3, `${name} x`);
+    assertNear(best.x, spot.x, spot.cells ? 0.7 : 3, `${name} x`);
     // Hand-measured dotted lines may stop earlier or later than the dots.
-    near(best.w, spot.w, spot.cells ? 1 : 20, `${name} width`);
+    assertNear(best.w, spot.w, spot.cells ? 1 : 20, `${name} width`);
   }
 }
 
@@ -51,34 +51,34 @@ test('flat PDF with drawn and typed places', { timeout: 30_000 }, async () => {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const page = doc.addPage([400, 400]);
-  const text = (s: string, x: number, y: number) => page.drawText(s, { x, y, size: 10, font });
-  const line = (x0: number, y0: number, x1: number, y1: number, gray = 0, dashArray?: number[]) =>
+  const drawText = (s: string, x: number, y: number) => page.drawText(s, { x, y, size: 10, font });
+  const drawLine = (x0: number, y0: number, x1: number, y1: number, gray = 0, dashArray?: number[]) =>
     page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y1 }, thickness: 0.8, color: rgb(gray, gray, gray), dashArray });
 
-  text('Nume', 20, 350);
-  line(80, 350, 220, 350, 0.75);
-  for (let i = 0; i <= 10; i++) line(80 + 14 * i, 350, 80 + 14 * i, 355, 0.75);
+  drawText('Nume', 20, 350);
+  drawLine(80, 350, 220, 350, 0.75);
+  for (let i = 0; i <= 10; i++) drawLine(80 + 14 * i, 350, 80 + 14 * i, 355, 0.75);
   page.drawRectangle({ x: 20, y: 320, width: 12, height: 12, borderWidth: 0.8, borderColor: rgb(0, 0, 0) });
-  text('Da', 38, 322);
-  text('Strada', 20, 290);
-  line(80, 290, 200, 290, 0, [1, 2]);
-  text('Bloc ______________', 20, 260);
-  text('CNP |_|_|_|_|', 20, 230);
-  text('|_| Nu', 20, 200);
-  text('Telefon ....................', 20, 170);
-  text('Underlined heading', 20, 140);
-  line(20, 138.5, 110, 138.5);
+  drawText('Da', 38, 322);
+  drawText('Strada', 20, 290);
+  drawLine(80, 290, 200, 290, 0, [1, 2]);
+  drawText('Bloc ______________', 20, 260);
+  drawText('CNP |_|_|_|_|', 20, 230);
+  drawText('|_| Nu', 20, 200);
+  drawText('Telefon ....................', 20, 170);
+  drawText('Underlined heading', 20, 140);
+  drawLine(20, 138.5, 110, 138.5);
   const file = join(tmp, 'flat.pdf');
   writeFileSync(file, await doc.save());
 
-  const layout = toLayout((await analyze(file)).items) as Record<string, any>;
+  const layout = convertToLayout((await analyze(file)).items) as Record<string, any>;
   assert.deepEqual(Object.keys(layout), ['p1_lastName', 'p1_yes', 'p1_street', 'p1_building', 'p1_cnp', 'p1_no', 'p1_phone']);
   assert.equal(layout.p1_lastName.cells, 10);
-  near(layout.p1_lastName.x, 80, 0.3, 'boxes x');
-  near(layout.p1_lastName.w, 140, 0.5, 'boxes width');
-  near(layout.p1_yes.check[0], 26, 0.3, 'tick x');
-  near(layout.p1_yes.check[1], 326, 0.3, 'tick y');
-  near(layout.p1_street.w, 120, 2, 'dashed line width');
+  assertNear(layout.p1_lastName.x, 80, 0.3, 'boxes x');
+  assertNear(layout.p1_lastName.w, 140, 0.5, 'boxes width');
+  assertNear(layout.p1_yes.check[0], 26, 0.3, 'tick x');
+  assertNear(layout.p1_yes.check[1], 326, 0.3, 'tick y');
+  assertNear(layout.p1_street.w, 120, 2, 'dashed line width');
   assert.equal(layout.p1_cnp.cells, 4);
 });
 

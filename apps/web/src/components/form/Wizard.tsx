@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { isVisible, stepErrors } from '@formulare/engine/model';
+import { isVisible, getStepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout, Step } from '@formulare/engine/types';
 import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
@@ -22,8 +22,8 @@ interface Props {
   onExit: () => void;
 }
 
-const toErrors = (step: Step, data: Data): FieldErrors<Data> =>
-  Object.fromEntries(stepErrors(step, data).map(({ field, error }) => [field.key, { type: 'validate', message: error }]));
+const convertToErrors = (step: Step, data: Data): FieldErrors<Data> =>
+  Object.fromEntries(getStepErrors(step, data).map(({ field, error }) => [field.key, { type: 'validate', message: error }]));
 
 export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onExit }: Props) {
   const [current, setCurrent] = useState(initial.step);
@@ -36,7 +36,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
     defaultValues: initial.data,
     mode: 'onTouched',
     resolver: (values) => {
-      const errors = toErrors(step, values);
+      const errors = convertToErrors(step, values);
       return Object.keys(errors).length ? { values: {}, errors } : { values, errors: {} };
     },
   });
@@ -74,7 +74,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
     else go(previous);
   };
 
-  const problems = rhf.formState.submitCount > 0 ? stepErrors(step, data).length : 0;
+  const problems = rhf.formState.submitCount > 0 ? getStepErrors(step, data).length : 0;
   const sections = step.sections.map((section, i) => section.fields.some((f) => isVisible(f, data)) && (
     <section key={i}>
       {section.title && <h2 className="mb-5 text-2xl font-semibold">{section.title}</h2>}

@@ -3,7 +3,7 @@
 // https://www.primaria-iasi.ro (published there on 15 July 2021).
 
 import type { Form } from '@formulare/engine/types';
-import { defaults, finalStep, isMarried, papersStep, papersToAttach, peopleSteps, personRow, signAndSubmit } from '../iasi-social-housing/housing';
+import { createDefaults, createFinalStep, isMarried, createPapersStep, getPapersToAttach, peopleSteps, createPersonRow, getSigningInstructions } from '../iasi-social-housing/housing';
 import type { Paper } from '../iasi-social-housing/housing';
 
 const PAPERS: Paper[] = [
@@ -24,19 +24,19 @@ const PAPERS: Paper[] = [
 const form: Form = {
   prepare: ['Buletinul dvs.', 'Dacă sunteți căsătorit(ă): buletinul soțului sau al soției', 'Actele pe care le depuneți cu cererea, ca să le bifați. Lista o vedeți și la final.'],
   fileName: (d) => ['cerere-locuinta-anl', d.applicant_name].filter(Boolean).join('-'),
-  defaults,
+  defaults: createDefaults,
   steps: [
     ...peopleSteps,
-    papersStep(PAPERS),
-    finalStep([...personRow('applicant', () => 'applicant'), ...personRow('spouse', () => 'spouse')]),
+    createPapersStep(PAPERS),
+    createFinalStep([...createPersonRow('applicant', () => 'applicant'), ...createPersonRow('spouse', () => 'spouse')]),
   ],
   after: (d) => [
-    ...signAndSubmit(d),
+    ...getSigningInstructions(d),
     'Pentru punctaj se adaugă și alte acte. Lista este în Anexa 2 la HCL Iași 13/2019, afișată la Direcția Fond Locativ, șos. Națională nr. 43, etajul 1.',
     'În fiecare an trebuie să dovediți că lucrați în municipiul Iași.',
     'Anunțați schimbările (locuință, loc de muncă, membri ai familiei, studii, venituri) și înlocuiți actele care expiră.',
   ],
-  attachments: (d) => papersToAttach(PAPERS, d),
+  attachments: (d) => getPapersToAttach(PAPERS, d),
 };
 
 export default form;

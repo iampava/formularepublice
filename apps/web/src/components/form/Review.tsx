@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Download as DownloadIcon, LoaderCircle, Paperclip } from 'lucide-react';
 import fontUrl from '@formulare/engine/font.ttf?url';
-import { stepErrors } from '@formulare/engine/model';
+import { getStepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout } from '@formulare/engine/types';
 import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
 
 /** "Data emiterii" reads as "data emiterii" inside a list; CNP and IBAN stay as they are. */
-const inSentence = (label: string) => (label === label.toUpperCase() ? label : label.charAt(0).toLocaleLowerCase('ro') + label.slice(1));
+const formatForSentence = (label: string) => (label === label.toUpperCase() ? label : label.charAt(0).toLocaleLowerCase('ro') + label.slice(1));
 
 interface ReviewProps {
   entry: AppEntry;
@@ -23,7 +23,7 @@ interface ReviewProps {
 
 export function Review({ path, onFix, children, ...props }: ReviewProps) {
   const { form, data } = props;
-  const problems = path.map((i) => ({ i, step: form.steps[i], errors: stepErrors(form.steps[i], data) })).filter((p) => !p.step.final && p.errors.length);
+  const problems = path.map((i) => ({ i, step: form.steps[i], errors: getStepErrors(form.steps[i], data) })).filter((p) => !p.step.final && p.errors.length);
   const attachments = form.attachments(data);
   return (
     <>
@@ -35,7 +35,7 @@ export function Review({ path, onFix, children, ...props }: ReviewProps) {
             {problems.map(({ i, step, errors }) => (
               <li key={i}>
                 <button type="button" className="min-h-11 text-left font-semibold underline underline-offset-4" onClick={() => onFix(i, errors[0].field.key)}>{step.title}</button>
-                <span className="block text-sm text-muted-foreground">{errors.map((e) => inSentence(e.field.label)).join(', ')}</span>
+                <span className="block text-sm text-muted-foreground">{errors.map((e) => formatForSentence(e.field.label)).join(', ')}</span>
               </li>
             ))}
           </ul>
@@ -67,12 +67,12 @@ export function Review({ path, onFix, children, ...props }: ReviewProps) {
   );
 }
 
-const bytes = async (url: string) => {
+const fetchBytes = async (url: string) => {
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return res.arrayBuffer();
 };
-const toFileName = (name: string) => `${name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase()}.pdf`;
+const convertToFileName = (name: string) => `${name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase()}.pdf`;
 
 type DownloadProps = Omit<ReviewProps, 'path' | 'onFix' | 'children'> & { complete: boolean };
 
@@ -81,12 +81,12 @@ function Download({ entry, form, layout, templateUrl, data, complete }: Download
   const run = async () => {
     setState({ status: 'working' });
     try {
-      const [{ fillPdf }, template, fontBytes] = await Promise.all([import('@formulare/engine/pdf'), bytes(templateUrl), bytes(fontUrl)]);
+      const [{ fillPdf }, template, fontBytes] = await Promise.all([import('@formulare/engine/pdf'), fetchBytes(templateUrl), fetchBytes(fontUrl)]);
       const pdf = await fillPdf({ form, title: entry.title, data, layout, template, fontBytes });
       const url = URL.createObjectURL(new Blob([pdf as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = toFileName(form.fileName(data));
+      link.download = convertToFileName(form.fileName(data));
       link.click();
       setState({ status: 'done', url });
     } catch (e) {

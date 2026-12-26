@@ -1,5 +1,5 @@
 // The questions that Cluj-Napoca's two parking requests share: the multi-storey one (code 700003) and the street one (code 700001).
-import { opt } from '@formulare/engine/kit';
+import { createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
 
 const wantsEmail: When = (d) => d.reply === 'email';
@@ -32,12 +32,12 @@ export const car: Field[] = [
 export const reply: Step = {
   group: 'Răspunsul', title: 'Vreți răspunsul pe e-mail?',
   sections: [{ fields: [
-    { key: 'reply', type: 'choice', label: 'Răspunsul primăriei', req: true, options: [opt('email', 'Da, pe e-mail', 'email_reply'), opt('no', 'Nu')] },
+    { key: 'reply', type: 'choice', label: 'Răspunsul primăriei', req: true, options: [createOption('email', 'Da, pe e-mail', 'email_reply'), createOption('no', 'Nu')] },
     { key: 'email', label: 'Adresa de e-mail', req: true, check: 'email', auto: 'email', pdf: 'email', show: wantsEmail },
     { key: 'emailTerms', type: 'multi', label: 'Citiți și bifați ce acceptați', show: wantsEmail, options: [
-      opt('changes', 'Mă oblig să anunț primăria dacă se schimbă ceva la această adresă', 'email_changes'),
-      opt('consent', 'Sunt de acord ca primăria să trimită la această adresă orice informații, date personale, clarificări și completări', 'email_consent'),
-      opt('liability', 'Am luat la cunoștință că primăria nu răspunde dacă serverul de e-mail nu funcționează sau adresa este greșită', 'email_liability')] },
+      createOption('changes', 'Mă oblig să anunț primăria dacă se schimbă ceva la această adresă', 'email_changes'),
+      createOption('consent', 'Sunt de acord ca primăria să trimită la această adresă orice informații, date personale, clarificări și completări', 'email_consent'),
+      createOption('liability', 'Am luat la cunoștință că primăria nu răspunde dacă serverul de e-mail nu funcționează sau adresa este greșită', 'email_liability')] },
   ] }],
 };
 

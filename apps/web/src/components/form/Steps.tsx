@@ -1,4 +1,4 @@
-import { stepErrors } from '@formulare/engine/model';
+import { getStepErrors } from '@formulare/engine/model';
 import type { Data, Step } from '@formulare/engine/types';
 import { cn } from '@/lib/utils';
 
@@ -23,7 +23,7 @@ export function Steps({ steps, path, current, visited, data, onSelect }: Props) 
         {groups.map((group) => {
           const mine = path.filter((i) => steps[i].group === group);
           const isActive = group === active;
-          const missing = !isActive && mine.some((i) => visited.has(i) && stepErrors(steps[i], data).length > 0);
+          const missing = !isActive && mine.some((i) => visited.has(i) && getStepErrors(steps[i], data).length > 0);
           const done = isActive ? mine.indexOf(current) + 1 : mine.filter((i) => visited.has(i)).length;
           return (
             <li key={group} className="min-w-0 flex-1">

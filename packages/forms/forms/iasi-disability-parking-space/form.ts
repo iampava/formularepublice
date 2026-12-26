@@ -5,28 +5,28 @@
 // The paper has two "a / b" choices to mark by hand. The words that do not apply are crossed out: a tick would have to sit
 // on top of the text and could be read as crossing out the right word, and the template already underlines both of the first two.
 
-import { always, opt } from '@formulare/engine/kit';
+import { isAlwaysTrue, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 
-const forSelf: When = (d) => d.relation === 'self';
-const forOther: When = (d) => Boolean(d.relation) && !forSelf(d);
-const unlisted: When = (d) => d.relation === 'other';
+const isForSelf: When = (d) => d.relation === 'self';
+const isForOther: When = (d) => Boolean(d.relation) && !isForSelf(d);
+const isUnlisted: When = (d) => d.relation === 'other';
 const CAR_OF_RELATIVE = ['spouse', 'family'];
 
 /** An answer that is only written on paper, never asked. */
-const written = (key: string, pdf: string, get: (data: Data) => string | undefined): Field =>
-  ({ key, label: key, pdf, derive: { when: always, get } });
+const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | undefined): Field =>
+  ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
 /** Crosses out a printed word once `question` is answered with something else. Long dashes join into one line. */
-const strike = (pdf: string, question: string, value: string, dashes: number): Field =>
-  written(pdf, pdf, (d) => (d[question] && d[question] !== value ? '—'.repeat(dashes) : undefined));
+const createStrikeField = (pdf: string, question: string, value: string, dashes: number): Field =>
+  createWrittenField(pdf, pdf, (d) => (d[question] && d[question] !== value ? '—'.repeat(dashes) : undefined));
 
-const today = () => {
+const getToday = () => {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 };
 
 /** The papers about the car depend on whose it is. When that is unknown, the conditions are spelled out as on the form. */
-const carPapers = (d: Data): string[] => {
+const getCarPapers = (d: Data): string[] => {
   const car = d.car as string | undefined;
   const known = car && car !== 'unknown';
   return [
@@ -51,7 +51,7 @@ const form: Form = {
     'Actele mașinii folosite pentru persoana cu dizabilitate',
   ],
   fileName: (d) => ['cerere-loc-parcare', d.lastName, d.firstName].filter(Boolean).join('-'),
-  defaults: () => ({ signingDate: today() }),
+  defaults: () => ({ signingDate: getToday() }),
   unused: ['separator_line', 'signature'],
   steps: [
     {
@@ -60,28 +60,28 @@ const form: Form = {
       sections: [
         { fields: [
           { key: 'relation', type: 'choice', label: 'Cer locul pentru', req: true, options: [
-            opt('self', 'Mine'), opt('son', 'Fiul meu'), opt('daughter', 'Fiica mea'), opt('wife', 'Soția mea'), opt('husband', 'Soțul meu'), opt('other', 'Altcineva')] },
-          { key: 'otherRelation', label: 'Ce vă este această persoană?', req: true, show: unlisted, hint: 'Pe scurt. Ex.: mama, tatăl, persoană reprezentată legal',
+            createOption('self', 'Mine'), createOption('son', 'Fiul meu'), createOption('daughter', 'Fiica mea'), createOption('wife', 'Soția mea'), createOption('husband', 'Soțul meu'), createOption('other', 'Altcineva')] },
+          { key: 'otherRelation', label: 'Ce vă este această persoană?', req: true, show: isUnlisted, hint: 'Pe scurt. Ex.: mama, tatăl, persoană reprezentată legal',
             suggest: ['Mama', 'Tatăl', 'Sora', 'Fratele', 'Persoană reprezentată legal', 'Minor în asistență maternală'] },
-          { key: 'personName', label: 'Numele și prenumele persoanei cu dizabilitate', req: true, show: forOther },
+          { key: 'personName', label: 'Numele și prenumele persoanei cu dizabilitate', req: true, show: isForOther },
         ] },
         { fields: [
           { key: 'validity', type: 'choice', label: 'Ce valabilitate are certificatul de încadrare în grad de handicap?', req: true, show: (d) => Boolean(d.relation), options: [
-            opt('permanent', 'Permanent', undefined, 'Nu are termen de revizuire.'), opt('reviewable', 'Revizuibil', undefined, 'Are un termen la care trebuie revizuit.')] },
-          strike('strike_reviewable', 'validity', 'reviewable', 7),
-          strike('strike_permanent', 'validity', 'permanent', 8),
-          strike('strike_son', 'relation', 'son', 2),
-          strike('strike_daughter', 'relation', 'daughter', 3),
-          strike('strike_wife', 'relation', 'wife', 3),
-          strike('strike_husband', 'relation', 'husband', 3),
-          written('paper_person', 'person_name', (d) => (forSelf(d) ? 'mine' : forOther(d) ? [unlisted(d) && d.otherRelation, d.personName].filter(Boolean).join(', ') : undefined)),
+            createOption('permanent', 'Permanent', undefined, 'Nu are termen de revizuire.'), createOption('reviewable', 'Revizuibil', undefined, 'Are un termen la care trebuie revizuit.')] },
+          createStrikeField('strike_reviewable', 'validity', 'reviewable', 7),
+          createStrikeField('strike_permanent', 'validity', 'permanent', 8),
+          createStrikeField('strike_son', 'relation', 'son', 2),
+          createStrikeField('strike_daughter', 'relation', 'daughter', 3),
+          createStrikeField('strike_wife', 'relation', 'wife', 3),
+          createStrikeField('strike_husband', 'relation', 'husband', 3),
+          createWrittenField('paper_person', 'person_name', (d) => (isForSelf(d) ? 'mine' : isForOther(d) ? [isUnlisted(d) && d.otherRelation, d.personName].filter(Boolean).join(', ') : undefined)),
         ] },
       ],
     },
     {
       group: 'Datele dvs.', title: 'Datele din buletinul dvs.',
       sections: [{ fields: [
-        { key: 'ownDetailsNote', type: 'note', show: forOther, label: 'Aici scrieți datele dvs., nu ale persoanei pentru care cereți locul.' },
+        { key: 'ownDetailsNote', type: 'note', show: isForOther, label: 'Aici scrieți datele dvs., nu ale persoanei pentru care cereți locul.' },
         { key: 'lastName', label: 'Nume', w: 3, req: true, pdf: 'applicant_last_name', auto: 'family-name' },
         { key: 'firstName', label: 'Prenume', w: 3, req: true, pdf: 'applicant_first_name', auto: 'given-name' },
         { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: 'applicant_cnp' },
@@ -109,12 +109,12 @@ const form: Form = {
       group: 'Mașina', title: 'A cui este mașina?', intro: 'Nu se scrie în cerere. Vă ajută să aflați ce acte trebuie să puneți la dosar.',
       sections: [{ fields: [
         { key: 'car', type: 'choice', label: 'Proprietarul mașinii este', req: true, options: [
-          opt('person', 'Persoana cu dizabilitate'),
-          opt('spouse', 'Soțul sau soția persoanei cu dizabilitate'),
-          opt('family', 'Părintele, copilul, fratele sau sora persoanei cu dizabilitate'),
-          opt('unknown', 'Altcineva sau nu știu încă')] },
+          createOption('person', 'Persoana cu dizabilitate'),
+          createOption('spouse', 'Soțul sau soția persoanei cu dizabilitate'),
+          createOption('family', 'Părintele, copilul, fratele sau sora persoanei cu dizabilitate'),
+          createOption('unknown', 'Altcineva sau nu știu încă')] },
         { key: 'carSameAddress', type: 'choice', label: 'Puteți dovedi că proprietarul mașinii locuiește la aceeași adresă cu persoana cu dizabilitate sau cu reprezentantul ei legal?', req: true,
-          show: (d) => CAR_OF_RELATIVE.includes(d.car), options: [opt('yes', 'Da'), opt('no', 'Nu')] },
+          show: (d) => CAR_OF_RELATIVE.includes(d.car), options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
       ] }],
     },
     {
@@ -129,12 +129,12 @@ const form: Form = {
     'Depuneți-o la Serviciul Administrare Parcări din Primăria Iași, împreună cu actele de mai jos.',
   ],
   attachments: (d) => [
-    forSelf(d) ? 'Buletinul dvs.' : 'Buletinul persoanei cu dizabilitate sau, pentru un copil, certificatul de naștere',
-    ...(forSelf(d) ? [] : ['Buletinul reprezentantului legal sau al asistentului maternal și documentul care arată această calitate']),
+    isForSelf(d) ? 'Buletinul dvs.' : 'Buletinul persoanei cu dizabilitate sau, pentru un copil, certificatul de naștere',
+    ...(isForSelf(d) ? [] : ['Buletinul reprezentantului legal sau al asistentului maternal și documentul care arată această calitate']),
     'Certificatul de încadrare în grad de handicap, valabil',
     '2 fotografii color recente, tip buletin, ale persoanei cu dizabilitate',
     'Contractul de proprietate sau actul pe baza căruia dețineți locuința',
-    ...carPapers(d),
+    ...getCarPapers(d),
   ],
 };
 

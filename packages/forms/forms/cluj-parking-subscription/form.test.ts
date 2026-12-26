@@ -6,15 +6,15 @@ import street from '../cluj-street-parking-subscription/form';
 import garage from './form';
 
 for (const [name, form] of Object.entries({ garage, street })) describe(name, () => {
-  const ticks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target);
+  const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target);
 
   test('nothing is ticked until the user answers', () => {
-    assert.deepEqual(ticks(form.defaults()), []);
+    assert.deepEqual(getTicks(form.defaults()), []);
   });
 
   test('each e-mail declaration is ticked only if the user ticked it', () => {
-    assert.deepEqual(ticks({ reply: 'email' }), ['email_reply']);
-    assert.deepEqual(ticks({ reply: 'email', emailTerms: ['consent'] }), ['email_reply', 'email_consent']);
+    assert.deepEqual(getTicks({ reply: 'email' }), ['email_reply']);
+    assert.deepEqual(getTicks({ reply: 'email', emailTerms: ['consent'] }), ['email_reply', 'email_consent']);
   });
 
   test('without a reply by e-mail, no address or declaration is written', () => {

@@ -1,13 +1,13 @@
 import { ArrowRight, MapPin } from 'lucide-react';
 import type { Entry } from '@formulare/forms';
-import { formPath } from '@/lib/paths';
+import { getFormPath } from '@/lib/paths';
 
 export type CardForm = Pick<Entry, 'id' | 'slug' | 'title' | 'description' | 'institution' | 'cities' | 'preview'>;
 
 /** A link to a form, with a glimpse of the paper. */
 export function FormCard({ form: f }: { form: CardForm }) {
   return (
-    <a href={formPath(f.slug)} className="group flex h-full flex-col overflow-hidden rounded-3xl bg-muted transition hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring/40">
+    <a href={getFormPath(f.slug)} className="group flex h-full flex-col overflow-hidden rounded-3xl bg-muted transition hover:bg-secondary focus-visible:ring-4 focus-visible:ring-ring/40">
       <div className="flex-1 p-6 pb-0 sm:p-8 sm:pb-0">
         <span className="text-sm font-medium text-muted-foreground">{f.institution}</span>
         <strong className="mt-1 block font-heading text-2xl leading-tight font-bold">{f.title}</strong>

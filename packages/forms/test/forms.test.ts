@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { describe, test } from 'vitest';
-import { allFields, keepFittingAnswers } from '@formulare/engine/model';
+import { getAllFields, keepFittingAnswers } from '@formulare/engine/model';
 import { fillPdf } from '@formulare/engine/pdf';
 import { layoutSchema, metaSchema } from '@formulare/engine/schemas';
 import type { Form } from '@formulare/engine/types';
@@ -12,12 +12,12 @@ const root = new URL('../forms/', import.meta.url);
 const fontBytes = readFileSync(new URL('../../engine/assets/FormulareSans-Bold.ttf', import.meta.url));
 
 for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)) {
-  const file = (name: string) => readFileSync(new URL(`${id}/${name}`, root));
+  const readFormFile = (name: string) => readFileSync(new URL(`${id}/${name}`, root));
   describe(id, async () => {
     const form: Form = (await import(`../forms/${id}/form.ts`)).default;
-    const layout = layoutSchema.parse(JSON.parse(file('layout.json').toString()));
-    const meta = metaSchema.parse(JSON.parse(file('meta.json').toString()));
-    const fields = allFields(form);
+    const layout = layoutSchema.parse(JSON.parse(readFormFile('layout.json').toString()));
+    const meta = metaSchema.parse(JSON.parse(readFormFile('meta.json').toString()));
+    const fields = getAllFields(form);
 
     test('the answers filled in from the start survive a refresh', () => {
       assert.deepEqual(keepFittingAnswers(form, form.defaults()), form.defaults());
@@ -35,7 +35,7 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
     });
 
     test('fills the PDF, keeping its pages and leaving no inputs', async () => {
-      const template = file('template.pdf');
+      const template = readFormFile('template.pdf');
       const out = await PDFDocument.load(await fillPdf({ form, title: meta.title, layout, template, fontBytes, data: form.defaults() }));
       const pages = form.pages?.(form.defaults()).length ?? (await PDFDocument.load(template)).getPageCount();
       assert.equal(out.getPageCount(), pages);

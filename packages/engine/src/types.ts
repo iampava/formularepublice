@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { checkSpotSchema, layoutSchema, metaSchema, textSpotSchema } from './schemas';
-import type * as validators from './validators';
+import type { validators } from './validators';
 
 export type Value = string | string[] | boolean | undefined;
 /** The user's answers, by question key. Kept loose: each form has its own keys. */

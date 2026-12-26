@@ -7,12 +7,12 @@ import { createServer } from 'vite';
 import { layoutSchema } from '@formulare/engine/schemas';
 import type { Field, Form } from '@formulare/engine/types';
 import { renderPages } from './analyze.ts';
-import { ROOT, fail, formDir, workDir } from './paths.ts';
+import { ROOT, fail, getFormDir, getWorkDir } from './paths.ts';
 import { openPdf, renderPage } from './pdf.ts';
 
 const id = process.argv[2];
-if (!id || !existsSync(join(formDir(id), 'layout.json'))) fail('Usage: pnpm preview-form <id>, where packages/forms/forms/<id>/layout.json exists');
-const read = (name: string) => readFileSync(join(formDir(id), name));
+if (!id || !existsSync(join(getFormDir(id), 'layout.json'))) fail('Usage: pnpm preview-form <id>, where packages/forms/forms/<id>/layout.json exists');
+const read = (name: string) => readFileSync(join(getFormDir(id), name));
 
 const layout = layoutSchema.parse(JSON.parse(read('layout.json').toString()));
 const fields = Object.entries(layout).map(([key, spot]): Field => ('check' in spot
@@ -27,14 +27,14 @@ const { fillPdf } = await vite.ssrLoadModule('@formulare/engine/pdf') as typeof 
 const pdf = await fillPdf({ form, title: 'preview', data, layout, template: read('template.pdf'), fontBytes: readFileSync(join(ROOT, 'packages/engine/assets/FormulareSans-Bold.ttf')) });
 await vite.close();
 
-const dir = workDir(id);
+const dir = getWorkDir(id);
 mkdirSync(dir, { recursive: true });
 writeFileSync(join(dir, 'filled.pdf'), pdf);
 for (const file of await renderPages(join(dir, 'filled.pdf'), dir, { prefix: 'filled' })) console.log(file);
 
-const picture = join(formDir(id), 'preview.webp');
+const picture = join(getFormDir(id), 'preview.webp');
 if (!existsSync(picture)) {
-  const page = await (await openPdf(join(formDir(id), 'template.pdf'))).getPage(1);
+  const page = await (await openPdf(join(getFormDir(id), 'template.pdf'))).getPage(1);
   const canvas = await renderPage(page, 640 / page.getViewport({ scale: 1 }).width);
   writeFileSync(picture, canvas.toBuffer('image/webp', 75));
   console.log(picture);

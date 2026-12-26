@@ -3,7 +3,7 @@
 // https://www.primaria-iasi.ro (published there on 15 July 2021).
 
 import type { Data, Form } from '@formulare/engine/types';
-import { defaults, finalStep, isMarried, papersStep, papersToAttach, peopleSteps, personRow, signAndSubmit } from './housing';
+import { createDefaults, createFinalStep, isMarried, createPapersStep, getPapersToAttach, peopleSteps, createPersonRow, getSigningInstructions } from './housing';
 import type { Paper } from './housing';
 
 const PAPERS: Paper[] = [
@@ -24,27 +24,27 @@ const PAPERS: Paper[] = [
 /** The rows are printed "Subsemnatul" (man) and "Subsemnata" (woman). The CNP starts with an odd digit for men, even for women. */
 const isWoman = (cnp?: string) => /^[2468]/.test(cnp ?? '');
 const isMan = (cnp?: string) => /^[1357]/.test(cnp ?? '');
-const applicantIsWoman = (d: Data) => isWoman(d.applicant_cnp) || (!isMan(d.applicant_cnp) && isMarried(d) && isMan(d.spouse_cnp));
+const isApplicantWoman = (d: Data) => isWoman(d.applicant_cnp) || (!isMan(d.applicant_cnp) && isMarried(d) && isMan(d.spouse_cnp));
 
 const form: Form = {
   prepare: ['Buletinul dvs.', 'Dacă sunteți căsătorit(ă): buletinul soțului sau al soției', 'Actele pe care le depuneți cu cererea, ca să le bifați. Lista o vedeți și la final.'],
   fileName: (d) => ['cerere-locuinta-sociala', d.applicant_name].filter(Boolean).join('-'),
-  defaults,
+  defaults: createDefaults,
   steps: [
     ...peopleSteps,
-    papersStep(PAPERS),
-    finalStep([
-      ...personRow('man', (d) => (applicantIsWoman(d) ? 'spouse' : 'applicant')),
-      ...personRow('woman', (d) => (applicantIsWoman(d) ? 'applicant' : 'spouse')),
+    createPapersStep(PAPERS),
+    createFinalStep([
+      ...createPersonRow('man', (d) => (isApplicantWoman(d) ? 'spouse' : 'applicant')),
+      ...createPersonRow('woman', (d) => (isApplicantWoman(d) ? 'applicant' : 'spouse')),
     ]),
   ],
   after: (d) => [
-    ...signAndSubmit(d),
+    ...getSigningInstructions(d),
     'Pentru punctaj se adaugă și alte acte. Criteriile sunt într-o hotărâre a Consiliului Local; întrebați la Direcția Fond Locativ.',
     'În fiecare an, în septembrie, duceți adeverințe cu veniturile nete din ultimele 12 luni ale tuturor membrilor familiei. Termenul anual este 30 septembrie.',
     'Anunțați schimbările (venituri, membri ai familiei, loc de muncă, stare de sănătate) și înlocuiți actele care expiră.',
   ],
-  attachments: (d) => papersToAttach(PAPERS, d),
+  attachments: (d) => getPapersToAttach(PAPERS, d),
 };
 
 export default form;

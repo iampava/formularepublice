@@ -25,10 +25,10 @@ export const openPdf = (path: string): Promise<PDFDocumentProxy> => pdfjs.getDoc
 }).promise;
 
 // Page rotation is ignored everywhere, because the engine writes in unrotated coordinates.
-const view = (page: PDFPageProxy, scale: number) => page.getViewport({ scale, rotation: 0 });
+const getView = (page: PDFPageProxy, scale: number) => page.getViewport({ scale, rotation: 0 });
 
 export async function renderPage(page: PDFPageProxy, scale: number, withText = true): Promise<Canvas> {
-  const viewport = view(page, scale);
+  const viewport = getView(page, scale);
   const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
   await page.render({
     canvas: canvas as unknown as HTMLCanvasElement,

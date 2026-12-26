@@ -2,9 +2,9 @@
 // Source: https://ditl5.ro/persoane-fizice/formulare/ (PDF of 2017, still published in December 2026).
 // Papers to bring: https://ditl5.ro/persoane-fizice/acte-necesare/, "Declararea unei clădiri rezidențiale".
 
-import { buildingTaxForm, isBuilt, isExempt, isRepresented, not } from './definition';
+import { createBuildingTaxForm, isBuilt, isExempt, isRepresented, negateCondition } from './definition';
 
-export default buildingTaxForm({
+export default createBuildingTaxForm({
   name: 'Direcția de Impozite și Taxe Locale (DITL) Sector 5',
   area: 'Sectorul 5 al Bucureștiului',
   city: 'București',
@@ -13,7 +13,7 @@ export default buildingTaxForm({
   signAt: 'la pagina 2',
   paperLines: 9,
   papers: [
-    { value: 'deed', label: 'Actul de proprietate', onPaper: 'Actul de proprietate', hint: 'Original și copie', show: not(isBuilt) },
+    { value: 'deed', label: 'Actul de proprietate', onPaper: 'Actul de proprietate', hint: 'Original și copie', show: negateCondition(isBuilt) },
     { value: 'reception', label: 'Autorizația de construire și procesul-verbal de recepție', onPaper: 'Autorizația de construire și PV de recepție', hint: 'Original și copie', show: isBuilt },
     { value: 'plan', label: 'Schița apartamentului sau a casei', onPaper: 'Schița clădirii', hint: 'Original și copie' },
     { value: 'energy', label: 'Certificatul energetic', onPaper: 'Certificatul energetic' },
