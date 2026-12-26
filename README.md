@@ -21,7 +21,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm test`, `pnpm typecheck` and `pnpm build` check everything. The built site is in `apps/web/dist` and can be hosted on any static file server.
+`pnpm test`, `pnpm typecheck`, `pnpm lint` and `pnpm build` check everything. The built site is in `apps/web/dist` and can be hosted on any static file server.
 
 Optional build setting, as an environment variable:
 

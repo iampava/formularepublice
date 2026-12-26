@@ -282,7 +282,7 @@ function findTypedPlaces(chars: Char[]): { places: Place[]; rest: Char[] } {
   // Tables drawn with characters: their borders look like lines to write on.
   const typedTable = rows.filter((row) => /^\|.*\|$/.test(getRowText(row))).length > 5;
   for (const row of rows) {
-    if (typedTable && /^[|_]*_{15}[|_]*$/.test(getRowText(row))) { row.forEach((c) => consumed.add(c)); continue; }
+    if (typedTable && /^[|_]*_{15}[|_]*$/.test(getRowText(row))) { for (const c of row) consumed.add(c); continue; }
     // Overlapping duplicates (fake bold) would double every box; blanks between "_" carry no meaning.
     const line = row.filter((c, i) => !(i && c.c === row[i - 1].c && c.x - row[i - 1].x < 0.25 * c.w));
     // One UTF-16 unit per character, so that match positions are indexes in `line`.
@@ -313,7 +313,7 @@ function findTypedPlaces(chars: Char[]): { places: Place[]; rest: Char[] } {
         else if (small && /^\|.+\|$/.test(m[0])) add({ kind: 'tick', x: edges[0], y: y - 0.2 * size, w: widths[0] });
         else widths.forEach((w, i) => { if (w > 5) add({ kind: 'line', x: edges[i], y: bottom, w }); });
       }
-      run.forEach((c) => consumed.add(c));
+      for (const c of run) consumed.add(c);
     }
   }
   return { places, rest: chars.filter((c) => !consumed.has(c)) };

@@ -4,6 +4,7 @@ import { getAllFields, applyAnswer, isVisible, getStepErrors } from '@formulare/
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { compareText } from '@formulare/engine/sorting';
 
 const typical: Data = {
   reason: 'sold', since: '2026-03-01', documentDate: '2026-03-01', kind: 'motor', make: 'Dacia Logan', acquiredOn: '2015-05-20',
@@ -14,7 +15,7 @@ const typical: Data = {
 };
 const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const getUnderlined = (data: Data) => planMarks(form, data).map((m) => String(m.target)).filter((t) => t.startsWith('underline_')).sort();
+const getUnderlined = (data: Data) => planMarks(form, data).map((m) => String(m.target)).filter((t) => t.startsWith('underline_')).sort(compareText);
 
 test('nothing is written until the user answers', () => {
   assert.deepEqual(planMarks(form, form.defaults()), []);
@@ -27,7 +28,7 @@ test('a typical sale has nothing missing', () => {
 test('the chosen printed words are underlined, and only those', () => {
   assert.deepEqual(getUnderlined(typical), ['underline_owner', 'underline_sold']);
   const words = { scrapped: 'scrapped', stolen: 'stolen', exported: 'exported', leasingEnded: 'leasing_ended', moved: 'moved' };
-  for (const [reason, word] of Object.entries(words)) assert.deepEqual(getUnderlined({ ...typical, reason, capacity: 'heir' }), ['underline_heir', `underline_${word}`].sort());
+  for (const [reason, word] of Object.entries(words)) assert.deepEqual(getUnderlined({ ...typical, reason, capacity: 'heir' }), ['underline_heir', `underline_${word}`].sort(compareText));
 });
 
 test('the new owner is only for vehicles that changed hands', () => {

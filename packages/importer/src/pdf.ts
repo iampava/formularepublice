@@ -90,7 +90,9 @@ export async function readChars(page: PDFPageProxy): Promise<Char[]> {
         const y = m[1] * at[0] + m[3] * (at[1] + s.rise) + m[5];
         // Ligatures and invisible glyphs give 2+ or 0 characters.
         const parts = [...(glyph.unicode as string)];
-        parts.forEach((c, n) => chars.push({ c, x: x + (n * width * across) / parts.length, y, w: (width * across) / parts.length, size: Math.abs(s.size) * Math.hypot(m[2], m[3]) }));
+        for (const [n, c] of parts.entries()) {
+          chars.push({ c, x: x + (n * width * across) / parts.length, y, w: (width * across) / parts.length, size: Math.abs(s.size) * Math.hypot(m[2], m[3]) });
+        }
         at[0] += width + (s.charSpacing + (glyph.isSpace ? s.wordSpacing : 0)) * s.hScale;
       }
     }

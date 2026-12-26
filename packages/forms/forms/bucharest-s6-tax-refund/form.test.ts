@@ -4,6 +4,7 @@ import { getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { compareText } from '@formulare/engine/sorting';
 
 const typical: Data = {
   ...form.defaults(), amount: '250', tax: 'Impozit pe clădire 2026', reason: 'twice', paidBy: 'receipt', paymentNumber: '55', paymentDate: '2026-02-10',
@@ -12,7 +13,7 @@ const typical: Data = {
 };
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
 const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target);
-const getUnderlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—') && !String(m.target).endsWith('_strike')).map((m) => m.target).sort();
+const getUnderlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—') && !String(m.target).endsWith('_strike')).map((m) => String(m.target)).sort(compareText);
 
 test('nothing is chosen until the user answers, apart from the usual identity card', () => {
   assert.deepEqual(getTicks(form.defaults()), []);

@@ -1,0 +1,11 @@
+// AGENTS.md: index an array with `.at()`, never with `[0]`. A tuple is destructured instead, which keeps the type of each place.
+language js
+
+`$collection[$position]` where {
+  $position <: JsNumberLiteralExpression(),
+  register_diagnostic(
+    span = $position,
+    message = "Read an element of an array with .at(), as in list.at(0). Destructure a tuple instead: const [x, y] = point.",
+    severity = "error"
+  )
+}

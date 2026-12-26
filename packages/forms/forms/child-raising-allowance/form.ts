@@ -5,6 +5,7 @@ import { validateCnp } from '@formulare/engine/validators';
 import * as kit from '@formulare/engine/kit';
 import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, showOnlyWhen } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
+import { compareText } from '@formulare/engine/sorting';
 
 const getTextName = (n: number) => `Text${n}`;
 const getCheckBoxName = (n: number) => `Check Box${n}`;
@@ -99,7 +100,7 @@ const createPeriodFields = (k: string, from: number, to: number, show = isAlways
 function getBirthDate(d: Data): string | undefined {
   const dates = [1, 2, 3, 4].slice(0, Number(d.childCount || 1)).map((i) => String(d[`child${i}_cnp`] ?? ''));
   if (!dates.every((c) => /^[56]\d{12}$/.test(c) && !validateCnp(c))) return undefined;
-  return dates.map((c) => `20${c.slice(1, 3)}-${c.slice(3, 5)}-${c.slice(5, 7)}`).sort().at(-1);
+  return dates.map((c) => `20${c.slice(1, 3)}-${c.slice(3, 5)}-${c.slice(5, 7)}`).sort(compareText).at(-1);
 }
 /** The given number of years ending the day before the birth. */
 function getYearsBefore(d: Data, years: number): [string, string] | undefined {

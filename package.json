@@ -12,12 +12,14 @@
     "build": "pnpm --filter @formulare/web build",
     "preview": "pnpm --filter @formulare/web preview",
     "typecheck": "pnpm -r --parallel typecheck",
+    "lint": "biome lint",
     "test": "pnpm -r --parallel test",
     "import-form": "node packages/importer/src/import-form.ts",
     "preview-form": "node packages/importer/src/preview-form.ts",
     "render-pdf": "node packages/importer/src/render-pdf.ts"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.12",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",

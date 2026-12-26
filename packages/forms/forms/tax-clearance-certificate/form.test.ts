@@ -4,13 +4,14 @@ import { getAllFields, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { compareText } from '@formulare/engine/sorting';
 
 const typical: Data = {
   ...form.defaults(), name: 'Ana Popescu', cnp: '2900101221144', taxpayer_county: 'Iași', taxpayer_city: 'Iași',
   extras: ['none'], situations: ['none'], signingDate: '2026-03-05',
 };
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target).sort();
+const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
 
 test('nothing is ticked until the user answers', () => {
   assert.deepEqual(getTicks(form.defaults()), []);

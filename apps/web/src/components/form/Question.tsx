@@ -103,7 +103,7 @@ function TextInput({ field, id, input, onAnswer, invalid, describedBy }: Control
 }
 
 function DateInput({ id, input, onAnswer, invalid, describedBy }: ControlProps) {
-  const [draft, setDraft] = useState<string>(); // what is being typed; undefined when not focused
+  const [draft, setDraft] = useState<string | null>(null); // what is being typed; null when not focused
   return (
     <Input
       id={id}
@@ -119,7 +119,7 @@ function DateInput({ id, input, onAnswer, invalid, describedBy }: ControlProps) 
         setDraft(atEnd ? shown : e.target.value);
         onAnswer(value);
       }}
-      onBlur={() => { setDraft(undefined); input.onBlur(); }}
+      onBlur={() => { setDraft(null); input.onBlur(); }}
       aria-invalid={invalid}
       aria-describedby={describedBy}
       className={controlClass}
@@ -232,7 +232,9 @@ function Quick({ field, data }: { field: FieldDefinition; data: Data }) {
         variant={chosen ? 'default' : 'secondary'}
         aria-pressed={chosen}
         className="h-auto min-h-14 rounded-full py-3 text-base has-[>svg]:px-6 font-semibold whitespace-normal"
-        onClick={() => Object.entries(values).forEach(([key, value]) => setValue(key, value, { shouldValidate: true }))}
+        onClick={() => {
+          for (const [key, value] of Object.entries(values)) setValue(key, value, { shouldValidate: true });
+        }}
       >
         {chosen ? <Check className="size-5" /> : <CalendarCheck className="size-5" />}{field.label}
       </Button>

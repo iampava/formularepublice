@@ -6,11 +6,12 @@ import type { Data } from '@formulare/engine/types';
 import { validators } from '@formulare/engine/validators';
 import form, { getIncomeTotal, describeSituation } from './form';
 import { wrap } from './text';
+import { compareText } from '@formulare/engine/sorting';
 
 const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
 const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => m.target).sort();
+const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
 const addChecksum = (c: string) => [...'0123456789'].map((x) => c + x).find((x) => !validators.cnp(x))!;
 
 test('nothing is ticked or declared before the user answers', () => {

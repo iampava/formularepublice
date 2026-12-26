@@ -5,6 +5,7 @@ import { getAllFields, applyAnswer, getErrorFor, isVisible, resolve } from '@for
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { validators as v } from '@formulare/engine/validators';
+import { compareText } from '@formulare/engine/sorting';
 
 const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
@@ -52,7 +53,7 @@ test('one tap fills the 12 months before the newest child was born', () => {
 test('the "rare situations" checklist answers the No/Yes pairs', () => {
   const getTicks = (data: Data) => planMarks(form, { ...form.defaults(), applyingAs: 'self', ...data }).filter((m) => m.tick).map((m) => String(m.target).replace('Check Box', ''));
   const pairs = ['3', '4', '29', '30', '89', '90', '91', '92', '93'];
-  const keepPairs = (t: string[]) => t.filter((x) => pairs.includes(x)).sort();
+  const keepPairs = (t: string[]) => t.filter((x) => pairs.includes(x)).sort(compareText);
   assert.deepEqual(keepPairs(getTicks({})), []); // unanswered: nothing is declared
   assert.ok(!getTicks({ rare: ['none'] }).includes('10')); // chapter C stays empty
   assert.ok(getTicks({ rare: ['none'], copyToChapterC: true }).includes('10'));

@@ -1,0 +1,28 @@
+// AGENTS.md: never put logic into `index.ts` or `index.tsx`, their name doesn't say what the file is about. At most re-export.
+language js
+
+or {
+  JsFunctionDeclaration(),
+  JsVariableDeclaration(),
+  JsClassDeclaration(),
+  TsEnumDeclaration(),
+  JsExportDefaultDeclarationClause(),
+  JsExportDefaultExpressionClause(),
+  JsExpressionStatement(),
+  JsIfStatement(),
+  JsForStatement(),
+  JsForOfStatement(),
+  JsForInStatement(),
+  JsWhileStatement(),
+  JsDoWhileStatement(),
+  JsTryStatement(),
+  JsSwitchStatement(),
+  JsBlockStatement()
+} as $logic where {
+  $logic <: not within JsFunctionBody(),
+  register_diagnostic(
+    span = $logic,
+    message = "Move this into a file named after what it does, and re-export it from here if needed.",
+    severity = "error"
+  )
+}

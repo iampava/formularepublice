@@ -4,13 +4,14 @@ import { getAllFields, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form, { fillLines } from './form';
+import { compareText } from '@formulare/engine/sorting';
 
 const typical: Data = {
   ...form.defaults(), name: 'Ana Popescu', cnp: '2900101221144', idSeries: 'MZ', idNumber: '123456', home_city: 'Iași', home_street: 'Strada Florilor', home_number: '10',
   purpose: 'transfer', assets: ['realEstate'], property1: 'Strada Florilor nr. 10, Iași', quality: 'owner', signingDate: '2026-03-05',
 };
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target).sort();
+const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
 const getUnderlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—')).map((m) => m.target);
 const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
 
