@@ -26,11 +26,16 @@ export const optionSchema = z.strictObject({
   exclusive: z.boolean().optional(),
 });
 
+/** The field types the user answers. */
+export const answerTypeSchema = z.enum(['text', 'date', 'select', 'choice', 'multi', 'check']);
+/** The field types that are only shown: 'heading' and 'note' display their label; 'quick' is a button that runs `set`. */
+export const displayTypeSchema = z.enum(['heading', 'note', 'quick']);
+
 export const fieldSchema = z.strictObject({
   key: z.string(),
   label: z.string(),
-  /** Default: 'text'. 'heading' and 'note' only display their label; 'quick' is a button that runs `set`. */
-  type: z.enum(['text', 'date', 'select', 'choice', 'multi', 'check', 'heading', 'note', 'quick']).optional(),
+  /** Default: 'text'. */
+  type: z.enum([...answerTypeSchema.options, ...displayTypeSchema.options]).optional(),
   hint: z.string().optional(),
   /** Columns out of 6. */
   w: z.literal([1, 2, 3, 4, 6]).optional(),
