@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { answerTypeSchema, displayTypeSchema, fieldSchema, formSchema, optionSchema, sectionSchema, stepSchema, targetSchema } from './form-schema';
+import type { answerTypeSchema, fieldSchema, formSchema, optionSchema, sectionSchema, stepSchema, targetSchema } from './form-schema';
 import type { checkSpotSchema, layoutSchema, metaSchema, textSpotSchema } from './schemas';
 
 /** An answer, or `null` when there is none (not given, hidden, or not known yet). */
@@ -17,7 +17,6 @@ export type Meta = z.infer<typeof metaSchema>;
 export type Target = z.infer<typeof targetSchema>;
 export type Option = z.infer<typeof optionSchema>;
 export type AnswerType = z.infer<typeof answerTypeSchema>;
-export type DisplayType = z.infer<typeof displayTypeSchema>;
 export type Field = z.infer<typeof fieldSchema>;
 export type Section = z.infer<typeof sectionSchema>;
 export type Step = z.infer<typeof stepSchema>;

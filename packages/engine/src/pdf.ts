@@ -101,7 +101,7 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
 }
 
 /**
- * Writes an answer the way the paper form expects it. Returns null when there is nothing to write yet, such as a half-typed date.
+ * Writes an answer the way the paper form expects it. Returns null for a date that is still half-typed, which must not be written.
  */
 function formatForPdf(
   /** The question the answer is for. */

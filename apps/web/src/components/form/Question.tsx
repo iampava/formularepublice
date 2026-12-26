@@ -115,19 +115,19 @@ function renderAnswerControl(
   /** What kind of answer the question takes. */
   answerType: AnswerType,
   /** What the input needs to show and change the answer. */
-  props: ControlProps,
+  controlProps: ControlProps,
 ) {
   switch (answerType) {
-    case 'text': return <TextInput {...props} />;
-    case 'date': return <DateInput {...props} />;
-    case 'select': return <Select {...props} />;
-    case 'choice': return <Choice {...props} />;
-    case 'multi': return <Multi {...props} />;
-    case 'check': return <SingleCheck {...props} />;
+    case 'text': return <TextInput {...controlProps} />;
+    case 'date': return <DateInput {...controlProps} />;
+    case 'select': return <Select {...controlProps} />;
+    case 'choice': return <Choice {...controlProps} />;
+    case 'multi': return <Multi {...controlProps} />;
+    case 'check': return <SingleCheck {...controlProps} />;
     default: {
       const unhandledType = answerType satisfies never;
       console.error({ type: unhandledType }, 'Forgot to render an answer type');
-      return <TextInput {...props} />;
+      return <TextInput {...controlProps} />;
     }
   }
 }
