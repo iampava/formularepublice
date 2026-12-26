@@ -8,7 +8,7 @@ import { formatDate, endSentence, wrap } from './text';
 
 const createYesNoOptions = () => [createOption('yes', 'Da'), createOption('no', 'Nu')];
 /** Written on the PDF but never asked. */
-const createDerivedField = (key: string, pdf: string, get: (d: Data) => string | undefined): Field => ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
+const createDerivedField = (key: string, pdf: string, get: (d: Data) => string | null): Field => ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
 
 // ---- Who the aid is for
 
@@ -63,7 +63,7 @@ const createIdCardFields = (p: string, cnpRequired: Field['req'] = true): Field[
 ];
 /** The paper has 8 boxes for this date: DDMMYYYY. */
 const createIssuedOnBoxes = (p: string, when: When = isAlwaysTrue) => createDerivedField(`${p}_issuedOnBoxes`, `${p}_issuedOn`, (d) =>
-  (when(d) && !validateDate(d[`${p}_issuedOn`] ?? '') ? formatDate(d[`${p}_issuedOn`]).replaceAll('.', '') : undefined));
+  (when(d) && !validateDate(d[`${p}_issuedOn`] ?? '') ? formatDate(d[`${p}_issuedOn`]).replaceAll('.', '') : null));
 
 const createAddressQuestions = (k: string): Field[] => [
   { key: `${k}_locality`, label: 'Localitatea', w: 3, req: true, pdf: `${k}_locality` },
@@ -75,10 +75,10 @@ const createAddressQuestions = (k: string): Field[] => [
   { key: `${k}_floor`, label: 'Etaj', w: 3, pdf: `${k}_floor` },
   { key: `${k}_apartment`, label: 'Apart.', w: 3, pdf: `${k}_apartment` },
 ];
-function getAddressLine(d: Data, k: string): string | undefined {
+function getAddressLine(d: Data, k: string): string | null {
   const get = (part: string) => String(d[`${k}_${part}`] ?? '').trim();
   const street = get('street');
-  if (!street) return undefined;
+  if (!street) return null;
   const named = /^(str|b-?dul|bd|bulevard|al\.|alee|calea|șos|sos|piața|piata|splai|fund)/i.test(street) ? street : `str. ${street}`;
   const parts = [['nr.', 'number'], ['bl.', 'building'], ['sc.', 'entrance'], ['et.', 'floor'], ['ap.', 'apartment']]
     .filter(([, part]) => get(part)).map(([short, part]) => `${short} ${get(part)}`);
@@ -115,7 +115,7 @@ const createChildStep = (i: number): Step => {
       { key: `${p}_class`, label: 'Clasa', w: 2, req: true, show: isPupil, pdf: `${p}_class`, hint: 'Ex.: a V-a' },
     ]),
     createDerivedField(`${p}_document`, `${p}_document`, (d) =>
-      (exists(d) && d[`${p}_idNumber`] ? [d[`${p}_idType`], d[`${p}_idSeries`], d[`${p}_idNumber`]].filter(Boolean).join(' ') : undefined)),
+      (exists(d) && d[`${p}_idNumber`] ? [d[`${p}_idType`], d[`${p}_idSeries`], d[`${p}_idNumber`]].filter(Boolean).join(' ') : null)),
     ] }],
   };
 };
@@ -145,11 +145,11 @@ function getEarners(d: Data, key: string): string {
   const offered: Record<string, boolean> = { me: !isForOther(d), represented: isForOther(d), partner: hasPartner(d), children: countChildren(d) > 0, other: true };
   return (d[`income_${key}_who`] ?? []).filter((w: string) => offered[w]).map((w: string) => names[w]).filter(Boolean).join(', ');
 }
-/** undefined until every ticked income has a readable amount. */
-export function getIncomeTotal(d: Data): string | undefined {
+/** null until every ticked income has a readable amount. */
+export function getIncomeTotal(d: Data): string | null {
   if (has(d, 'incomes', 'none')) return '0';
   const amounts = getChosenIncomes(d).map((x) => parseAmount(d[`income_${x.key}_amount`]));
-  return amounts.length && !amounts.includes(undefined) ? formatAmount(amounts.reduce<number>((sum, a) => sum + a!, 0)) : undefined;
+  return amounts.length && !amounts.includes(null) ? formatAmount(amounts.reduce<number>((sum, a) => sum + a!, 0)) : null;
 }
 function getIncomeText(d: Data): string {
   if (has(d, 'incomes', 'none')) return 'Fără venituri';
@@ -157,7 +157,7 @@ function getIncomeText(d: Data): string {
     const amount = String(d[`income_${x.key}_amount`] ?? '').trim();
     const value = parseAmount(amount);
     const who = getEarners(d, x.key);
-    return `${getIncomeName(d, x)}${amount && ` ${value === undefined ? amount : `${formatAmount(value)} lei`}`}${who && ` (${who})`}`;
+    return `${getIncomeName(d, x)}${amount && ` ${value == null ? amount : `${formatAmount(value)} lei`}`}${who && ` (${who})`}`;
   }).join('; ');
 }
 const createIncomeFields = (x: (typeof INCOMES)[number]): Field[] => {
@@ -214,9 +214,9 @@ const form: Form = {
           { key: 'representedName', label: 'Cum se numește persoana?', req: true, show: isForOther, hint: 'Nume și prenume. Formularul nu are un rând pentru nume, așa că îl scriem la descrierea situației.' },
           { key: 'representedHousehold', type: 'choice', label: 'Persoana aceasta', req: true, show: isForOther, options: [createOption('alone', 'Este singură'), createOption('family', 'Are familie')], fills: suggestFamilySize },
           { key: 'representative', label: 'Legal representative', type: 'choice', options: [createOption('yes', 'Da', 'capacity_representative')],
-            derive: { when: isAlwaysTrue, get: (d) => (d.forWhom === 'family' || isForOther(d) ? 'yes' : undefined) } },
+            derive: { when: isAlwaysTrue, get: (d) => (d.forWhom === 'family' || isForOther(d) ? 'yes' : null) } },
           { key: 'household', label: 'Household', type: 'choice', options: [createOption('alone', 'Singură', 'family_alone'), createOption('family', 'Familie', 'family_members')],
-            derive: { when: isAlwaysTrue, get: (d) => (isAlone(d) ? 'alone' : isFamily(d) ? 'family' : undefined) } }] },
+            derive: { when: isAlwaysTrue, get: (d) => (isAlone(d) ? 'alone' : isFamily(d) ? 'family' : null) } }] },
       ],
     },
     {
@@ -344,7 +344,7 @@ const form: Form = {
         createAnswerForThemNote('assetsNote'),
         { key: 'hasAssets', type: 'choice', label: 'Există astfel de bunuri?', req: true, options: [createOption('yes', 'Da'), createOption('no', 'Nu', undefined, 'Pe formular va scrie „Fără bunuri”.')] },
         ...[1, 2, 3, 4, 5].map(createAssetField),
-        createDerivedField('assetLine1', 'asset_line1', (d) => (d.hasAssets === 'no' ? 'Fără bunuri' : d.hasAssets === 'yes' ? d.asset1 : undefined))] }],
+        createDerivedField('assetLine1', 'asset_line1', (d) => (d.hasAssets === 'no' ? 'Fără bunuri' : d.hasAssets === 'yes' ? d.asset1 : null))] }],
     },
 
     {

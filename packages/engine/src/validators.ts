@@ -38,7 +38,7 @@ export function validateSector(v: string): string {
 }
 
 export function validateAmount(v: string): string {
-  return parseAmount(v) === undefined ? 'Scrieți suma doar cu cifre, de exemplu 2500.' : '';
+  return parseAmount(v) == null ? 'Scrieți suma doar cu cifre, de exemplu 2500.' : '';
 }
 
 export function validateNumber(v: string): string {

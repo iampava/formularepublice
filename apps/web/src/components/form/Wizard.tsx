@@ -70,7 +70,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
   const goNext = () => go(path.find((i) => i > current) ?? current);
   const goBack = () => {
     const previous = path.findLast((i) => i < current);
-    if (previous === undefined) onExit();
+    if (previous == null) onExit();
     else go(previous);
   };
 

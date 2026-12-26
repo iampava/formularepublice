@@ -8,7 +8,7 @@ export type Person = 'applicant' | 'spouse';
 export const isMarried: When = (d) => d.married === 'yes';
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined, check?: Field['check']): Field =>
+const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null, check?: Field['check']): Field =>
   ({ key, label, pdf, check, derive: { when: isAlwaysTrue, get } });
 
 // ---- People
@@ -41,10 +41,10 @@ const createAddressQuestions = (who: Person): Field[] => {
   return [...fields, { key: `${who}_floor`, label: 'Etaj', w: 2 }, apartment];
 };
 
-const getDetail = (d: Data, who: Person, part: string): string | undefined => {
-  if (who === 'spouse' && !isMarried(d)) return undefined;
+const getDetail = (d: Data, who: Person, part: string): string | null => {
+  if (who === 'spouse' && !isMarried(d)) return null;
   const from = who === 'spouse' && d.spouse_sameAddress && ADDRESS_PARTS.includes(part) ? 'applicant' : who;
-  if (part === 'city' && livesInBucharest(from)(d)) return d[`${from}_sector`] ? `Sector ${d[`${from}_sector`]}` : undefined;
+  if (part === 'city' && livesInBucharest(from)(d)) return d[`${from}_sector`] ? `Sector ${d[`${from}_sector`]}` : null;
   return d[`${from}_${part}`];
 };
 
@@ -97,7 +97,7 @@ export const createPapersStep = (papers: Paper[]): Step => {
     sections: [{ fields: [
       { key: 'papers', type: 'multi', label: 'Bifați actele pe care le aveți', req: true, options: [...options, { ...createOption('none', 'Nu am încă niciunul'), exclusive: true }] },
       ...papers.map((p) => createWrittenField(`paper_${p.key}`, p.label, `paper_${p.key}`,
-        (d) => (isAnswered(d) ? (applies(p, d) && has(d, 'papers', p.key) ? 'DA' : 'NU') : undefined))),
+        (d) => (isAnswered(d) ? (applies(p, d) && has(d, 'papers', p.key) ? 'DA' : 'NU') : null))),
     ] }],
   };
 };
@@ -119,7 +119,7 @@ export const createFinalStep = (rows: Field[]): Step => ({
   sections: [{ title: 'Ultimul detaliu', fields: [
     { key: 'signedOn', type: 'date', label: 'Data semnării', req: true },
     // Eight printed positions: DDMMYYYY.
-    createWrittenField('signingDate', 'Data', 'signingDate', (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signedOn ?? '') ? d.signedOn.split('-').reverse().join('') : undefined)),
+    createWrittenField('signingDate', 'Data', 'signingDate', (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signedOn ?? '') ? d.signedOn.split('-').reverse().join('') : null)),
     ...rows,
   ] }],
 });

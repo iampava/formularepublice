@@ -14,7 +14,7 @@ export function planMarks(form: Form, data: Data): Mark[] {
   const marks: Mark[] = [];
   for (const field of getAllFields(form)) {
     const value = resolve(form, field, data);
-    if (value === undefined || value === '') continue;
+    if (value == null || value === '') continue;
     if (field.options) {
       const chosen = Array.isArray(value) ? value : [String(value)];
       for (const o of field.options) if (o.pdf && chosen.includes(o.value)) marks.push({ target: o.pdf, tick: true });

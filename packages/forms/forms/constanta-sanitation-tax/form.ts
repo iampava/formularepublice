@@ -12,28 +12,28 @@ const livesElsewhere: When = (d) => d.sameAddress === 'no';
 const isInhabited: When = (d) => Boolean(d.count) && d.count !== '0';
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined): Field =>
+const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
   ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 
 const CAPACITIES: Record<string, string> = { owner: 'Proprietar', coowner: 'Coproprietar', tenant: 'Chiriaș' };
-const getCapacity = (d: Data): string | undefined => CAPACITIES[d.capacity] ?? (d.capacity === 'other' ? d.capacityOther : undefined);
+const getCapacity = (d: Data): string | null => CAPACITIES[d.capacity] ?? (d.capacity === 'other' ? d.capacityOther : null);
 
 /** People in the table besides the taxpayer. Unknown until both questions are answered. */
 const countOthers = (d: Data): number =>
   (isInhabited(d) && d.livesThere ? (d.count === 'more' ? ROWS : Number(d.count)) - (d.livesThere === 'yes' ? 1 : 0) : 0);
 
 /** What goes in a row of the table. The taxpayer comes first, if they live there. */
-const getPerson = (d: Data, row: number): { name?: string; cnp?: string; relation?: string } | undefined => {
+const getPerson = (d: Data, row: number): { name?: string; cnp?: string; relation?: string | null } | null => {
   const self = isInhabited(d) && d.livesThere === 'yes';
   if (self && row === 1) return { name: d.name, cnp: d.cnp, relation: getCapacity(d) };
   const n = self ? row - 1 : row;
-  return n <= countOthers(d) ? { name: d[`person${n}_name`], cnp: d[`person${n}_cnp`], relation: d[`person${n}_relation`] } : undefined;
+  return n <= countOthers(d) ? { name: d[`person${n}_name`], cnp: d[`person${n}_cnp`], relation: d[`person${n}_relation`] } : null;
 };
 const createTableRow = (row: number): Field[] => [
-  createWrittenField(`row${row}_index`, 'Nr. crt.', `person${row}_index`, (d) => (getPerson(d, row)?.name ? String(row) : undefined)),
-  createWrittenField(`row${row}_name`, 'Nume și prenume', `person${row}_name`, (d) => getPerson(d, row)?.name),
-  createWrittenField(`row${row}_cnp`, 'CNP', `person${row}_cnp`, (d) => getPerson(d, row)?.cnp),
-  createWrittenField(`row${row}_relation`, 'Calitatea față de proprietar', `person${row}_relation`, (d) => getPerson(d, row)?.relation),
+  createWrittenField(`row${row}_index`, 'Nr. crt.', `person${row}_index`, (d) => (getPerson(d, row)?.name ? String(row) : null)),
+  createWrittenField(`row${row}_name`, 'Nume și prenume', `person${row}_name`, (d) => getPerson(d, row)?.name ?? null),
+  createWrittenField(`row${row}_cnp`, 'CNP', `person${row}_cnp`, (d) => getPerson(d, row)?.cnp ?? null),
+  createWrittenField(`row${row}_relation`, 'Calitatea față de proprietar', `person${row}_relation`, (d) => getPerson(d, row)?.relation ?? null),
 ];
 const createOtherPersonFields = (n: number): Field[] => showOnlyWhen((d) => n <= countOthers(d), [
   { key: `person${n}_heading`, type: 'heading', label: `Persoana ${n}`, show: (d) => countOthers(d) > 1 },
@@ -78,7 +78,7 @@ const form: Form = {
         ] },
         { title: 'Adresa din buletin', fields: [
           { key: 'domicile_city', label: 'Localitatea', req: true, pdf: 'domicile_city', show: livesElsewhere, hint: 'Dacă nu este în județul Constanța, scrieți și județul.',
-            derive: { when: (d) => !livesElsewhere(d), get: (d) => (d.sameAddress === 'yes' ? 'Constanța' : undefined) } },
+            derive: { when: (d) => !livesElsewhere(d), get: (d) => (d.sameAddress === 'yes' ? 'Constanța' : null) } },
           ...showOnlyWhen(livesElsewhere, mirrorFieldsFrom((d) => d.sameAddress === 'yes', 'property', /^domicile/, createAddressQuestions('domicile', true)))
             .map((f): Field => (f.key === 'domicile_street' ? { ...f, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' } : f)),
         ] },

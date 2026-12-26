@@ -45,7 +45,7 @@ test('a represented person is named in the description', () => {
 test('amounts are read the way people write them and added up', () => {
   const data = { forWhom: 'self', applicant_surname: 'Pop', applicant_givenName: 'Ana', incomes: ['salary', 'pension'], income_salary_amount: '2.500', income_pension_amount: '1200,50' };
   assert.equal(getIncomeTotal(data), '3700,50');
-  assert.equal(getIncomeTotal({ ...data, income_pension_amount: '' }), undefined);
+  assert.equal(getIncomeTotal({ ...data, income_pension_amount: '' }), null);
   assert.equal(getIncomeTotal({ incomes: ['none'] }), '0');
   assert.equal([1, 2].map((i) => getTextAt(data, `income_line${i}`)).join(' '), 'SALARIU 2500 LEI (POP ANA); PENSIE 1200,50 LEI (POP ANA)');
 });

@@ -13,11 +13,11 @@ const actsForOthers: When = (d) => ['proxy', 'executor'].includes(d.quality);
 const isFilled = (key: string): When => (d) => Boolean(d[key]?.trim());
 
 /** Written on the PDF but never asked. */
-const createWrittenField = (key: string, pdf: string, get: (d: Data) => string | undefined): Field => ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
+const createWrittenField = (key: string, pdf: string, get: (d: Data) => string | null): Field => ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
 
 /** The paper lists these words in a sentence. The one that applies gets underlined, with a row of long dashes: thicker than underscores, so it survives printing. */
 const createUnderlinedFields = (question: string, words: [value: string, pdf: string, length: number][]): Field[] =>
-  words.map(([value, pdf, length]) => createWrittenField(`${pdf}_line`, pdf, (d) => (d[question] === value ? '—'.repeat(length) : undefined)));
+  words.map(([value, pdf, length]) => createWrittenField(`${pdf}_line`, pdf, (d) => (d[question] === value ? '—'.repeat(length) : null)));
 
 /** Splits a text over printed lines of different lengths (in characters). Lines only get fuller, so smaller, if they have to. */
 export function fillLines(text: string, lengths: number[]): string[] {
@@ -34,7 +34,7 @@ export function fillLines(text: string, lengths: number[]): string[] {
   }
 }
 const createWrittenLines = (pdf: string, when: When, get: (d: Data) => string, lengths: number[]): Field[] =>
-  lengths.map((_, i) => createWrittenField(`${pdf}_text${i + 1}`, `${pdf}_line${i + 1}`, (d) => (when(d) ? fillLines(get(d), lengths)[i] : undefined)));
+  lengths.map((_, i) => createWrittenField(`${pdf}_text${i + 1}`, `${pdf}_line${i + 1}`, (d) => (when(d) ? fillLines(get(d), lengths)[i] : null)));
 
 const joinParts = (parts: (string | undefined | false)[], separator: string) => parts.filter((part) => typeof part === 'string').map((part) => part.trim()).filter(Boolean).join(separator);
 const getCityLine = (d: Data) => joinParts([d.home_city, isInBucharest('home')(d) && d.home_sector && `sector ${d.home_sector}`], ', ');
@@ -50,7 +50,7 @@ const getVehicleText = (d: Data) => d.vehicleAddress ?? '';
 
 const createTickField = (key: string, purpose: string, asset: string, pdf: string): Field => ({
   key, label: key, type: 'choice', options: [createOption('yes', 'Da', pdf)],
-  derive: { when: isAlwaysTrue, get: (d) => (d.purpose === purpose && has(d, 'assets', asset) ? 'yes' : undefined) },
+  derive: { when: isAlwaysTrue, get: (d) => (d.purpose === purpose && has(d, 'assets', asset) ? 'yes' : null) },
 });
 
 const form: Form = {
@@ -144,7 +144,7 @@ const form: Form = {
         ...createUnderlinedFields('quality', [['owner', 'quality_owner', 5], ['coOwner', 'quality_co_owner', 6], ['proxy', 'quality_proxy', 4], ['executor', 'quality_executor', 4], ['heir', 'quality_heir', 5]]),
         { key: 'ownershipDocument', label: 'Actul de proprietate sau de moștenire', show: (d) => isFilled('quality')(d) && !actsForOthers(d), hint: 'Pe scurt, felul actului și numărul. Ex.: contract 123/2015' },
         { key: 'mandateDocument', label: 'Actul care vă dă acest drept', req: true, show: actsForOthers, hint: 'Pe scurt, felul actului și numărul. Ex.: procură 123/2026' },
-        createWrittenField('proofDocument', 'proof_document', (d) => (actsForOthers(d) ? d.mandateDocument : isFilled('quality')(d) ? d.ownershipDocument : undefined)),
+        createWrittenField('proofDocument', 'proof_document', (d) => (actsForOthers(d) ? d.mandateDocument : isFilled('quality')(d) ? d.ownershipDocument : null)),
         { key: 'share', type: 'choice', label: 'Dacă bunul are mai mulți proprietari, ce să scrie pe certificat?', req: true, show: (d) => isFilled('quality')(d) && !isOwner(d), options: [
           createOption('own', 'Doar cota mea de proprietate', 'share_only', 'Sau a persoanei pe care o reprezentați'),
           createOption('all', 'Tot bunul', 'share_all', 'Toți coproprietarii și toate sumele de plată pentru bun'),

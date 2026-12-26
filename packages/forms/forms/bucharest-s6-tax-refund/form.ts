@@ -17,7 +17,7 @@ const REASONS: Record<string, string> = {
   tooMuch: 'am plătit mai mult decât datoram',
   mistake: 'am plătit din greșeală',
 };
-const getReason = (d: Data): string | undefined => (d.reason === 'other' ? d.otherReason : REASONS[d.reason]);
+const getReason = (d: Data): string | null => (d.reason === 'other' ? d.otherReason : REASONS[d.reason] ?? null);
 
 const getPaymentText = (d: Data) => {
   const document = joinParts([d.paymentNumber && `nr. ${d.paymentNumber}`, formatReadableDate(d.paymentDate) && `din ${formatReadableDate(d.paymentDate)}`], ' ');

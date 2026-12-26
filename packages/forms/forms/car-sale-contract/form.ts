@@ -19,7 +19,7 @@ const isSellerHeir = combineConditions(isPerson('seller'), isTicked('seller_isHe
 const isTrailer = isTicked('isTrailer');
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined): Field =>
+const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
   ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 
 // ---- The two parties. The paper has the same places for both.
@@ -96,7 +96,7 @@ const createRepresentativeSections = (p: Party): Step['sections'] => [{ fields: 
   createWrittenField(`${p}_roleLine`, 'În calitate de', `${p}_role`, (d) => [
     p === 'seller' && isSellerHeir(d) && 'moștenitor',
     hasRepresentative(p)(d) && d[`${p}_repRole`],
-  ].filter(Boolean).join(' / ') || undefined),
+  ].filter(Boolean).join(' / ') || null),
 ] }];
 
 // ---- The final screen
@@ -151,8 +151,8 @@ const form: Form = {
         { key: 'isTrailer', type: 'check', label: 'Este remorcă sau semiremorcă' },
         { key: 'mass', label: 'Masa maximă admisă (kg)', w: 3, req: true, check: 'amount', numeric: true, show: isTrailer, hint: 'Rubrica F.1. Pe contract o trecem în tone.' },
         createWrittenField('massLine', 'Greutatea maximă admisă, în tone', 'vehicle_mass', (d) => {
-          const kilograms = isTrailer(d) ? parseAmount(d.mass) : undefined;
-          return kilograms === undefined ? undefined : String(kilograms / 1000).replace('.', ',');
+          const kilograms = isTrailer(d) ? parseAmount(d.mass) : null;
+          return kilograms == null ? null : String(kilograms / 1000).replace('.', ',');
         }),
       ] }],
     },

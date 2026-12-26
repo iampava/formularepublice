@@ -2,7 +2,8 @@ import type { z } from 'zod';
 import type { checkSpotSchema, layoutSchema, metaSchema, textSpotSchema } from './schemas';
 import type { validators } from './validators';
 
-export type Value = string | string[] | boolean | undefined;
+/** An answer, or `null` when there is none (not given, hidden, or not known yet). */
+export type Value = string | string[] | boolean | null;
 /** The user's answers, by question key. Kept loose: each form has its own keys. */
 export type Data = Record<string, any>;
 export type When = (data: Data) => boolean;
@@ -37,7 +38,7 @@ export interface Field {
   show?: When;
   /** Take the answer from another question instead of asking. */
   mirror?: { when: When; key: string | ((data: Data) => string) };
-  /** Work the answer out instead of asking (undefined = not known yet). */
+  /** Work the answer out instead of asking (`null` = not known yet). */
   derive?: { when: When; get: (data: Data) => Value };
   /** Suggest answers to other, still editable questions. */
   fills?: (value: string, data: Data) => Record<string, string>;

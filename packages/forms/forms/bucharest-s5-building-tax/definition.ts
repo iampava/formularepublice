@@ -44,17 +44,17 @@ const yesNo = [createOption('yes', 'Da'), createOption('no', 'Nu')];
 const createNoneOption = (label: string): Option => ({ ...createOption('none', label), exclusive: true });
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (place: string, get: (data: Data) => string | undefined): Field =>
+const createWrittenField = (place: string, get: (data: Data) => string | null): Field =>
   ({ key: `paper_${place}`, label: place, pdf: place, derive: { when: isAlwaysTrue, get } });
 const createTickedField = (place: string, when: When): Field =>
-  ({ key: `paper_${place}`, label: place, type: 'choice', options: [createOption('yes', 'Da', place)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : undefined) } });
-/** A pair of Yes/No boxes; `undefined` ticks neither. */
-const createTickedPair = (place: string, get: (data: Data) => boolean | undefined): Field => ({
+  ({ key: `paper_${place}`, label: place, type: 'choice', options: [createOption('yes', 'Da', place)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : null) } });
+/** A pair of Yes/No boxes; `null` ticks neither. */
+const createTickedPair = (place: string, get: (data: Data) => boolean | null): Field => ({
   key: `paper_${place}`, label: place, type: 'choice', options: [createOption('yes', 'Da', `${place}_yes`), createOption('no', 'Nu', `${place}_no`)],
-  derive: { when: isAlwaysTrue, get: (d) => ({ true: 'yes', false: 'no' })[String(get(d))] },
+  derive: { when: isAlwaysTrue, get: (d) => ({ true: 'yes', false: 'no' })[String(get(d))] ?? null },
 });
 
-const formatDate = (iso = '') => (/^\d{4}-\d\d-\d\d$/.test(iso) ? iso.split('-').reverse().join('.') : undefined);
+const formatDate = (iso = '') => (/^\d{4}-\d\d-\d\d$/.test(iso) ? iso.split('-').reverse().join('.') : null);
 const getToday = () => {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
@@ -96,7 +96,7 @@ const getTypedAddress = (d: Data, who: string): Address => ({
 
 /** Writes an address in its places on paper. */
 const createAddressPlaces = (prefix: string, parts: (keyof Address)[], get: (data: Data) => Address): Field[] =>
-  parts.map((part) => createWrittenField(`${prefix}_${part}`, (d) => get(d)[part]));
+  parts.map((part) => createWrittenField(`${prefix}_${part}`, (d) => get(d)[part] ?? null));
 
 // ---- The home, and the table with a column for each kind of building
 
@@ -127,14 +127,14 @@ const COLUMNS: Record<string, { what: string; applies: When }> = {
   f: { what: 'storage', applies: hasRoom('storage') },
 };
 /** The paper only has "yes" for all four installations together. */
-const hasAllInstallations = (d: Data, what: string): boolean | undefined => {
-  if (what === 'home') return d.installations?.length ? INSTALLATIONS.every((i) => has(d, 'installations', i)) : undefined;
-  return d[`${what}_installations`] ? d[`${what}_installations`] === 'yes' : undefined;
+const hasAllInstallations = (d: Data, what: string): boolean | null => {
+  if (what === 'home') return d.installations?.length ? INSTALLATIONS.every((i) => has(d, 'installations', i)) : null;
+  return d[`${what}_installations`] ? d[`${what}_installations`] === 'yes' : null;
 };
 const table = Object.entries(COLUMNS).flatMap(([column, { what, applies }]) => [
-  createTickedPair(`${column}_installations`, (d) => (applies(d) ? hasAllInstallations(d, what) : undefined)),
-  createWrittenField(`${column}_usable`, (d) => (applies(d) ? d[`${what}_usable`] : undefined)),
-  createWrittenField(`${column}_built`, (d) => (applies(d) ? d[`${what}_built`] : undefined)),
+  createTickedPair(`${column}_installations`, (d) => (applies(d) ? hasAllInstallations(d, what) : null)),
+  createWrittenField(`${column}_usable`, (d) => (applies(d) ? d[`${what}_usable`] : null)),
+  createWrittenField(`${column}_built`, (d) => (applies(d) ? d[`${what}_built`] : null)),
 ]);
 
 export function createBuildingTaxForm(office: Office): Form {
@@ -170,7 +170,7 @@ export function createBuildingTaxForm(office: Office): Form {
     const getIfApplies = (get: (d: Data) => Address) => (d: Data) => (applies(d) ? get(d) : {});
     return [
       ...createAddressPlaces(who, [...INSIDE, 'postcode', 'city', 'county'], getIfApplies((d) => getOwnAddress(d, who))),
-      createWrittenField(`${who}_country`, (d) => (applies(d) && getOwnAddress(d, who).city ? 'România' : undefined)),
+      createWrittenField(`${who}_country`, (d) => (applies(d) && getOwnAddress(d, who).city ? 'România' : null)),
       ...createAddressPlaces(`${who}_mail`, [...INSIDE, 'postcode', 'city'], getIfApplies((d) => getMailLine(d, who))),
       createTickedField(`${who}_has_cnp`, (d) => applies(d) && !d[`${who}_noCnp`] && Boolean(d[`${who}_cnp`])),
     ];
@@ -241,7 +241,7 @@ export function createBuildingTaxForm(office: Office): Form {
 
   const getApplicablePapers = (d: Data) => office.papers.filter((p) => !p.show || p.show(d));
   const createPaperLine = (line: number): Field => createWrittenField(`paper${line}`, (d) => getApplicablePapers(d)
-    .filter((p) => has(d, 'papers', p.value)).filter((_, i) => i % office.paperLines === line - 1).map((p) => p.onPaper).join(', ') || undefined);
+    .filter((p) => has(d, 'papers', p.value)).filter((_, i) => i % office.paperLines === line - 1).map((p) => p.onPaper).join(', ') || null);
 
   return {
     prepare: [
@@ -321,8 +321,8 @@ export function createBuildingTaxForm(office: Office): Form {
           { fields: [{ key: 'represented', type: 'check', label: 'Completez pentru altcineva, ca împuternicit', hint: 'Scrieți peste tot datele proprietarului. Pe ale dvs. le cerem separat, mai târziu.' }] },
           { fields: [
             ...[1, 2, 3].flatMap(createOwnerPlaces),
-            createWrittenField('owner1_share', (d) => (d.coowners === '0' ? '100%' : hasOwner(2)(d) ? d.owner1_share : undefined)),
-            ...[2, 3].map((n) => createWrittenField(`owner${n}_share`, (d) => (hasOwner(n)(d) ? d[`owner${n}_share`] : undefined))),
+            createWrittenField('owner1_share', (d) => (d.coowners === '0' ? '100%' : hasOwner(2)(d) ? d.owner1_share : null)),
+            ...[2, 3].map((n) => createWrittenField(`owner${n}_share`, (d) => (hasOwner(n)(d) ? d[`owner${n}_share`] : null))),
           ] },
         ],
       },
@@ -339,7 +339,7 @@ export function createBuildingTaxForm(office: Office): Form {
         ...createContactFields(1),
         ...(office.hasEmailReply ? [
           ...['email_changes', 'email_consent', 'email_liability'].map((place) => createTickedField(place, (d) => d.emailReply === 'yes')),
-          { ...createWrittenField('email_reply_address', (d) => (d.emailReply === 'yes' ? d.owner1_email : undefined)), check: 'email' as const },
+          { ...createWrittenField('email_reply_address', (d) => (d.emailReply === 'yes' ? d.owner1_email : null)), check: 'email' as const },
         ] : []),
       ] }] },
       { group: 'Datele dvs.', title: 'Ce scrie pe actul dvs. de identitate?', show: negateCondition(isRepresented), sections: [{ fields: createIdentityDocumentFields('owner1', negateCondition(isRepresented)) }] },
@@ -357,7 +357,7 @@ export function createBuildingTaxForm(office: Office): Form {
           ]) },
           { title: 'Actul de identitate', fields: createIdentityDocumentFields('representative', isRepresented) },
           { fields: [
-            createWrittenField('id_type', (d) => (d[`${getSigner(d)}_idNumber`] ? d[`${getSigner(d)}_idType`] : undefined)),
+            createWrittenField('id_type', (d) => (d[`${getSigner(d)}_idNumber`] ? d[`${getSigner(d)}_idType`] : null)),
             createWrittenField('id_series', (d) => d[`${getSigner(d)}_idSeries`]),
             createWrittenField('id_number', (d) => d[`${getSigner(d)}_idNumber`]),
             createWrittenField('id_issuer', (d) => d[`${getSigner(d)}_idIssuer`]),
@@ -370,7 +370,7 @@ export function createBuildingTaxForm(office: Office): Form {
         sections: [{ fields: [
           ...createAddressFields('representative', isRepresented),
           ...createAddressPlaces('representative', [...INSIDE, 'postcode', 'city', 'county'], (d) => (isRepresented(d) ? getTypedAddress(d, 'representative') : {})),
-          createWrittenField('representative_country', (d) => (isRepresented(d) && getTypedAddress(d, 'representative').city ? 'România' : undefined)),
+          createWrittenField('representative_country', (d) => (isRepresented(d) && getTypedAddress(d, 'representative').city ? 'România' : null)),
         ] }],
       },
       {

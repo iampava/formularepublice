@@ -19,7 +19,7 @@ export const mirrorFieldsFrom = (when: When, from: string, to: RegExp, fields: F
 /** A No/Yes pair on paper that we ask as one tick in a checklist. No tick on paper until the list is answered. */
 export const createFieldFromList = (key: string, label: string, list: string, item: string, no?: string, yes?: string, applies = isAlwaysTrue): Field => ({
   key, label, type: 'choice', options: createNoYesOptions(no, yes),
-  derive: { when: isAlwaysTrue, get: (d) => (applies(d) && d[list]?.length ? (has(d, list, item) ? 'yes' : 'no') : undefined) },
+  derive: { when: isAlwaysTrue, get: (d) => (applies(d) && d[list]?.length ? (has(d, list, item) ? 'yes' : 'no') : null) },
 });
 
 // ---- Lists

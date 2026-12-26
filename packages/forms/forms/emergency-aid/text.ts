@@ -7,7 +7,7 @@ export function wrap(text: string, count: number, width: number): string[] {
     const lines: string[] = [];
     for (const word of words) {
       const last = lines.at(-1);
-      if (last !== undefined && last.length + 1 + word.length <= limit) lines[lines.length - 1] = `${last} ${word}`;
+      if (last != null && last.length + 1 + word.length <= limit) lines[lines.length - 1] = `${last} ${word}`;
       else lines.push(word);
     }
     if (lines.length <= count) return lines;

@@ -11,7 +11,7 @@ const isForSelf: When = (d) => d.applyingFor === 'self';
 const isForOther: When = (d) => d.applyingFor === 'other';
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | undefined, extra: Partial<Field> = {}): Field =>
+const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | null, extra: Partial<Field> = {}): Field =>
   ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get }, ...extra });
 
 // ---- Questions
@@ -58,11 +58,11 @@ const createPersonSteps = (who: 'self' | 'person', group: string, titles: [strin
 
 // ---- Paper
 
-/** Whose answers go in a section of the paper. Undefined: the section stays empty. */
-type Source = (data: Data) => string | undefined;
-const getPerson: Source = (d) => (isForSelf(d) ? 'self' : isForOther(d) ? 'person' : undefined);
-const getRepresentative: Source = (d) => (isForOther(d) ? 'representative' : undefined);
-const getRepresentativeHome: Source = (d) => (isForOther(d) && d.representative_sameAddress ? (d.representative_sameAddress === 'yes' ? 'person' : 'representative') : undefined);
+/** Whose answers go in a section of the paper. Null: the section stays empty. */
+type Source = (data: Data) => string | null;
+const getPerson: Source = (d) => (isForSelf(d) ? 'self' : isForOther(d) ? 'person' : null);
+const getRepresentative: Source = (d) => (isForOther(d) ? 'representative' : null);
+const getRepresentativeHome: Source = (d) => (isForOther(d) && d.representative_sameAddress ? (d.representative_sameAddress === 'yes' ? 'person' : 'representative') : null);
 
 const getAnswerOf = (d: Data, who: Source, part: string) => {
   const from = who(d);
@@ -87,7 +87,7 @@ const createHomeFields = (section: string, who: Source, room: Record<string, num
       createWrittenField(`paper_${section}_${part}`, `${section}_${part}`, (d) => (isLong(d, part) ? '*' : getPlaceOf(d, who, part)))),
     createWrittenField(`paper_${section}_note`, `${section}_address_note`, (d) => {
       const long = Object.keys(names).filter((part) => isLong(d, part));
-      return long.length ? `* ${long.map((part) => `${names[part]} ${getPlaceOf(d, who, part)}`).join(', ')}` : undefined;
+      return long.length ? `* ${long.map((part) => `${names[part]} ${getPlaceOf(d, who, part)}`).join(', ')}` : null;
     }),
   ];
 };
@@ -96,10 +96,10 @@ const formatDate = (iso: unknown) => (/^\d{4}-\d\d-\d\d$/.test(String(iso)) ? St
 /** In the order the paper asks for: number/series/date. */
 const getCertificate = (d: Data) => {
   const parts = [getAnswerOf(d, getPerson, 'certificateNumber'), getAnswerOf(d, getPerson, 'certificateSeries'), formatDate(getAnswerOf(d, getPerson, 'certificateDate'))];
-  return parts.some(Boolean) ? parts.map((p) => p || '-').join(' / ') : undefined;
+  return parts.some(Boolean) ? parts.map((p) => p || '-').join(' / ') : null;
 };
 const getAct = (d: Data) => (isForOther(d) && d.act
-  ? [d.act, d.actValidity && `valabil: ${d.actValidity}`].filter(Boolean).join(', ') : undefined);
+  ? [d.act, d.actValidity && `valabil: ${d.actValidity}`].filter(Boolean).join(', ') : null);
 const ACT_ROOM = 13;
 
 const getToday = () => {
@@ -172,7 +172,7 @@ const form: Form = {
           createWrittenField('paper_representative_phone', 'representative_phone', (d) => getAnswerOf(d, getRepresentative, 'phone'), { check: 'phone' }),
           createWrittenField('paper_representative_email', 'representative_email', (d) => getAnswerOf(d, getRepresentative, 'email'), { check: 'email' }),
           createWrittenField('paper_act', 'representative_act', (d) => { const text = getAct(d); return text && text.length > ACT_ROOM ? '*' : text; }),
-          createWrittenField('paper_act_note', 'representative_act_note', (d) => { const text = getAct(d); return text && text.length > ACT_ROOM ? `* actul: ${text}` : undefined; }),
+          createWrittenField('paper_act_note', 'representative_act_note', (d) => { const text = getAct(d); return text && text.length > ACT_ROOM ? `* actul: ${text}` : null; }),
         ] },
       ],
     },

@@ -1,8 +1,12 @@
 import { z } from 'zod';
 
-/** What is kept in the tab. It may have been written by an older version of the site, so it is checked when read. */
+/**
+ * What is kept in the tab. It may have been written by an older version of the site, so it is checked when read.
+ *
+ * Answers are the engine's `Value`, which includes `null` (no answer). A saved `null` is accepted here and dropped by `keepFittingAnswers`.
+ */
 const progressSchema = z.object({
-  data: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.boolean()])),
+  data: z.record(z.string(), z.union([z.string(), z.array(z.string()), z.boolean(), z.null()])),
   step: z.int().nonnegative(),
   visited: z.array(z.int().nonnegative()),
 });

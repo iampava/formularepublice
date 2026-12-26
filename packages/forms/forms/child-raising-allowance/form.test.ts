@@ -89,5 +89,5 @@ test('impossible or half-typed dates are caught and never printed', () => {
 test('a period cannot end before it starts', () => {
   const data = { work_worked: 'yes', work_where: ['ro'], work_ro_from: '2024-05-01', work_ro_to: '2024-04-01' };
   assert.match(getErrorFor(findField('work_ro_to'), data), /înaintea/);
-  assert.equal(resolve(form, findField('work_eu_from'), { ...data, work_eu_from: '2020-01-01' }), undefined);
+  assert.equal(resolve(form, findField('work_eu_from'), { ...data, work_eu_from: '2020-01-01' }), null);
 });

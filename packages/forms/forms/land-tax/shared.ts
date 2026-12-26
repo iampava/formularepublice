@@ -4,10 +4,10 @@ import { validateDate } from '@formulare/engine/validators';
 import type { Data, Field, When } from '@formulare/engine/types';
 
 /** Written on the PDF but never asked. */
-export const createWrittenField = (pdf: string, get: (d: Data) => string | undefined): Field => ({ key: `written_${pdf}`, label: pdf, pdf, derive: { when: isAlwaysTrue, get } });
+export const createWrittenField = (pdf: string, get: (d: Data) => string | null): Field => ({ key: `written_${pdf}`, label: pdf, pdf, derive: { when: isAlwaysTrue, get } });
 
 /** Underlines a printed word with long dashes: thicker than underscores, so they survive printing. `width` is that of the word, in points; a dash is 10.5 wide and shrinks to fit. */
-export const createUnderlineField = (pdf: string, width: number, when: When): Field => createWrittenField(pdf, (d) => (when(d) ? '—'.repeat(Math.ceil(width / 10.5)) : undefined));
+export const createUnderlineField = (pdf: string, width: number, when: When): Field => createWrittenField(pdf, (d) => (when(d) ? '—'.repeat(Math.ceil(width / 10.5)) : null));
 
 export const is = (key: string, value: string): When => (d) => d[key] === value;
 export const isFilled = (key: string): When => (d) => Boolean(String(d[key] ?? '').trim());
@@ -17,9 +17,9 @@ export const getToday = () => {
   const now = new Date();
   return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 };
-/** The parts of a complete date, as they go into "..... / ..... 20....". Undefined while it is half-typed. */
+/** The parts of a complete date, as they go into "..... / ..... 20....". Null while it is half-typed. */
 export const getDateParts = (iso: string | undefined) => {
-  if (!iso || validateDate(iso)) return undefined;
+  if (!iso || validateDate(iso)) return null;
   const [year, month, day] = iso.split('-');
   return { day, month, year };
 };
@@ -50,9 +50,9 @@ export const createAddressQuestions = (who: string, applies: When, autofill = fa
   return showOnlyWhen(applies, [...base, { key: getPlaceKey('postcode'), label: 'Cod poștal', w: 4, numeric: true, pdf: getPlaceKey('postcode'), auto: autofill ? 'postal-code' : undefined }]);
 };
 /** "Sector 6" or the village, for blanks that mean either. */
-export const getVillageOrSector = (who: string) => (d: Data): string | undefined => {
+export const getVillageOrSector = (who: string) => (d: Data): string | null => {
   if (isInBucharest(who)(d)) return d[`${who}_sector`] && `Sector ${d[`${who}_sector`]}`;
-  return isFilled(`${who}_city`)(d) ? d[`${who}_village`] : undefined;
+  return isFilled(`${who}_city`)(d) ? d[`${who}_village`] : null;
 };
 /** The street part of an address, on one line. */
 export const getStreetLine = (who: string, d: Data) => joinParts([

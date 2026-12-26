@@ -39,7 +39,7 @@ test('prices in words and figures', () => {
     assert.equal(formatPrice(typed), figures);
     assert.equal(spellPrice(typed), words);
   }
-  for (const typed of ['', undefined, 'mult', '1000000000']) assert.equal(spellPrice(typed), undefined);
+  for (const typed of ['', undefined, 'mult', '1000000000']) assert.equal(spellPrice(typed), null);
 });
 
 test('the price is asked once and written twice', () => {

@@ -97,15 +97,15 @@ const createPeriodFields = (k: string, from: number, to: number, show = isAlways
   { key: `${k}_to`, label: 'Până la', type: 'date', w: 3, req: true, pdf: getTextName(to), show, notBefore: `${k}_from` },
 ];
 /** Newest birth date (ISO) among the children, read from their CNPs. */
-function getBirthDate(d: Data): string | undefined {
+function getBirthDate(d: Data): string | null {
   const dates = [1, 2, 3, 4].slice(0, Number(d.childCount || 1)).map((i) => String(d[`child${i}_cnp`] ?? ''));
-  if (!dates.every((c) => /^[56]\d{12}$/.test(c) && !validateCnp(c))) return undefined;
-  return dates.map((c) => `20${c.slice(1, 3)}-${c.slice(3, 5)}-${c.slice(5, 7)}`).sort(compareText).at(-1);
+  if (!dates.every((c) => /^[56]\d{12}$/.test(c) && !validateCnp(c))) return null;
+  return dates.map((c) => `20${c.slice(1, 3)}-${c.slice(3, 5)}-${c.slice(5, 7)}`).sort(compareText).at(-1) ?? null;
 }
 /** The given number of years ending the day before the birth. */
-function getYearsBefore(d: Data, years: number): [string, string] | undefined {
+function getYearsBefore(d: Data, years: number): [string, string] | null {
   const born = getBirthDate(d);
-  if (!born) return undefined;
+  if (!born) return null;
   const from = new Date(`${born}T00:00:00Z`);
   from.setUTCFullYear(from.getUTCFullYear() - years);
   const to = new Date(`${born}T00:00:00Z`);
@@ -227,7 +227,7 @@ const form: Form = {
       sections: [{ fields: [...createContactFields('applicant', 25), ...createMoreContactFields('applicant', 25),
         // Applying for yourself: asked in "Situații mai rare".
         { key: 'applicant_abroad', label: 'Locuiți de obicei în afara României?', type: 'choice', req: true, show: isNotSelf, options: createNoYesOptions(3, 4),
-          derive: { when: (d) => !isNotSelf(d), get: (d) => (d.rare?.length ? (has(d, 'rare', 'livesAbroad') ? 'yes' : 'no') : undefined) } },
+          derive: { when: (d) => !isNotSelf(d), get: (d) => (d.rare?.length ? (has(d, 'rare', 'livesAbroad') ? 'yes' : 'no') : null) } },
         ...showOnlyWhen(isNotSelf, createAbroadPlaceFields('applicantAway', 17, (d) => d.applicant_abroad === 'yes')).map((f) => ({ ...f, pdf: undefined }))] }],
     },
 
@@ -310,13 +310,13 @@ const form: Form = {
           ...PAST_BENEFITS.flatMap((b) => showOnlyWhen((d) => has(d, 'rare', 'received') && has(d, 'pastBenefits', b.k), [
             { key: `past_${b.k}_t`, type: 'heading', label: b.label }, ...createPeriodFields(`past_${b.k}`, b.t, b.t + 1)])),
           { key: 'noPastBenefits', label: 'Fără beneficii anterioare', type: 'choice', options: [createOption('no', 'Nu', 89)],
-            derive: { when: isAlwaysTrue, get: (d) => (d.rare?.length && !has(d, 'rare', 'received') ? 'no' : undefined) } },
+            derive: { when: isAlwaysTrue, get: (d) => (d.rare?.length && !has(d, 'rare', 'received') ? 'no' : null) } },
           // Where on paper the address abroad goes: A3 for the applicant, C3 for the person they act for.
           ...(['City', 'Country'] as const).flatMap((part, i): Field[] => [
             { key: `applicant_abroad${part}`, label: 'Reședința în străinătate (A3)', pdf: getTextName(17 + i), derive: { when: isAlwaysTrue, get: (d) =>
-              (isSelf(d) ? (has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) : d.applicant_abroad === 'yes' ? d[`applicantAway_abroad${part}`] : undefined) } },
+              (isSelf(d) ? (has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : null) : d.applicant_abroad === 'yes' ? d[`applicantAway_abroad${part}`] : null) } },
             { key: `beneficiary_abroad${part}`, label: 'Reședința în străinătate (C3)', pdf: getTextName(46 + i), derive: { when: isAlwaysTrue, get: (d) =>
-              ((isNotSelf(d) || isCopiedToC(d)) && has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) } }]),
+              ((isNotSelf(d) || isCopiedToC(d)) && has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : null) } }]),
         ] },
       ],
     },
@@ -331,7 +331,7 @@ const form: Form = {
           { key: 'bank', label: 'Banca', req: true, pdf: getTextName(97) },
           { key: 'accountIsMine', type: 'check', label: 'Contul este pe numele meu' },
           { key: 'accountHolder', label: 'Pe numele cui este contul?', req: true, pdf: getTextName(95),
-            derive: { when: (d: Data) => d.paymentMethod === 'account' && d.accountIsMine, get: (d: Data) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || undefined } }]),
+            derive: { when: (d: Data) => d.paymentMethod === 'account' && d.accountIsMine, get: (d: Data) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || null } }]),
         // The template has no input for this dotted line, so its position is given directly.
         { key: 'paymentOther', label: 'Cum anume?', req: true, show: (d) => d.paymentMethod === 'other', pdf: { page: 3, x: 94, y: 719, w: 392 } }] }],
     },

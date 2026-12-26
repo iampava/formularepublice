@@ -13,12 +13,12 @@ const isTrailer: When = (d) => d.kind === 'trailer';
 const hasEngine: When = (d) => d.kind === 'motor';
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined): Field =>
+const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
   ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 
 /** Underlines a printed word. `width` is that of the word, in points; "_" is about 5.8 wide and shrinks to fit. */
 const createUnderlineField = (word: string, width: number, when: When): Field =>
-  createWrittenField(`underline_${word}`, 'Varianta subliniată', `underline_${word}`, (d) => (when(d) ? '_'.repeat(Math.ceil(width / 5.8)) : undefined));
+  createWrittenField(`underline_${word}`, 'Varianta subliniată', `underline_${word}`, (d) => (when(d) ? '_'.repeat(Math.ceil(width / 5.8)) : null));
 
 /** An address with floor, village and postcode, in one screen. In Bucharest the city is not asked again. */
 const createAddressQuestions = (who: string, applies: When, autofill = false): Field[] => {
@@ -39,7 +39,7 @@ const createAddressQuestions = (who: string, applies: When, autofill = false): F
     ...showOnlyWhen(applies, [...fields, { key: getPlaceKey('floor'), label: 'Etaj', w: 2, pdf: getPlaceKey('floor') }, apartment,
       { key: getPlaceKey('postcode'), label: 'Cod poștal', w: 4, numeric: true, pdf: getPlaceKey('postcode'), auto: autofill ? 'postal-code' : undefined }]),
     createWrittenField(getPlaceKey('villageOrSector'), 'Satul/sectorul', getPlaceKey('village_or_sector'), (d) => {
-      if (!applies(d)) return undefined;
+      if (!applies(d)) return null;
       if (isInBucharest(who)(d)) return d[getPlaceKey('sector')] && `Sector ${d[getPlaceKey('sector')]}`;
       return d[getPlaceKey('village')];
     }),
@@ -132,7 +132,7 @@ const form: Form = {
             return [f];
           }),
       ]).concat(createWrittenField('buyerCountyOrSector', 'Județul/sectorul', 'buyer_county_or_sector', (d) => {
-        if (!isSold(d)) return undefined;
+        if (!isSold(d)) return null;
         return isInBucharest('buyer')(d) && d.buyer_sector ? `Sector ${d.buyer_sector}` : d.buyer_county;
       })) }],
     },

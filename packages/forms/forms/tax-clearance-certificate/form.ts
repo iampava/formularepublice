@@ -13,7 +13,7 @@ const isFilled = (key: string): When => (d) => Boolean(d[key]);
 const createNoneOption = (label: string) => ({ ...createOption('none', label), exclusive: true });
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined): Field =>
+const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
   ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 
 /** The shared address, plus the floor and postcode this form has. In Bucharest the city is not asked again. */
@@ -54,7 +54,7 @@ const getToday = () => {
 };
 /** The paper has separate places for day, month and year. */
 const createDatePart = (key: string, label: string, pdf: string, index: number) =>
-  createWrittenField(key, label, pdf, (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signingDate ?? '') ? d.signingDate.split('-')[index] : undefined));
+  createWrittenField(key, label, pdf, (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signingDate ?? '') ? d.signingDate.split('-')[index] : null));
 
 const form: Form = {
   prepare: [
@@ -127,11 +127,11 @@ const form: Form = {
             createOption('deregistration', 'Cer certificatul pentru radierea dintr-un registru', undefined, 'Registrul în care ați fost înregistrat, de exemplu registrul comerțului'),
           ] },
           { key: 'deregistration', type: 'choice', label: 'Radiere din registru', options: [createOption('yes', 'Da', 'deregistration_box')],
-            derive: { when: isAlwaysTrue, get: (d) => (has(d, 'situations', 'deregistration') ? 'yes' : undefined) } },
+            derive: { when: isAlwaysTrue, get: (d) => (has(d, 'situations', 'deregistration') ? 'yes' : null) } },
         ] },
         { title: 'Activitatea independentă', fields: showOnlyWhen(hasBusiness, [
           { key: 'businessId', label: 'Codul fiscal al activității (CUI sau CIF)', w: 3 },
-          createWrittenField('businessIdLine', 'CIF', 'taxpayer_business_id', (d) => (hasBusiness(d) && d.businessId ? `CIF ${d.businessId}` : undefined)),
+          createWrittenField('businessIdLine', 'CIF', 'taxpayer_business_id', (d) => (hasBusiness(d) && d.businessId ? `CIF ${d.businessId}` : null)),
           { key: 'registryNumber', label: 'Numărul din registrul comerțului', w: 3, pdf: 'taxpayer_registry_number', hint: 'Dacă aveți' },
         ]) },
         { title: 'Sumele neplătite, din evidența dvs.', fields: [...createDebtFields(1), ...createDebtFields(2), ...createDebtFields(3)] },
@@ -149,7 +149,7 @@ const form: Form = {
           { key: 'representativeEmail', label: 'E-mail', w: 3, check: 'email', pdf: 'representative_email' },
         ]) },
         { fields: [{ key: 'representativeTick', type: 'choice', label: 'Reprezentare prin împuternicit', options: [createOption('yes', 'Da', 'representative_box')],
-          derive: { when: isAlwaysTrue, get: (d) => (isRepresented(d) ? 'yes' : undefined) } }] },
+          derive: { when: isAlwaysTrue, get: (d) => (isRepresented(d) ? 'yes' : null) } }] },
       ],
     },
     {
