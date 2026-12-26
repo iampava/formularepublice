@@ -18,7 +18,13 @@ export function loadProgress(
   formId: string,
 ): Progress | null {
   try {
-    return progressSchema.safeParse(JSON.parse(sessionStorage.getItem(key(formId)) ?? 'null')).data ?? null;
+    const savedText = sessionStorage.getItem(key(formId));
+    if (savedText == null) return null;
+
+    const savedProgress = progressSchema.safeParse(JSON.parse(savedText));
+    if (!savedProgress.success) return null;
+
+    return savedProgress.data;
   } catch {
     return null; // storage blocked or unreadable: start fresh
   }
