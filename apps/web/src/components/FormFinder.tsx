@@ -7,31 +7,36 @@ import { suggestFormPath } from '@/lib/paths';
 import { CITIES, type Filter, isListed } from '@/lib/search';
 
 /** Kept in the address, so a filtered list can be shared. */
-const params: Record<keyof Filter, string> = { query: 'cauta', city: 'oras', institution: 'institutie' };
-const empty: Filter = { query: '', city: '', institution: '' };
+const searchParamNames: Record<keyof Filter, string> = { query: 'cauta', city: 'oras', institution: 'institutie' };
+const emptyFilter: Filter = { query: '', city: '', institution: '' };
 
+/** The list of forms, with a search box and filters by city and institution. */
 export function FormFinder({ forms }: { forms: SearchableForm[] }) {
-  const [filter, setFilter] = useState(empty);
+  const [filter, setFilter] = useState(emptyFilter);
 
   useEffect(() => {
-    const url = new URLSearchParams(location.search);
-    setFilter({ query: url.get(params.query) ?? '', city: url.get(params.city) ?? '', institution: url.get(params.institution) ?? '' });
+    const searchParams = new URLSearchParams(location.search);
+    setFilter({
+      query: searchParams.get(searchParamNames.query) ?? '',
+      city: searchParams.get(searchParamNames.city) ?? '',
+      institution: searchParams.get(searchParamNames.institution) ?? '',
+    });
   }, []);
 
   const changeFilter = (part: Partial<Filter>) => {
-    const next = { ...filter, ...part };
-    setFilter(next);
-    const url = new URL(location.href);
-    for (const key of Object.keys(params).filter(isFilterKey)) {
-      if (next[key]) url.searchParams.set(params[key], next[key]);
-      else url.searchParams.delete(params[key]);
+    const nextFilter = { ...filter, ...part };
+    setFilter(nextFilter);
+    const pageUrl = new URL(location.href);
+    for (const key of Object.keys(searchParamNames).filter(isFilterKey)) {
+      if (nextFilter[key]) pageUrl.searchParams.set(searchParamNames[key], nextFilter[key]);
+      else pageUrl.searchParams.delete(searchParamNames[key]);
     }
-    history.replaceState(null, '', url);
+    history.replaceState(null, '', pageUrl);
   };
 
-  const institutions = [...new Set(forms.map((f) => f.institution))].sort((a, b) => a.localeCompare(b, 'ro'));
-  const found = forms.filter((f) => isListed(f, filter));
-  const onlyNationwide = Boolean(filter.city) && found.length > 0 && !found.some((f) => f.cities.length);
+  const institutions = [...new Set(forms.map((form) => form.institution))].sort((firstInstitution, secondInstitution) => firstInstitution.localeCompare(secondInstitution, 'ro'));
+  const foundForms = forms.filter((form) => isListed(form, filter));
+  const onlyNationwide = Boolean(filter.city) && foundForms.length > 0 && !foundForms.some((form) => form.cities.length);
   const isFiltered = Object.values(filter).some(Boolean);
 
   return (
@@ -44,7 +49,7 @@ export function FormFinder({ forms }: { forms: SearchableForm[] }) {
           <Input
             type="search"
             value={filter.query}
-            onChange={(e) => changeFilter({ query: e.target.value })}
+            onChange={(event) => changeFilter({ query: event.target.value })}
             placeholder="Căutați: alocație, impozit, încălzire…"
             className="pl-12"
           />
@@ -53,13 +58,13 @@ export function FormFinder({ forms }: { forms: SearchableForm[] }) {
         <Choice label="Instituția" all="Toate instituțiile" options={institutions} value={filter.institution} onChange={(institution) => changeFilter({ institution })} />
       </div>
       <p role="status" className="mt-2 flex min-h-11 flex-wrap items-center text-muted-foreground">
-        {isFiltered && (found.length === 1 ? 'Un formular găsit.' : `${found.length} ${found.length >= 20 ? 'de ' : ''}formulare găsite.`)}
+        {isFiltered && (foundForms.length === 1 ? 'Un formular găsit.' : `${foundForms.length} ${foundForms.length >= 20 ? 'de ' : ''}formulare găsite.`)}
         {onlyNationwide && ` Pentru ${filter.city} avem deocamdată doar formulare valabile în toată țara.`}
-        {isFiltered && <button type="button" className="ml-3 min-h-11 font-medium text-link" onClick={() => changeFilter(empty)}>Arată tot</button>}
+        {isFiltered && <button type="button" className="ml-3 min-h-11 font-medium text-link" onClick={() => changeFilter(emptyFilter)}>Arată tot</button>}
       </p>
 
-      {found.length > 0 && <FormGrid forms={found} />}
-      {isFiltered && found.length === 0 && (
+      {foundForms.length > 0 && <FormGrid forms={foundForms} />}
+      {isFiltered && foundForms.length === 0 && (
         <div className="panel mt-4 bg-secondary">
           <p className="font-heading text-2xl font-bold">Nu avem încă acest formular.</p>
           <a href={suggestFormPath} className="mt-2 inline-flex min-h-11 items-center font-semibold text-link">Spuneți-ne să-l adăugăm</a>
@@ -73,17 +78,17 @@ interface ChoiceProps { label: string; all: string; options: string[]; value: st
 
 function Choice({ label, all, options, value, onChange }: ChoiceProps) {
   return (
-    <NativeSelect aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="md:max-w-64">
+    <NativeSelect aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="md:max-w-64">
       <NativeSelectOption value="">{all}</NativeSelectOption>
-      {options.map((o) => <NativeSelectOption key={o} value={o}>{o}</NativeSelectOption>)}
+      {options.map((option) => <NativeSelectOption key={option} value={option}>{option}</NativeSelectOption>)}
     </NativeSelect>
   );
 }
 
-/** Whether a key of `params` is one of the parts of a filter. */
+/** Whether a key of `searchParamNames` is one of the parts of a filter. */
 function isFilterKey(
-  /** A key read back from `params`. */
+  /** A key read back from `searchParamNames`. */
   key: string,
 ): key is keyof Filter {
-  return Object.hasOwn(params, key);
+  return Object.hasOwn(searchParamNames, key);
 }

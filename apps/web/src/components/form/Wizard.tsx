@@ -23,17 +23,15 @@ interface Props {
   onExit: () => void;
 }
 
-const convertToErrors = (step: Step, data: Data): FieldErrors<Data> =>
-  Object.fromEntries(getStepErrors(step, data).map(({ field, error }) => [field.key, { type: 'validate', message: error }]));
-
+/** The form, one screen at a time, ending with the review and the download. */
 export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onExit }: Props) {
-  const [current, setCurrent] = useState(initial.step);
+  const [currentStepIndex, setCurrentStepIndex] = useState(initial.step);
   const [visited, setVisited] = useState(new Set(initial.visited));
-  const heading = useRef<HTMLHeadingElement>(null);
+  const headingElement = useRef<HTMLHeadingElement>(null);
   const focusOnArrival = useRef<string>(undefined);
 
-  const step = getStepAt(form.steps, current);
-  const rhf = useForm<Data>({
+  const step = getStepAt(form.steps, currentStepIndex);
+  const reactHookForm = useForm<Data>({
     defaultValues: initial.data,
     mode: 'onTouched',
     resolver: (values) => {
@@ -41,70 +39,70 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
       return Object.keys(errors).length ? { values: {}, errors } : { values, errors: {} };
     },
   });
-  const data = rhf.watch();
+  const data = reactHookForm.watch();
   const pathScreens = getPathScreens(form.steps, data);
 
   // Saved only once the visitor answers or moves, so opening the form and leaving doesn't count as having started it.
   const hasActed = useRef<boolean>(false);
   useEffect(() => {
-    const answerSubscription = rhf.watch(() => { hasActed.current = true; });
+    const answerSubscription = reactHookForm.watch(() => { hasActed.current = true; });
     return () => answerSubscription.unsubscribe();
-  }, [rhf]);
+  }, [reactHookForm]);
   useEffect(() => {
-    if (hasActed.current) saveProgress(entry.id, { data, step: current, visited: [...visited] });
-  }, [entry.id, data, current, visited]);
+    if (hasActed.current) saveProgress(entry.id, { data, step: currentStepIndex, visited: [...visited] });
+  }, [entry.id, data, currentStepIndex, visited]);
 
-  const arrived = useRef(-1); // so that the first screen gets focus too
+  const arrivedStepIndex = useRef(-1); // so that the first screen gets focus too
   useEffect(() => {
-    if (arrived.current === current) return;
-    arrived.current = current;
-    const key = focusOnArrival.current;
+    if (arrivedStepIndex.current === currentStepIndex) return;
+    arrivedStepIndex.current = currentStepIndex;
+    const focusKey = focusOnArrival.current;
     focusOnArrival.current = undefined;
-    if (key) {
-      void rhf.trigger().then(() => rhf.setFocus(key));
+    if (focusKey) {
+      void reactHookForm.trigger().then(() => reactHookForm.setFocus(focusKey));
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' });
-      heading.current?.focus({ preventScroll: true });
+      headingElement.current?.focus({ preventScroll: true });
     }
-  }, [current, rhf]);
+  }, [currentStepIndex, reactHookForm]);
 
-  const go = (index: number, focusKey?: string) => {
+  const goToStep = (stepIndex: number, focusKey?: string) => {
     hasActed.current = true;
-    setVisited(new Set([...visited, current]));
+    setVisited(new Set([...visited, currentStepIndex]));
     focusOnArrival.current = focusKey;
-    rhf.reset(rhf.getValues()); // answers stay; "touched" and "submitted" start over for the new screen
-    setCurrent(index);
+    reactHookForm.reset(reactHookForm.getValues()); // answers stay; "touched" and "submitted" start over for the new screen
+    setCurrentStepIndex(stepIndex);
   };
-  const goNext = () => go(pathScreens.find(({ stepIndex }) => stepIndex > current)?.stepIndex ?? current);
+  const goNext = () => goToStep(pathScreens.find(({ stepIndex }) => stepIndex > currentStepIndex)?.stepIndex ?? currentStepIndex);
   const goBack = () => {
-    const previous = pathScreens.findLast(({ stepIndex }) => stepIndex < current)?.stepIndex;
-    if (previous == null) onExit();
-    else go(previous);
+    const previousStepIndex = pathScreens.findLast(({ stepIndex }) => stepIndex < currentStepIndex)?.stepIndex;
+    if (previousStepIndex == null) onExit();
+    else goToStep(previousStepIndex);
   };
 
-  const problems = rhf.formState.submitCount > 0 ? getStepErrors(step, data).length : 0;
-  const sections = step.sections.map((section, i) => section.fields.some((f) => isVisible(f, data)) && (
+  const problemCount = reactHookForm.formState.submitCount > 0 ? getStepErrors(step, data).length : 0;
+  const sections = step.sections.map((section, sectionIndex) => section.fields.some((field) => isVisible(field, data)) && (
     // biome-ignore lint/suspicious/noArrayIndexKey: a step's sections are fixed, they never move or change
-    <section key={i}>
+    <section key={sectionIndex}>
       {section.title && <h2 className="mb-6 section-title">{section.title}</h2>}
       <FieldGroup className="grid grid-cols-6 gap-x-4">
-        {section.fields.filter((f) => isVisible(f, data)).map((f) => <Question key={f.key} field={f} data={data} />)}
+        {section.fields.filter((field) => isVisible(field, data)).map((field) => <Question key={field.key} field={field} data={data} />)}
       </FieldGroup>
     </section>
   ));
   return (
-    <FormProvider {...rhf}>
-      <Steps pathScreens={pathScreens} currentStepIndex={current} activeGroup={step.group} visited={visited} data={data} onSelect={go} />
-      <main key={current} className="screen page-container page-top">
+    <FormProvider {...reactHookForm}>
+      <Steps pathScreens={pathScreens} currentStepIndex={currentStepIndex} activeGroup={step.group} visited={visited} data={data} onSelect={goToStep} />
+      <main key={currentStepIndex} className="screen page-container page-top">
         <div className="max-w-2xl">
-          <h1 ref={heading} tabIndex={-1} className="text-4xl leading-[1.1] font-bold outline-none sm:text-5xl">{step.title}</h1>
+          <h1 ref={headingElement} tabIndex={-1} className="text-4xl leading-[1.1] font-bold outline-none sm:text-5xl">{step.title}</h1>
           {step.intro && <p className="mt-4 text-lg text-muted-foreground">{step.intro}</p>}
-          <form noValidate className="mt-8 grid gap-12" onSubmit={rhf.handleSubmit(goNext)}>
-            {step.final ? <Review entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} pathScreens={pathScreens} onFix={go}>{sections}</Review> : sections}
+          <form noValidate className="mt-8 grid gap-12" onSubmit={reactHookForm.handleSubmit(goNext)}>
+            {step.final ? <Review entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} pathScreens={pathScreens} onFix={goToStep}>{sections}</Review> : sections}
             <div className={step.final ? undefined : 'actions'}>
-              {problems > 0 && (
+              {problemCount > 0 && (
                 <div role="alert" className="notice mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 bg-destructive/8">
-                  <span className="flex gap-3"><CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />{problems === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${problems} câmpuri de completat sau corectat.`}</span>
+                  <span className="flex gap-3"><CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />{problemCount === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${problemCount} câmpuri de completat sau corectat.`}</span>
                   <button type="button" className="min-h-11 font-semibold text-link" onClick={goNext}>Completez mai târziu</button>
                 </div>
               )}
@@ -125,4 +123,14 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
       </main>
     </FormProvider>
   );
+}
+
+/** The step's errors in the shape react-hook-form expects from a resolver. */
+function convertToErrors(
+  /** The screen being filled in. */
+  step: Step,
+  /** The answers so far. */
+  data: Data,
+): FieldErrors<Data> {
+  return Object.fromEntries(getStepErrors(step, data).map(({ field, error }) => [field.key, { type: 'validate', message: error }]));
 }
