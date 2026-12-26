@@ -76,6 +76,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
 
   const problems = rhf.formState.submitCount > 0 ? getStepErrors(step, data).length : 0;
   const sections = step.sections.map((section, i) => section.fields.some((f) => isVisible(f, data)) && (
+    // biome-ignore lint/suspicious/noArrayIndexKey: a step's sections are fixed, they never move or change
     <section key={i}>
       {section.title && <h2 className="mb-5 text-2xl font-semibold">{section.title}</h2>}
       <FieldGroup className="grid grid-cols-6 gap-x-4 gap-y-7">

@@ -4,6 +4,7 @@ import form, { parseLei, getPreviousMonth, getTotalIncome } from './form';
 import { getAllFields, isVisible, getOptionsFor } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
+import { compareText } from '@formulare/engine/sorting';
 
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
 const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;
@@ -71,7 +72,7 @@ test('income is for the month before signing', () => {
 });
 
 test('the assets checklist answers three questions on paper', () => {
-  const getAssetTicks = (d: Data) => getTicks(d).filter((t) => /^(assets|farm|bankSavings)/.test(t)).sort();
+  const getAssetTicks = (d: Data) => getTicks(d).filter((t) => /^(assets|farm|bankSavings)/.test(t)).sort(compareText);
   assert.deepEqual(getAssetTicks({ assets: ['none'] }), ['assets.no', 'farm.no']);
   assert.deepEqual(getAssetTicks({ assets: ['savings'] }), ['assets.no', 'bankSavings', 'farm.no']);
   assert.deepEqual(getAssetTicks({ assets: ['land', 'farming'] }), ['assets.land', 'assets.yes', 'farm.yes']);

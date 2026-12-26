@@ -66,5 +66,5 @@ This is the point of the project. A form that merely mirrors the paper is not do
 
 ## 3. Check
 
-`pnpm test`, `pnpm typecheck` and `pnpm build`, then complete the form in a real browser as a typical person would, download the PDF and look at every page.
+`pnpm test`, `pnpm typecheck`, `pnpm lint` and `pnpm build`, then complete the form in a real browser as a typical person would, download the PDF and look at every page.
 Use made-up data only.

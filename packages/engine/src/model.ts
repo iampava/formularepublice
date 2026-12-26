@@ -41,7 +41,8 @@ export function resolve(form: Form, field: Field, data: Data): Value {
   return value.filter((v) => offered.includes(v));
 }
 
-const isEmpty = (v: Value) => v === undefined || v === null || v === false || String(v).trim() === '' || (Array.isArray(v) && !v.length);
+/** `unknown`: saved answers are not checked yet, so a `null` can still arrive here. */
+const isEmpty = (v: unknown) => v == null || v === false || String(v).trim() === '' || (Array.isArray(v) && !v.length);
 
 /**
  * Leaves out answers that do not fit their question, for example saved before the question changed from one choice to several.

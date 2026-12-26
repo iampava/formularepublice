@@ -36,7 +36,7 @@ export function fillLines(text: string, lengths: number[]): string[] {
 const createWrittenLines = (pdf: string, when: When, get: (d: Data) => string, lengths: number[]): Field[] =>
   lengths.map((_, i) => createWrittenField(`${pdf}_text${i + 1}`, `${pdf}_line${i + 1}`, (d) => (when(d) ? fillLines(get(d), lengths)[i] : undefined)));
 
-const joinParts = (parts: (string | undefined | false)[], separator: string) => parts.map((p) => p && p.trim()).filter(Boolean).join(separator);
+const joinParts = (parts: (string | undefined | false)[], separator: string) => parts.filter((part) => typeof part === 'string').map((part) => part.trim()).filter(Boolean).join(separator);
 const getCityLine = (d: Data) => joinParts([d.home_city, isInBucharest('home')(d) && d.home_sector && `sector ${d.home_sector}`], ', ');
 const getHomeAddress = (d: Data) => joinParts([
   joinParts([d.home_street, d.home_number && `nr. ${d.home_number}`], ' '), d.home_building && `bl. ${d.home_building}`,

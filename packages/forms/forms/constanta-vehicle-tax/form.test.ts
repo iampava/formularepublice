@@ -4,6 +4,7 @@ import { getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { compareText } from '@formulare/engine/sorting';
 
 const typical: Data = {
   vehicle1_kind: 'car', vehicle1_power: 'fuel', vehicle1_make: 'Dacia Logan', vehicle1_acquiredOn: '2026-03-01', vehicle1_chassis: 'UU1LSDAAH12345678',
@@ -14,8 +15,8 @@ const typical: Data = {
 };
 const getMarks = (data: Data) => planMarks(form, data);
 const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => m.target).sort();
-const getMakes = (data: Data) => getMarks(data).map((m) => String(m.target)).filter((t) => t.endsWith('_make')).sort();
+const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
+const getMakes = (data: Data) => getMarks(data).map((m) => String(m.target)).filter((t) => t.endsWith('_make')).sort(compareText);
 
 test('nothing is written until the user answers', () => {
   assert.deepEqual(getMarks(form.defaults()), []);

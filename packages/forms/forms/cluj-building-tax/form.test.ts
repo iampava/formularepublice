@@ -4,8 +4,9 @@ import { test } from 'vitest';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { compareText } from '@formulare/engine/sorting';
 
-const getEmailMarks = (data: Data) => planMarks(form, data).map((m) => m.target).filter((t) => String(t).startsWith('email_')).sort();
+const getEmailMarks = (data: Data) => planMarks(form, data).map((m) => String(m.target)).filter((t) => t.startsWith('email_')).sort(compareText);
 
 test('the four e-mail statements are ticked only by a "yes"', () => {
   assert.deepEqual(getEmailMarks({ owner1_email: 'ana@example.com' }), []);

@@ -7,6 +7,7 @@ import { getAllFields, keepFittingAnswers } from '@formulare/engine/model';
 import { fillPdf } from '@formulare/engine/pdf';
 import { layoutSchema, metaSchema } from '@formulare/engine/schemas';
 import type { Form } from '@formulare/engine/types';
+import { compareText } from '@formulare/engine/sorting';
 
 const root = new URL('../forms/', import.meta.url);
 const fontBytes = readFileSync(new URL('../../engine/assets/FormulareSans-Bold.ttf', import.meta.url));
@@ -25,7 +26,7 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
 
     test('every place on the PDF is used exactly once', () => {
       const used = fields.flatMap((f) => [f.pdf, ...(f.options ?? []).map((o) => o.pdf)]).filter((p) => typeof p === 'string');
-      assert.deepEqual([...used, ...(form.unused ?? [])].sort(), Object.keys(layout).sort());
+      assert.deepEqual([...used, ...(form.unused ?? [])].sort(compareText), Object.keys(layout).sort(compareText));
     });
 
     test('keys are unique and mirrors point to real questions', () => {

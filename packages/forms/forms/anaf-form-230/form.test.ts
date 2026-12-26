@@ -4,10 +4,11 @@ import form, { isValidOrgTaxId, getSuggestedYear } from './form';
 import { getAllFields, applyAnswer, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
+import { compareText } from '@formulare/engine/sorting';
 
 const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target).sort();
+const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
 const countShownSteps = (data: Data) => form.steps.filter((s) => !s.show || s.show(data)).length;
 
 const org = { orgName: 'Asociația Exemplu', orgTaxIdInput: 'RO 14399840', orgIban: 'RO49 AAAA 1B31 0075 9384 0000' };

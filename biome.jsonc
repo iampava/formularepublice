@@ -1,0 +1,242 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  // Biome only lints for now. Formatting and import sorting would rewrite every file, so they wait for their own change.
+  "files": { "includes": ["**", "!**/*.json", "!**/*.css"] },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  // Lets Biome see what the template of an .astro file uses, so frontmatter imports are not reported as unused.
+  "html": { "experimentalFullSupportEnabled": true },
+  "linter": {
+    "enabled": true,
+    "domains": { "types": "all", "react": "recommended", "test": "recommended", "project": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      // The rules of AGENTS.md that Biome has built in.
+      "suspicious": { "noExplicitAny": "error" },
+      "style": { "noNonNullAssertion": "error", "useAtIndex": "error" },
+      "nursery": {
+        "noUnsafeTypeAssertion": "error",
+        "useExhaustiveSwitchCases": { "level": "error", "options": { "requireExplicitCase": true } }
+      },
+      "a11y": { "noLabelWithoutControl": { "level": "error", "options": { "inputComponents": ["Input"] } } }
+    }
+  },
+  // The rules of AGENTS.md that Biome does not have, written in GritQL.
+  //
+  // Each list of "!" paths and each override below holds the files that broke a rule when it was turned on.
+  // New files are checked. Take a file off its list once it is fixed, and never add one.
+  "plugins": [
+    // Files that still index arrays with numbers. Fix them together with turning on `noUncheckedIndexedAccess`.
+    {
+      "path": "./biome-plugins/use-at-for-literal-index.grit",
+      "includes": [
+        "**",
+        "!apps/web/src/components/form/Review.tsx",
+        "!apps/web/src/components/form/Steps.tsx",
+        "!apps/web/src/lib/dates.ts",
+        "!packages/engine/src/pdf.ts",
+        "!packages/engine/src/validators.ts",
+        "!packages/forms/forms/anaf-form-230/form.test.ts",
+        "!packages/forms/forms/anaf-form-230/form.ts",
+        "!packages/forms/forms/child-raising-allowance/form.ts",
+        "!packages/forms/forms/constanta-sanitation-tax/form.test.ts",
+        "!packages/forms/forms/constanta-vehicle-tax/form.ts",
+        "!packages/forms/forms/emergency-aid/form.ts",
+        "!packages/forms/forms/iasi-disability-parking-card/form.ts",
+        "!packages/forms/forms/iasi-social-housing/housing.ts",
+        "!packages/forms/forms/land-tax/form.ts",
+        "!packages/forms/forms/minimum-income-heating/form.ts",
+        "!packages/forms/index.ts",
+        "!packages/importer/src/analyze.ts",
+        "!packages/importer/src/detect.ts",
+        "!packages/importer/src/import-form.ts",
+        "!packages/importer/src/pdf.ts",
+        "!packages/importer/src/preview-form.ts",
+        "!packages/importer/src/render-pdf.ts",
+        "!packages/importer/test/analyze.test.ts"
+      ]
+    },
+    // Files that still return undefined when nothing is found.
+    {
+      "path": "./biome-plugins/no-return-undefined.grit",
+      "includes": [
+        "**",
+        "!packages/engine/src/model.ts",
+        "!packages/forms/forms/anaf-form-230/form.ts",
+        "!packages/forms/forms/car-sale-contract/price.ts",
+        "!packages/forms/forms/child-raising-allowance/form.ts",
+        "!packages/forms/forms/constanta-vehicle-deregistration/form.ts",
+        "!packages/forms/forms/constanta-vehicle-tax/form.ts",
+        "!packages/forms/forms/emergency-aid/form.ts",
+        "!packages/forms/forms/iasi-social-housing/housing.ts",
+        "!packages/forms/forms/land-tax/form.ts",
+        "!packages/forms/forms/land-tax/shared.ts",
+        "!packages/forms/forms/minimum-income-heating/form.ts"
+      ]
+    },
+    // Files that still have single-letter names.
+    {
+      "path": "./biome-plugins/no-single-letter-name.grit",
+      "includes": [
+        "**",
+        "!apps/web/src/components/Crumbs.astro",
+        "!apps/web/src/components/FormCard.tsx",
+        "!apps/web/src/components/FormFinder.tsx",
+        "!apps/web/src/components/FormList.astro",
+        "!apps/web/src/components/PaperPreview.astro",
+        "!apps/web/src/components/SuggestForm.tsx",
+        "!apps/web/src/components/form/Question.tsx",
+        "!apps/web/src/components/form/Review.tsx",
+        "!apps/web/src/components/form/Steps.tsx",
+        "!apps/web/src/components/form/Wizard.tsx",
+        "!apps/web/src/layouts/Base.astro",
+        "!apps/web/src/lib/dates.ts",
+        "!apps/web/src/pages/formulare/\\[slug\\].astro",
+        "!apps/web/src/pages/institutii/\\[institution\\].astro",
+        "!apps/web/src/pages/og/\\[slug\\].png.ts",
+        "!apps/web/src/pages/orase/\\[city\\].astro",
+        "!packages/engine/src/kit.ts",
+        "!packages/engine/src/model.ts",
+        "!packages/engine/src/pdf.ts",
+        "!packages/engine/src/validators.ts",
+        "!packages/forms/forms/anaf-form-230/form.test.ts",
+        "!packages/forms/forms/anaf-form-230/form.ts",
+        "!packages/forms/forms/bucharest-s5-building-tax/definition.ts",
+        "!packages/forms/forms/bucharest-s5-building-tax/form.test.ts",
+        "!packages/forms/forms/bucharest-s6-residential-parking/form.test.ts",
+        "!packages/forms/forms/bucharest-s6-residential-parking/form.ts",
+        "!packages/forms/forms/bucharest-s6-tax-refund/form.test.ts",
+        "!packages/forms/forms/bucharest-s6-tax-refund/form.ts",
+        "!packages/forms/forms/car-sale-contract/form.test.ts",
+        "!packages/forms/forms/car-sale-contract/form.ts",
+        "!packages/forms/forms/car-sale-contract/price.ts",
+        "!packages/forms/forms/child-raising-allowance/form.test.ts",
+        "!packages/forms/forms/child-raising-allowance/form.ts",
+        "!packages/forms/forms/cluj-building-tax/form.test.ts",
+        "!packages/forms/forms/cluj-building-tax/form.ts",
+        "!packages/forms/forms/cluj-parking-subscription/common.ts",
+        "!packages/forms/forms/cluj-parking-subscription/form.test.ts",
+        "!packages/forms/forms/cluj-parking-subscription/form.ts",
+        "!packages/forms/forms/cluj-street-parking-subscription/form.ts",
+        "!packages/forms/forms/constanta-building-tax/form.test.ts",
+        "!packages/forms/forms/constanta-sanitation-tax/form.test.ts",
+        "!packages/forms/forms/constanta-sanitation-tax/form.ts",
+        "!packages/forms/forms/constanta-vehicle-deregistration/form.test.ts",
+        "!packages/forms/forms/constanta-vehicle-deregistration/form.ts",
+        "!packages/forms/forms/constanta-vehicle-tax/form.test.ts",
+        "!packages/forms/forms/constanta-vehicle-tax/form.ts",
+        "!packages/forms/forms/emergency-aid/form.test.ts",
+        "!packages/forms/forms/emergency-aid/form.ts",
+        "!packages/forms/forms/iasi-disability-parking-card/form.test.ts",
+        "!packages/forms/forms/iasi-disability-parking-card/form.ts",
+        "!packages/forms/forms/iasi-disability-parking-space/form.test.ts",
+        "!packages/forms/forms/iasi-disability-parking-space/form.ts",
+        "!packages/forms/forms/iasi-social-housing/form.test.ts",
+        "!packages/forms/forms/iasi-social-housing/form.ts",
+        "!packages/forms/forms/iasi-social-housing/housing.ts",
+        "!packages/forms/forms/iasi-youth-housing/form.test.ts",
+        "!packages/forms/forms/iasi-youth-housing/form.ts",
+        "!packages/forms/forms/land-tax/form.test.ts",
+        "!packages/forms/forms/land-tax/form.ts",
+        "!packages/forms/forms/land-tax/shared.ts",
+        "!packages/forms/forms/local-tax-certificate/form.test.ts",
+        "!packages/forms/forms/local-tax-certificate/form.ts",
+        "!packages/forms/forms/minimum-income-heating/form.test.ts",
+        "!packages/forms/forms/minimum-income-heating/form.ts",
+        "!packages/forms/forms/state-child-allowance/form.test.ts",
+        "!packages/forms/forms/state-child-allowance/form.ts",
+        "!packages/forms/forms/tax-clearance-certificate/form.test.ts",
+        "!packages/forms/forms/tax-clearance-certificate/form.ts",
+        "!packages/forms/index.ts",
+        "!packages/forms/test/forms.test.ts",
+        "!packages/importer/src/analyze.ts",
+        "!packages/importer/src/detect.ts",
+        "!packages/importer/src/import-form.ts",
+        "!packages/importer/src/pdf.ts",
+        "!packages/importer/test/analyze.test.ts"
+      ]
+    },
+    // packages/forms/index.ts still holds the catalog and the form loader.
+    {
+      "path": "./biome-plugins/no-logic-in-index.grit",
+      "includes": [
+        "**/index.ts",
+        "**/index.tsx",
+        "!packages/forms/index.ts"
+      ]
+    }
+  ],
+  "overrides": [
+    // Files that read answers through `Data`, which is still `Record<string, any>`.
+    {
+      "includes": [
+        "packages/engine/src/types.ts",
+        "packages/importer/test/analyze.test.ts"
+      ],
+      "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
+    },
+    // Files that still assert with `!` instead of narrowing.
+    {
+      "includes": [
+        "apps/web/src/components/form/Question.tsx",
+        "packages/engine/src/pdf.ts",
+        "packages/forms/forms/anaf-form-230/form.test.ts",
+        "packages/forms/forms/anaf-form-230/form.ts",
+        "packages/forms/forms/bucharest-s5-building-tax/form.test.ts",
+        "packages/forms/forms/bucharest-s6-residential-parking/form.test.ts",
+        "packages/forms/forms/bucharest-s6-tax-refund/form.test.ts",
+        "packages/forms/forms/car-sale-contract/form.test.ts",
+        "packages/forms/forms/child-raising-allowance/form.test.ts",
+        "packages/forms/forms/child-raising-allowance/form.ts",
+        "packages/forms/forms/constanta-sanitation-tax/form.test.ts",
+        "packages/forms/forms/constanta-sanitation-tax/form.ts",
+        "packages/forms/forms/constanta-vehicle-deregistration/form.test.ts",
+        "packages/forms/forms/constanta-vehicle-deregistration/form.ts",
+        "packages/forms/forms/constanta-vehicle-tax/form.ts",
+        "packages/forms/forms/emergency-aid/form.test.ts",
+        "packages/forms/forms/emergency-aid/form.ts",
+        "packages/forms/forms/iasi-disability-parking-card/form.test.ts",
+        "packages/forms/forms/iasi-social-housing/housing.ts",
+        "packages/forms/forms/land-tax/form.test.ts",
+        "packages/forms/forms/land-tax/form.ts",
+        "packages/forms/forms/local-tax-certificate/form.test.ts",
+        "packages/forms/forms/minimum-income-heating/form.test.ts",
+        "packages/forms/forms/minimum-income-heating/form.ts",
+        "packages/forms/forms/state-child-allowance/form.test.ts",
+        "packages/forms/forms/tax-clearance-certificate/form.test.ts",
+        "packages/forms/forms/tax-clearance-certificate/form.ts",
+        "packages/importer/src/analyze.ts",
+        "packages/importer/src/detect.ts"
+      ],
+      "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
+    },
+    // Files that still cast with `as` instead of narrowing, `satisfies` or zod.
+    {
+      "includes": [
+        "apps/web/src/components/FormFinder.tsx",
+        "apps/web/src/components/form/Review.tsx",
+        "apps/web/src/pages/formulare/\\[slug\\].astro",
+        "packages/engine/src/kit.ts",
+        "packages/forms/forms/bucharest-s5-building-tax/form.test.ts",
+        "packages/forms/forms/constanta-vehicle-tax/form.ts",
+        "packages/forms/forms/emergency-aid/form.ts",
+        "packages/forms/forms/iasi-disability-parking-space/form.ts",
+        "packages/importer/src/analyze.ts",
+        "packages/importer/src/import-form.ts",
+        "packages/importer/src/pdf.ts",
+        "packages/importer/src/preview-form.ts",
+        "packages/importer/test/analyze.test.ts"
+      ],
+      "linter": { "rules": { "nursery": { "noUnsafeTypeAssertion": "off" } } }
+    },
+    // Files that still index arrays with numbers. Fix them together with turning on `noUncheckedIndexedAccess`.
+    {
+      "includes": [
+        "packages/importer/src/analyze.ts",
+        "packages/importer/src/detect.ts"
+      ],
+      "linter": { "rules": { "style": { "useAtIndex": "off" } } }
+    }
+  ]
+}

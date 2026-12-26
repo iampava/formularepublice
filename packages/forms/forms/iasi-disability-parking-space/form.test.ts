@@ -3,9 +3,10 @@ import { test } from 'vitest';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { compareText } from '@formulare/engine/sorting';
 
 const createData = (answers: Data): Data => ({ ...form.defaults(), personName: 'Maria Popescu', ...answers });
-const getStruckWords = (answers: Data) => planMarks(form, createData(answers)).map((m) => String(m.target)).filter((t) => t.startsWith('strike_')).sort();
+const getStruckWords = (answers: Data) => planMarks(form, createData(answers)).map((m) => String(m.target)).filter((t) => t.startsWith('strike_')).sort(compareText);
 const getPersonLine = (answers: Data) => planMarks(form, createData(answers)).find((m) => m.target === 'person_name')?.text;
 const getPapers = (answers: Data) => form.attachments(createData(answers)).join('\n');
 
@@ -32,5 +33,5 @@ test('the papers follow from who owns the car', () => {
   assert.match(getPapers({ relation: 'wife', car: 'spouse', carSameAddress: 'yes' }), /căsătorie/);
   assert.doesNotMatch(getPapers({ relation: 'wife', car: 'spouse', carSameAddress: 'yes' }), /comodat/);
   assert.match(getPapers({ relation: 'son', car: 'family', carSameAddress: 'no' }), /comodat/);
-  assert.match(getPapers({ relation: 'son' }), /căsătorie[^]*comodat/);
+  assert.match(getPapers({ relation: 'son' }), /căsătorie[\s\S]*comodat/);
 });

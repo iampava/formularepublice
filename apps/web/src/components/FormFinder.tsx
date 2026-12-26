@@ -38,6 +38,7 @@ export function FormFinder({ forms }: { forms: (CardForm & { keywords: string })
 
   return (
     <>
+      {/* biome-ignore lint/a11y/useSemanticElements: browsers from before 2023 do not know <search>, and lose the landmark */}
       <div role="search" className="mt-8 grid gap-3 md:grid-cols-[1fr_auto_auto]">
         <label className="relative">
           <span className="sr-only">Caută un formular</span>

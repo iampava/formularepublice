@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
 import { keepFittingAnswers } from '@formulare/engine/model';
 import type { Form } from '@formulare/engine/types';
@@ -18,15 +18,15 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
   const [loaded, setLoaded] = useState<Loaded>();
   const [round, setRound] = useState(0);
 
-  const start = () => {
+  const start = useCallback(() => {
     setState('loading');
     loadForm(entry.id).then((form) => { setLoaded(form); setState('filling'); }, () => setState('failed'));
-  };
+  }, [entry.id]);
 
   // Someone who refreshes in the middle continues where they were.
   useEffect(() => {
     if (loadProgress(entry.id)) start();
-  }, []);
+  }, [entry.id, start]);
 
   // While filling in, the texts about the form step aside (see global.css).
   useEffect(() => {
