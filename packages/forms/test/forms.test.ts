@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { describe, test } from 'vitest';
+import { formSchema } from '@formulare/engine/form-schema';
 import { getAllFields, keepFittingAnswers } from '@formulare/engine/model';
 import { fillPdf } from '@formulare/engine/pdf';
 import { layoutSchema, metaSchema } from '@formulare/engine/schemas';
-import type { Form } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
 
 const root = new URL('../forms/', import.meta.url);
@@ -15,7 +15,7 @@ const fontBytes = readFileSync(new URL('../../engine/assets/FormulareSans-Bold.t
 for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)) {
   const readFormFile = (name: string) => readFileSync(new URL(`${id}/${name}`, root));
   describe(id, async () => {
-    const form: Form = (await import(`../forms/${id}/form.ts`)).default;
+    const form = formSchema.parse((await import(`../forms/${id}/form.ts`)).default);
     const layout = layoutSchema.parse(JSON.parse(readFormFile('layout.json').toString()));
     const meta = metaSchema.parse(JSON.parse(readFormFile('meta.json').toString()));
     const fields = getAllFields(form);

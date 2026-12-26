@@ -1,4 +1,5 @@
 ---
+import type { InferGetStaticPropsType } from 'astro';
 import { catalog, type Entry, loadForm } from '@formulare/forms';
 import Crumbs from '@/components/Crumbs.astro';
 import FormApp from '@/components/form/FormApp';
@@ -8,8 +9,12 @@ import { getCityPath, getFormPath, getInstitutionPath } from '@/lib/paths';
 
 export const getStaticPaths = () => catalog.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
 
-const { entry } = Astro.props as { entry: Entry };
-const { form, templateUrl } = await loadForm(entry.id);
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { entry } = Astro.props;
+const loadedForm = await loadForm(entry.id);
+if (loadedForm == null) throw new Error(`The catalog lists ${entry.id}, but there is no form with that id`);
+const { form, templateUrl } = loadedForm;
 const { id, title, institution, preview } = entry;
 
 // What a typical person meets: the default answers.

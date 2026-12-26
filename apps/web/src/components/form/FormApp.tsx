@@ -2,25 +2,28 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, Check, LoaderCircle, Lock } from 'lucide-react';
 import { keepFittingAnswers } from '@formulare/engine/model';
 import type { Form } from '@formulare/engine/types';
-import { type Entry, loadForm } from '@formulare/forms';
+import { type Entry, type LoadedForm, loadForm } from '@formulare/forms';
 import { Button } from '@/components/ui/button';
 import { privacyPath } from '@/lib/paths';
 import { clearProgress, loadProgress, type Progress } from '@/lib/storage';
 import { Wizard } from './Wizard';
 
-type Loaded = Awaited<ReturnType<typeof loadForm>>;
-
 export type AppEntry = Pick<Entry, 'id' | 'title' | 'institution' | 'preview'>;
+
+/** Where the page is: still at the start, loading the form, unable to load it, or filling it in. */
+type AppState = { status: 'start' | 'loading' | 'failed' | 'missing' } | { status: 'filling'; loadedForm: LoadedForm };
 
 /** The start of a form's page (also in the static HTML, for search engines), then the form itself. */
 export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: string[] }) {
-  const [state, setState] = useState<'start' | 'loading' | 'failed' | 'filling'>('start');
-  const [loaded, setLoaded] = useState<Loaded>();
+  const [appState, setAppState] = useState<AppState>({ status: 'start' });
   const [round, setRound] = useState(0);
 
   const start = useCallback(() => {
-    setState('loading');
-    loadForm(entry.id).then((form) => { setLoaded(form); setState('filling'); }, () => setState('failed'));
+    setAppState({ status: 'loading' });
+    loadForm(entry.id).then(
+      (loadedForm) => setAppState(loadedForm == null ? { status: 'missing' } : { status: 'filling', loadedForm }),
+      () => setAppState({ status: 'failed' }),
+    );
   }, [entry.id]);
 
   // Someone who refreshes in the middle continues where they were.
@@ -30,21 +33,22 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
 
   // While filling in, the texts about the form step aside (see global.css).
   useEffect(() => {
-    document.documentElement.toggleAttribute('data-filling', state === 'filling');
-  }, [state]);
+    document.documentElement.toggleAttribute('data-filling', appState.status === 'filling');
+  }, [appState.status]);
 
-  if (state === 'filling' && loaded) {
+  if (appState.status === 'filling') {
+    const { loadedForm } = appState;
     return (
       <Wizard
         key={round}
         entry={entry}
-        {...loaded}
-        initial={getStartingProgress(entry.id, loaded.form)}
+        {...loadedForm}
+        initial={getStartingProgress(entry.id, loadedForm.form)}
         onReset={() => {
           clearProgress(entry.id);
           setRound(round + 1);
         }}
-        onExit={() => setState('start')}
+        onExit={() => setAppState({ status: 'start' })}
       />
     );
   }
@@ -59,10 +63,11 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
         <ul className="mt-4 grid gap-3">
           {prepare.map((item) => <li key={item} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{item}</li>)}
         </ul>
-        <Button className="mt-10 h-16 rounded-full text-xl font-semibold has-[>svg]:px-10" disabled={state === 'loading'} onClick={start}>
-          Începe{state === 'loading' ? <LoaderCircle className="size-6 animate-spin" /> : <ArrowRight className="size-6" />}
+        <Button className="mt-10 h-16 rounded-full text-xl font-semibold has-[>svg]:px-10" disabled={appState.status === 'loading'} onClick={start}>
+          Începe{appState.status === 'loading' ? <LoaderCircle className="size-6 animate-spin" /> : <ArrowRight className="size-6" />}
         </Button>
-        {state === 'failed' && <p role="alert" className="mt-4 text-destructive">Formularul nu s-a putut încărca. Verificați conexiunea și încercați din nou.</p>}
+        {appState.status === 'failed' && <p role="alert" className="mt-4 text-destructive">Formularul nu s-a putut încărca. Verificați conexiunea și încercați din nou.</p>}
+        {appState.status === 'missing' && <p role="alert" className="mt-4 text-destructive">Formularul nu mai este disponibil pe site.</p>}
         <p className="mt-5 flex gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden /><span>Datele rămân pe dispozitivul dvs. și dispar când închideți pagina. <a className="underline underline-offset-4 hover:text-foreground" href={privacyPath}>Ce se întâmplă cu datele dvs.</a></span></p>
       </div>
       {entry.preview && (
