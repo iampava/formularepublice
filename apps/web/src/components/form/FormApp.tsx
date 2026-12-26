@@ -10,20 +10,6 @@ import { Wizard } from './Wizard';
 
 type Loaded = Awaited<ReturnType<typeof loadForm>>;
 
-/** Where to start: at the progress saved in this tab if it still fits the form, otherwise at the beginning. */
-function getStartingProgress(
-  /** The form's folder name in packages/forms. */
-  formId: string,
-  /** The form as it is now. */
-  form: Form,
-): Progress {
-  const savedProgress = loadProgress(formId);
-  if (savedProgress == null || form.steps.at(savedProgress.step) == null) {
-    return { data: form.defaults(), step: 0, visited: [] };
-  }
-  return { ...savedProgress, data: keepFittingAnswers(form, savedProgress.data) };
-}
-
 export type AppEntry = Pick<Entry, 'id' | 'title' | 'institution' | 'preview'>;
 
 /** The start of a form's page (also in the static HTML, for search engines), then the form itself. */
@@ -86,4 +72,18 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
       )}
     </div>
   );
+}
+
+/** Where to start: at the progress saved in this tab if it still fits the form, otherwise at the beginning. */
+function getStartingProgress(
+  /** The form's folder name in packages/forms. */
+  formId: string,
+  /** The form as it is now. */
+  form: Form,
+): Progress {
+  const savedProgress = loadProgress(formId);
+  if (savedProgress == null || form.steps.at(savedProgress.step) == null) {
+    return { data: form.defaults(), step: 0, visited: [] };
+  }
+  return { ...savedProgress, data: keepFittingAnswers(form, savedProgress.data) };
 }

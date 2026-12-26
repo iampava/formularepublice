@@ -10,8 +10,6 @@ const progressSchema = z.object({
 /** Progress lives only in this tab: gone when it closes, never sent anywhere. */
 export type Progress = z.infer<typeof progressSchema>;
 
-const getStorageKey = (formId: string) => `form:${formId}`;
-
 /** The progress saved in this tab, or null if there is none that can be used. */
 export function loadProgress(
   /** The form's folder name in packages/forms. */
@@ -40,4 +38,12 @@ export function saveProgress(formId: string, progress: Progress) {
   try {
     sessionStorage.setItem(getStorageKey(formId), JSON.stringify(progress));
   } catch { /* the form still works, it just won't survive a refresh */ }
+}
+
+/** The name a form's progress is saved under. */
+function getStorageKey(
+  /** The form's folder name in packages/forms. */
+  formId: string,
+): string {
+  return `form:${formId}`;
 }

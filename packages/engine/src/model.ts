@@ -61,6 +61,29 @@ export function keepFittingAnswers(
   }));
 }
 
+export const isRequired = (field: Field, data: Data) => Boolean(typeof field.req === 'function' ? field.req(data) : field.req);
+
+export function errorFor(field: Field, data: Data): string {
+  if (!isVisible(field, data)) return '';
+  let v = data[field.key];
+  if (Array.isArray(v)) v = v.filter((x) => optionsFor(field, data).some((o) => o.value === x));
+  if (isEmpty(v)) {
+    if (!isRequired(field, data)) return '';
+    return field.options || field.groups ? 'Alegeți o variantă.' : 'Completați acest câmp.';
+  }
+  const kind = field.type === 'date' ? 'date' : field.check;
+  const error = kind ? validators[kind](String(v).trim()) : '';
+  if (error) return error;
+  if (field.notBefore && data[field.notBefore] && v < data[field.notBefore]) {
+    return 'Data de sfârșit este înaintea datei de început.';
+  }
+  return '';
+}
+
+export const stepErrors = (step: Step, data: Data) =>
+  step.sections.flatMap((s) => s.fields).map((field) => ({ field, error: errorFor(field, data) })).filter((e) => e.error);
+
+/** Whether a saved answer has the type its question gives, for example a list for a question with several choices. */
 function fitsField(
   /** The question. */
   field: Field,
@@ -84,25 +107,3 @@ function fitsField(
     }
   }
 }
-
-export const isRequired = (field: Field, data: Data) => Boolean(typeof field.req === 'function' ? field.req(data) : field.req);
-
-export function errorFor(field: Field, data: Data): string {
-  if (!isVisible(field, data)) return '';
-  let v = data[field.key];
-  if (Array.isArray(v)) v = v.filter((x) => optionsFor(field, data).some((o) => o.value === x));
-  if (isEmpty(v)) {
-    if (!isRequired(field, data)) return '';
-    return field.options || field.groups ? 'Alegeți o variantă.' : 'Completați acest câmp.';
-  }
-  const kind = field.type === 'date' ? 'date' : field.check;
-  const error = kind ? validators[kind](String(v).trim()) : '';
-  if (error) return error;
-  if (field.notBefore && data[field.notBefore] && v < data[field.notBefore]) {
-    return 'Data de sfârșit este înaintea datei de început.';
-  }
-  return '';
-}
-
-export const stepErrors = (step: Step, data: Data) =>
-  step.sections.flatMap((s) => s.fields).map((field) => ({ field, error: errorFor(field, data) })).filter((e) => e.error);
