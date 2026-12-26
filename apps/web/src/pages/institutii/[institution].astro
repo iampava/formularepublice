@@ -3,7 +3,8 @@ import { catalog } from '@formulare/forms';
 import Crumbs from '@/components/Crumbs.astro';
 import FormList from '@/components/FormList.astro';
 import Base from '@/layouts/Base.astro';
-import { getInstitutionPath, convertToSlug } from '@/lib/paths';
+import { convertToSlug } from '@formulare/engine/text';
+import { getInstitutionPath } from '@/lib/paths';
 
 export const getStaticPaths = () => [...new Set(catalog.map((f) => f.institution))].map((institution) => ({ params: { institution: convertToSlug(institution) }, props: { institution } }));
 

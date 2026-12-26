@@ -6,14 +6,12 @@
 // Not supported, so left out of layout.json: motorcycles (they fit in more than one table), tractors, buses, vehicles that are only
 // registered by the city, more than two vehicles of a kind, and the block for companies.
 
-import { createAddressFields, isAlwaysTrue, combineConditions, has, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { createAddressFields, isAlwaysTrue, combineConditions, has, mirrorFieldsFrom, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import { parseAmount } from '@formulare/engine/amounts';
 import type { Data, Field, Form, Section, Step, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
+import { getToday } from '@formulare/engine/dates';
 
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 const createTickedField = (key: string, label: string, pdf: string, when: When): Field =>
   ({ key, label, type: 'choice', options: [createOption('yes', 'Da', pdf)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : null) } });
 
@@ -40,12 +38,12 @@ const getVehicleAt = (d: Data, table: string, row: number): number | null => VEH
 
 const formatDate = (iso = '') => (/^\d{4}-\d\d-\d\d$/.test(iso) ? iso.split('-').reverse().join('.') : null);
 const createCell = (table: string, row: number, column: string, answer: string, applies: (n: number) => When = () => isAlwaysTrue): Field =>
-  createWrittenField(`${table}_${row}_${column}`, column, `${table}_${row}_${column}`, (d) => {
+  createWrittenField(`${table}_${row}_${column}`, `${table}_${row}_${column}`, (d) => {
     const n = getVehicleAt(d, table, row);
     if (!n || !applies(n)(d)) return null;
     const value = d[`vehicle${n}_${answer}`];
     return answer === 'acquiredOn' ? formatDate(value) : value;
-  });
+  }, { label: column });
 const createTableRow = (table: string, row: number): Field[] => {
   const shared = [createCell(table, row, 'make', 'make'), createCell(table, row, 'acquired_on', 'acquiredOn'), createCell(table, row, 'chassis', 'chassis'), createCell(table, row, 'year', 'year')];
   if (table === 'trailer') return [...shared, createCell(table, row, 'total_mass', 'mass')];
@@ -56,9 +54,9 @@ const allTables = [...CAR_TABLES.map(([table]) => table), 'van', 'trailer'].flat
 
 /** One line for all vehicles of a kind, naming the vehicle because the paper doesn't say which one it is about. */
 const createVehicleField = (key: string, label: string, pdf: string, power: string, answer: string, unit: string): Field =>
-  createWrittenField(key, label, pdf, (d) => VEHICLES
+  createWrittenField(key, pdf, (d) => VEHICLES
     .filter((n) => isDeclared(n)(d) && isPower(n, power)(d) && d[`vehicle${n}_${answer}`])
-    .map((n) => `${d[`vehicle${n}_make`] ?? ''}: ${d[`vehicle${n}_${answer}`]} ${unit}`.replace(/^: /, '')).join('; ') || null);
+    .map((n) => `${d[`vehicle${n}_make`] ?? ''}: ${d[`vehicle${n}_${answer}`]} ${unit}`.replace(/^: /, '')).join('; ') || null, { label });
 
 const createVehicleSteps = (n: number): Step[] => {
   const isVehicleDeclared = isDeclared(n);
@@ -156,16 +154,12 @@ const PAPERS_ON_PAPER: Record<string, string> = {
   acquisition: 'Actul de dobândire', ids: 'Cărțile de identitate ale proprietarilor', vehicleBook: 'Cartea de identitate a vehiculului',
   registration: 'Certificatul de înmatriculare', marriage: 'Certificatul de căsătorie', taxClearance: 'Certificatul de atestare fiscală',
 };
-const createAttachmentField = (line: number): Field => createWrittenField(`attachment${line}`, 'Anexez', `attachment${line}`, (d) => {
+const createAttachmentField = (line: number): Field => createWrittenField(`attachment${line}`, `attachment${line}`, (d) => {
   const chosen = PAPERS.filter((p) => has(d, 'papers', p.value)).map((p) => PAPERS_ON_PAPER[p.value]);
   return chosen.filter((_, i) => i % 4 === line - 1).join(', ') || null; // more than four: two on a line
-});
+}, { label: 'Anexez' });
 
 const hasExemption: When = (d) => d.exempt === 'yes';
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
 
 const form: Form = {
   prepare: ['Buletinul', 'Cartea de identitate și talonul vehiculului', 'Actul de cumpărare', 'Dacă aveți vehiculul împreună cu altcineva: și buletinul acelei persoane'],
@@ -209,7 +203,7 @@ const form: Form = {
       sections: [{ title: 'Ultimul detaliu', fields: [
         { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getToday() }) },
         { key: 'signingDate', label: 'Data semnării', type: 'date', long: true, req: true, pdf: 'signing_date' },
-        createWrittenField('signerName', 'Subsemnatul', 'signer_name', (d) => d.owner1_name),
+        createWrittenField('signerName', 'signer_name', (d) => d.owner1_name, { label: 'Subsemnatul' }),
       ] }],
     },
   ],

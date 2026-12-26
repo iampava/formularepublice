@@ -15,7 +15,13 @@ Create `packages/forms/forms/<id>/` with these files. Nothing else needs changin
 | `form.test.ts` | tests for this form's own rules |
 | `preview.webp` | picture of the first page, shown in the list of forms; `pnpm preview-form <id>` makes it |
 
-`packages/forms/forms/child-raising-allowance/` is the reference example. Shared pieces are in `packages/engine/src/kit.ts`; types are documented in `packages/engine/src/types.ts`.
+`packages/forms/forms/child-raising-allowance/` is the reference example. Types are documented in `packages/engine/src/types.ts`. Shared pieces:
+
+- `packages/engine/src/kit.ts`: field builders (`createWrittenField` for text worked out from the answers), conditions (`is`, `isFilled`, `has`, `isInBucharest`), and lists such as counties and identity papers;
+- `packages/engine/src/text.ts` and `dates.ts`: joining parts and names, splitting text over printed lines, today's date and date parts;
+- `packages/forms/shared/`: pieces for papers whose places follow a naming convention, such as one-line addresses and underlined words. `createWrittenPlaceField` writes on a place by its name alone, with the key `written_<place>`, so it never clashes with a question named like the place.
+
+What forms share goes in one of the places above, not in a form's folder. The exception is a family of forms built from one model, like the building-tax declarations or the two Cluj parking subscriptions: their common code stays in the folder of the first of them.
 
 Text the visitor reads is Romanian. Everything else is English: folder names, question keys, option values, comments, tests.
 

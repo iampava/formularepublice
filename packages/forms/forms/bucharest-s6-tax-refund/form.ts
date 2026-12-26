@@ -3,10 +3,12 @@
 // The list of papers and the ways to submit come from .../persoane-fizice on the same site.
 // The words in italics on the paper (from "Subscrisa" to "reprezentată prin") are for companies only. Printed words to choose from are underlined.
 
-import { isAlwaysTrue, getBankFromIban, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { formatReadableDate, getToday } from '@formulare/engine/dates';
+import { ID_TYPES, isAlwaysTrue, getBankFromIban, has, is, isFilled, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { fillLines, joinParts } from '@formulare/engine/text';
 import type { Data, Form, When } from '@formulare/engine/types';
-import { fillLines } from '../local-tax-certificate/form';
-import { ID_TYPES, createAddressQuestions, is, isFilled, joinParts, formatReadableDate, getStreetLine, getToday, createUnderlineField, getVillageOrSector, createWrittenField } from '../land-tax/shared';
+import { createAddressQuestions, getStreetLine, getVillageOrSector } from '../../shared/addresses';
+import { createUnderlineField, createWrittenPlaceField } from '../../shared/written-places';
 
 const isPaidByBank = is('payBy', 'bank');
 const isPaidByPost = is('payBy', 'postal');
@@ -59,11 +61,11 @@ const form: Form = {
       sections: [{ fields: [
         { key: 'amount', label: 'Suma (lei)', w: 3, req: true, check: 'amount', pdf: 'amount', hint: 'Ex.: 250' },
         { key: 'tax', label: 'Ce ați plătit?', req: true, hint: 'Ex.: impozit pe clădire pentru anul 2026' },
-        ...TAX_LINES.map((_, i) => createWrittenField(`tax_line${i + 1}`, (d) => fillLines(d.tax ?? '', TAX_LINES)[i])),
+        ...TAX_LINES.map((_, i) => createWrittenPlaceField(`tax_line${i + 1}`, (d) => fillLines(d.tax ?? '', TAX_LINES)[i])),
         { key: 'reason', type: 'choice', label: 'De ce vi se cuvin înapoi?', req: true, options: [
           createOption('twice', 'Am plătit de două ori'), createOption('tooMuch', 'Am plătit mai mult decât datoram'), createOption('mistake', 'Am plătit din greșeală'), createOption('other', 'Alt motiv')] },
         { key: 'otherReason', label: 'Care este motivul?', req: true, show: is('reason', 'other'), hint: 'Pe scurt: pe formular are un singur rând.' },
-        createWrittenField('reason', getReason),
+        createWrittenPlaceField('reason', getReason),
       ] }],
     },
     {
@@ -73,7 +75,7 @@ const form: Form = {
           createOption('receipt', 'La ghișeu, cu chitanță'), createOption('postal', 'Prin mandat poștal'), createOption('bankOrder', 'Prin bancă, cu ordin de plată'), createOption('online', 'Online, cu cardul')] },
         { key: 'paymentNumber', label: 'Numărul documentului', w: 3, hint: 'De pe chitanță sau de pe dovada plății' },
         { key: 'paymentDate', label: 'Data plății', type: 'date', w: 3, req: true },
-        createWrittenField('payment_document', getPaymentText),
+        createWrittenPlaceField('payment_document', getPaymentText),
         createUnderlineField('paid_receipt', 34.9, is('paidBy', 'receipt')),
         createUnderlineField('paid_postal', 63, is('paidBy', 'postal')),
         createUnderlineField('paid_bank', 63.3, is('paidBy', 'bankOrder')),
@@ -96,7 +98,7 @@ const form: Form = {
     },
     {
       group: 'Datele dvs.', title: 'Unde locuiți?', intro: 'Adresa dvs. din buletin.',
-      sections: [{ fields: [...createAddressQuestions('home', isAlwaysTrue, true), createWrittenField('home_village_or_sector', getVillageOrSector('home'))] }],
+      sections: [{ fields: [...createAddressQuestions('home', isAlwaysTrue, true), createWrittenPlaceField('home_village_or_sector', getVillageOrSector('home'))] }],
     },
     {
       group: 'Primirea banilor', title: 'Cum vreți să primiți banii?',
@@ -119,7 +121,7 @@ const form: Form = {
       sections: [{ fields: [
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...createOption(value, label, undefined, hint), show })) },
         { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
-        ...PAPER_LINES.map((_, i) => createWrittenField(`papers_line${i + 1}`, (d) => fillLines(getPapers(d).join('; '), PAPER_LINES)[i])),
+        ...PAPER_LINES.map((_, i) => createWrittenPlaceField(`papers_line${i + 1}`, (d) => fillLines(getPapers(d).join('; '), PAPER_LINES)[i])),
       ] }],
     },
     {

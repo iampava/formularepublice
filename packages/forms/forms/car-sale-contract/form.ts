@@ -3,8 +3,9 @@
 // `pdf` names refer to layout.json. Either party may be the one typing, so nothing here has an `auto` (browser autofill).
 
 import { parseAmount } from '@formulare/engine/amounts';
-import { createAddressFields, isAlwaysTrue, combineConditions, isInBucharest, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { createAddressFields, combineConditions, isInBucharest, mirrorFieldsFrom, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
+import { getToday } from '@formulare/engine/dates';
 import { formatPrice, spellPrice } from './price';
 
 type Party = 'seller' | 'buyer';
@@ -18,10 +19,6 @@ const hasRepresentative = (p: Party): When => (d) => isCompany(p)(d) || Boolean(
 const isSellerHeir = combineConditions(isPerson('seller'), isTicked('seller_isHeir'));
 const isTrailer = isTicked('isTrailer');
 
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
-
 // ---- The two parties. The paper has the same places for both.
 
 const createPartySections = (p: Party, the: string): Step['sections'] => [
@@ -29,12 +26,11 @@ const createPartySections = (p: Party, the: string): Step['sections'] => [
     { key: `${p}_kind`, type: 'choice', label: `${the} este`, req: true, options: [createOption('person', 'O persoană'), createOption('company', 'O firmă')] },
     { key: `${p}_personName`, label: 'Numele și prenumele', req: true, show: isPerson(p), hint: 'Ca în buletin' },
     { key: `${p}_companyName`, label: 'Denumirea firmei', req: true, show: isCompany(p) },
-    createWrittenField(`${p}_nameLine`, 'Numele', `${p}_name`, (d) => (isCompany(p)(d) ? d[`${p}_companyName`] : d[`${p}_personName`])),
+    createWrittenField(`${p}_nameLine`, `${p}_name`, (d) => (isCompany(p)(d) ? d[`${p}_companyName`] : d[`${p}_personName`]), { label: 'Numele' }),
     { key: `${p}_cnp`, label: 'CNP', req: true, check: 'cnp', numeric: true, show: combineConditions(isPerson(p), negateCondition(isTicked(`${p}_hasNif`))) },
     { key: `${p}_nif`, label: 'NIF', req: true, numeric: true, show: combineConditions(isPerson(p), isTicked(`${p}_hasNif`)) },
     { key: `${p}_cui`, label: 'Codul fiscal al firmei (CUI)', req: true, show: isCompany(p) },
-    createWrittenField(`${p}_taxIdLine`, 'Codul de identificare fiscală', `${p}_taxId`,
-      (d) => (isCompany(p)(d) ? d[`${p}_cui`] : d[`${p}_hasNif`] ? d[`${p}_nif`] : d[`${p}_cnp`])),
+    createWrittenField(`${p}_taxIdLine`, `${p}_taxId`, (d) => (isCompany(p)(d) ? d[`${p}_cui`] : d[`${p}_hasNif`] ? d[`${p}_nif`] : d[`${p}_cnp`]), { label: 'Codul de identificare fiscală' }),
     { key: `${p}_idSeries`, label: 'Seria actului', w: 2, pdf: `${p}_idSeries`, show: isPerson(p), hint: 'Ex.: MZ' },
     { key: `${p}_idNumber`, label: 'Numărul actului', w: 4, req: true, pdf: `${p}_idNumber`, show: isPerson(p), hint: 'Din buletin sau pașaport' },
     { key: `${p}_phone`, label: 'Telefon', w: 3, check: 'phone', tel: true, pdf: `${p}_phone` },
@@ -62,7 +58,7 @@ const createAddressQuestions = (k: string): Field[] => {
     { ...byPart.city, label: 'Orașul sau comuna', derive: { when: isInBucharestByCounty, get: () => 'București' } },
     { ...byPart.sector, pdf: undefined, show: isBucharestAddress },
     { key: `${k}_village`, label: 'Satul', w: 3, hint: 'Doar la comune', show: negateCondition(isBucharestAddress) },
-    createWrittenField(`${k}_placeLine`, 'Satul sau sectorul', getPlaceKey('place'), (d) => (isBucharestAddress(d) ? d[`${k}_sector`] && `Sector ${d[`${k}_sector`]}` : d[`${k}_village`])),
+    createWrittenField(`${k}_placeLine`, getPlaceKey('place'), (d) => (isBucharestAddress(d) ? d[`${k}_sector`] && `Sector ${d[`${k}_sector`]}` : d[`${k}_village`]), { label: 'Satul sau sectorul' }),
     { key: `${k}_postcode`, label: 'Codul poștal', w: 3, pdf: getPlaceKey('postcode') },
     { ...byPart.street, req: false, hint: 'Lăsați gol dacă nu există străzi.' },
     { ...byPart.number },
@@ -93,18 +89,13 @@ const createRepresentativeSections = (p: Party): Step['sections'] => [{ fields: 
     { key: `${p}_repEmail`, label: 'E-mail', w: 3, check: 'email', pdf: `${p}_rep_email` },
     { key: `${p}_repRole`, label: 'În ce calitate semnează?', req: true, suggest: ['Administrator', 'Împuternicit', 'Mandatar'], hint: 'Ex.: administrator' },
   ]),
-  createWrittenField(`${p}_roleLine`, 'În calitate de', `${p}_role`, (d) => [
+  createWrittenField(`${p}_roleLine`, `${p}_role`, (d) => [
     p === 'seller' && isSellerHeir(d) && 'moștenitor',
     hasRepresentative(p)(d) && d[`${p}_repRole`],
-  ].filter(Boolean).join(' / ') || null),
+  ].filter(Boolean).join(' / ') || null, { label: 'În calitate de' }),
 ] }];
 
 // ---- The final screen
-
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
 
 const getVinLength = (d: Data) => String(d.vin ?? '').trim().length;
 
@@ -150,10 +141,10 @@ const form: Form = {
         { key: 'inspectionDate', label: 'Până când este valabil ITP-ul?', type: 'date', long: true, w: 3, pdf: 'vehicle_inspectionDate' },
         { key: 'isTrailer', type: 'check', label: 'Este remorcă sau semiremorcă' },
         { key: 'mass', label: 'Masa maximă admisă (kg)', w: 3, req: true, check: 'amount', numeric: true, show: isTrailer, hint: 'Rubrica F.1. Pe contract o trecem în tone.' },
-        createWrittenField('massLine', 'Greutatea maximă admisă, în tone', 'vehicle_mass', (d) => {
+        createWrittenField('massLine', 'vehicle_mass', (d) => {
           const kilograms = isTrailer(d) ? parseAmount(d.mass) : null;
           return kilograms == null ? null : String(kilograms / 1000).replace('.', ',');
-        }),
+        }, { label: 'Greutatea maximă admisă, în tone' }),
       ] }],
     },
     {
@@ -176,8 +167,8 @@ const form: Form = {
       sections: [{ fields: [
         { key: 'price', label: 'Prețul, în lei', w: 3, req: true, check: 'amount', numeric: true, hint: 'Doar cifre. Îl scriem noi și în litere.' },
         { key: 'priceNote', type: 'note', label: '', show: (d) => Boolean(spellPrice(d.price)), text: (d) => `Pe contract va scrie: ${formatPrice(d.price)} lei, adică ${spellPrice(d.price)}.` },
-        createWrittenField('priceFigures', 'Prețul în cifre', 'price', (d) => formatPrice(d.price)),
-        createWrittenField('priceWords', 'Prețul în litere', 'price_words', (d) => spellPrice(d.price)),
+        createWrittenField('priceFigures', 'price', (d) => formatPrice(d.price), { label: 'Prețul în cifre' }),
+        createWrittenField('priceWords', 'price_words', (d) => spellPrice(d.price), { label: 'Prețul în litere' }),
       ] }],
     },
     {

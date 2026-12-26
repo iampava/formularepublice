@@ -1,6 +1,7 @@
 // The questions that Cluj-Napoca's two parking requests share: the multi-storey one (code 700003) and the street one (code 700001).
 import { createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
+import { getToday } from '@formulare/engine/dates';
 
 const wantsEmail: When = (d) => d.reply === 'email';
 
@@ -48,10 +49,7 @@ export const finish: Step = {
 
 export const common = {
   prepare: ['Buletinul', 'Certificatul de înmatriculare al mașinii (talonul)'],
-  defaults: (): Data => {
-    const now = new Date();
-    return { signingDate: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) };
-  },
+  defaults: (): Data => ({ signingDate: getToday() }),
   attachments: () => [
     'Cartea de identitate',
     'Certificatul de înmatriculare, față și verso, cu ITP valabil',

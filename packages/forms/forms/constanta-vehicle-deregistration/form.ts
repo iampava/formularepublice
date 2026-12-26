@@ -4,8 +4,8 @@
 // The first block of the paper is the owner. The second one ("reprezentată prin") is only filled in for a proxy.
 // The paper has printed words to choose from instead of tick boxes: the chosen one is underlined.
 
-import { createAddressFields, isAlwaysTrue, combineConditions, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
-import type { Data, Field, Form, When } from '@formulare/engine/types';
+import { createAddressFields, isAlwaysTrue, combineConditions, isInBucharest, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
+import type { Field, Form, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
 
 const isRepresented: When = (d) => Boolean(d.represented);
@@ -13,13 +13,9 @@ const isSold: When = (d) => d.reason === 'sold';
 const isTrailer: When = (d) => d.kind === 'trailer';
 const hasEngine: When = (d) => d.kind === 'motor';
 
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
-
 /** Underlines a printed word. `width` is that of the word, in points; "_" is about 5.8 wide and shrinks to fit. */
-const createUnderlineField = (word: string, width: number, when: When): Field =>
-  createWrittenField(`underline_${word}`, 'Varianta subliniată', `underline_${word}`, (d) => (when(d) ? '_'.repeat(Math.ceil(width / 5.8)) : null));
+const createUnderscoreField = (word: string, width: number, when: When): Field =>
+  createWrittenField(`underline_${word}`, `underline_${word}`, (d) => (when(d) ? '_'.repeat(Math.ceil(width / 5.8)) : null), { label: 'Varianta subliniată' });
 
 /** An address with floor, village and postcode, in one screen. In Bucharest the city is not asked again. */
 const createAddressQuestions = (who: string, applies: When, autofill = false): Field[] => {
@@ -39,11 +35,11 @@ const createAddressQuestions = (who: string, applies: When, autofill = false): F
   return [
     ...showOnlyWhen(applies, [...fields, { key: getPlaceKey('floor'), label: 'Etaj', w: 2, pdf: getPlaceKey('floor') }, apartment,
       { key: getPlaceKey('postcode'), label: 'Cod poștal', w: 4, numeric: true, pdf: getPlaceKey('postcode'), auto: autofill ? 'postal-code' : undefined }]),
-    createWrittenField(getPlaceKey('villageOrSector'), 'Satul/sectorul', getPlaceKey('village_or_sector'), (d) => {
+    createWrittenField(getPlaceKey('villageOrSector'), getPlaceKey('village_or_sector'), (d) => {
       if (!applies(d)) return null;
       if (isInBucharest(who)(d)) return d[getPlaceKey('sector')] && `Sector ${d[getPlaceKey('sector')]}`;
       return d[getPlaceKey('village')];
-    }),
+    }, { label: 'Satul/sectorul' }),
   ];
 };
 const isBucharestCounty = (who: string): When => (d) => /^bucure[sșş]ti$/i.test(String(d[`${who}_county`] ?? '').trim());
@@ -84,12 +80,12 @@ const form: Form = {
             createOption('leasingEnded', 'Contractul de leasing s-a încheiat mai devreme'),
             createOption('moved', 'Mi-am schimbat domiciliul', undefined, 'SPIT are și un formular separat pentru asta: „Cerere transfer auto”'),
           ] },
-          createUnderlineField('sold', 35.7, isSold),
-          createUnderlineField('scrapped', 74, (d) => d.reason === 'scrapped'),
-          createUnderlineField('stolen', 24.2, (d) => d.reason === 'stolen'),
-          createUnderlineField('exported', 89.6, (d) => d.reason === 'exported'),
-          createUnderlineField('leasing_ended', 176.4, (d) => d.reason === 'leasingEnded'),
-          createUnderlineField('moved', 74.1, (d) => d.reason === 'moved'),
+          createUnderscoreField('sold', 35.7, isSold),
+          createUnderscoreField('scrapped', 74, (d) => d.reason === 'scrapped'),
+          createUnderscoreField('stolen', 24.2, (d) => d.reason === 'stolen'),
+          createUnderscoreField('exported', 89.6, (d) => d.reason === 'exported'),
+          createUnderscoreField('leasing_ended', 176.4, (d) => d.reason === 'leasingEnded'),
+          createUnderscoreField('moved', 74.1, (d) => d.reason === 'moved'),
           { key: 'since', label: 'Când s-a întâmplat?', type: 'date', long: true, w: 3, req: true, pdf: 'since',
             fills: (v, d): Record<string, string> => (isSold(d) ? { documentDate: v } : {}) },
         ] },
@@ -132,10 +128,10 @@ const form: Form = {
             if (f.key === 'buyer_apartment') return [{ key: 'buyer_floor', label: 'Etaj', w: 2, pdf: 'buyer_floor' }, f];
             return [f];
           }),
-      ]).concat(createWrittenField('buyerCountyOrSector', 'Județul/sectorul', 'buyer_county_or_sector', (d) => {
+      ]).concat(createWrittenField('buyerCountyOrSector', 'buyer_county_or_sector', (d) => {
         if (!isSold(d)) return null;
         return isInBucharest('buyer')(d) && d.buyer_sector ? `Sector ${d.buyer_sector}` : d.buyer_county;
-      })) }],
+      }, { label: 'Județul/sectorul' })) }],
     },
     {
       group: 'Datele dvs.', title: 'Cine sunteți?',
@@ -147,10 +143,10 @@ const form: Form = {
           { key: 'owner_phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'owner_phone' },
           { key: 'owner_email', label: 'E-mail', w: 3, check: 'email', auto: 'email', pdf: 'owner_email' },
           { key: 'capacity', type: 'choice', label: 'Ce sunteți pentru acest vehicul?', req: true, show: (d) => !isRepresented(d), options: [createOption('owner', 'Proprietar'), createOption('coowner', 'Coproprietar'), createOption('heir', 'Moștenitor')] },
-          createUnderlineField('owner', 33.2, (d) => !isRepresented(d) && d.capacity === 'owner'),
-          createUnderlineField('coowner', 40.7, (d) => !isRepresented(d) && d.capacity === 'coowner'),
-          createUnderlineField('heir', 36.6, (d) => !isRepresented(d) && d.capacity === 'heir'),
-          createUnderlineField('proxy', 40, isRepresented),
+          createUnderscoreField('owner', 33.2, (d) => !isRepresented(d) && d.capacity === 'owner'),
+          createUnderscoreField('coowner', 40.7, (d) => !isRepresented(d) && d.capacity === 'coowner'),
+          createUnderscoreField('heir', 36.6, (d) => !isRepresented(d) && d.capacity === 'heir'),
+          createUnderscoreField('proxy', 40, isRepresented),
         ] },
         { fields: [
           { key: 'represented', type: 'check', label: 'Completez pentru altcineva, ca împuternicit', hint: 'Scrieți aici și la adresă datele proprietarului. Pe ale dvs. le cerem separat, la final.' },

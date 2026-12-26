@@ -2,19 +2,16 @@
 // Source: https://www.spit-ct.ro/documente-declarare-persoane-fizice/ (Declaratie-de-impunere-taxa-de-salubrizare_2026.pdf),
 // which also lists the papers to bring. Only section A (households) is filled in; section B is for businesses and stays blank.
 
-import { createAddressFields, isAlwaysTrue, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { createAddressFields, mirrorFieldsFrom, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
+import { getToday } from '@formulare/engine/dates';
 
 const ROWS = 4; // in the printed table
 
 const isRepresented: When = (d) => Boolean(d.represented);
 const livesElsewhere: When = (d) => d.sameAddress === 'no';
 const isInhabited: When = (d) => Boolean(d.count) && d.count !== '0';
-
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 
 const CAPACITIES: Record<string, string> = { owner: 'Proprietar', coowner: 'Coproprietar', tenant: 'Chiriaș' };
 const getCapacity = (d: Data): string | null => CAPACITIES[d.capacity] ?? (d.capacity === 'other' ? d.capacityOther : null);
@@ -31,10 +28,10 @@ const getPerson = (d: Data, row: number): { name?: string; cnp?: string; relatio
   return n <= countOthers(d) ? { name: d[`person${n}_name`], cnp: d[`person${n}_cnp`], relation: d[`person${n}_relation`] } : null;
 };
 const createTableRow = (row: number): Field[] => [
-  createWrittenField(`row${row}_index`, 'Nr. crt.', `person${row}_index`, (d) => (getPerson(d, row)?.name ? String(row) : null)),
-  createWrittenField(`row${row}_name`, 'Nume și prenume', `person${row}_name`, (d) => getPerson(d, row)?.name ?? null),
-  createWrittenField(`row${row}_cnp`, 'CNP', `person${row}_cnp`, (d) => getPerson(d, row)?.cnp ?? null),
-  createWrittenField(`row${row}_relation`, 'Calitatea față de proprietar', `person${row}_relation`, (d) => getPerson(d, row)?.relation ?? null),
+  createWrittenField(`row${row}_index`, `person${row}_index`, (d) => (getPerson(d, row)?.name ? String(row) : null), { label: 'Nr. crt.' }),
+  createWrittenField(`row${row}_name`, `person${row}_name`, (d) => getPerson(d, row)?.name ?? null, { label: 'Nume și prenume' }),
+  createWrittenField(`row${row}_cnp`, `person${row}_cnp`, (d) => getPerson(d, row)?.cnp ?? null, { label: 'CNP' }),
+  createWrittenField(`row${row}_relation`, `person${row}_relation`, (d) => getPerson(d, row)?.relation ?? null, { label: 'Calitatea față de proprietar' }),
 ];
 const createOtherPersonFields = (n: number): Field[] => showOnlyWhen((d) => n <= countOthers(d), [
   { key: `person${n}_heading`, type: 'heading', label: `Persoana ${n}`, show: (d) => countOthers(d) > 1 },
@@ -53,11 +50,6 @@ const createAddressQuestions = (who: string, autofill = false): Field[] => {
     { key: getPlaceKey('floor'), label: 'Etaj', w: 2, pdf: getPlaceKey('floor') },
   ];
   return PARTS.map((part) => requireValue(fields.find((f) => f.key === getPlaceKey(part)), `the ${part} of the address`));
-};
-
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 };
 
 const form: Form = {
@@ -96,7 +88,7 @@ const form: Form = {
           { key: 'capacity', type: 'choice', label: 'Ce sunteți pentru această locuință?', req: true, options: [
             createOption('owner', 'Proprietar'), createOption('coowner', 'Coproprietar'), createOption('tenant', 'Chiriaș'), createOption('other', 'Altceva')] },
           { key: 'capacityOther', label: 'Ce anume?', req: true, show: (d) => d.capacity === 'other', hint: 'Ex.: uzufructuar, moștenitor' },
-          createWrittenField('capacityLine', 'În calitate de', 'capacity', getCapacity),
+          createWrittenField('capacityLine', 'capacity', getCapacity, { label: 'În calitate de' }),
         ] },
         { fields: [
           { key: 'represented', type: 'check', label: 'Completez pentru altcineva, ca împuternicit', hint: 'Scrieți peste tot datele persoanei pentru care completați. De la dvs. avem nevoie doar de nume.' },
@@ -119,7 +111,7 @@ const form: Form = {
         { key: 'count', type: 'choice', label: 'Câte sunt în total?', req: true, hint: 'Cu tot cu dvs., dacă locuiți acolo, și cu tot cu copiii.',
           options: [...['1', '2', '3', '4'].map((n) => createOption(n, n)), createOption('more', 'Mai multe'), createOption('0', 'Niciuna')] },
         { key: 'exactCount', label: 'Câte?', w: 3, req: true, check: 'amount', numeric: true, show: (d) => d.count === 'more' },
-        createWrittenField('countLine', 'Declar ... persoane', 'person_count', (d) => (d.count === 'more' ? d.exactCount : d.count)),
+        createWrittenField('countLine', 'person_count', (d) => (d.count === 'more' ? d.exactCount : d.count), { label: 'Declar ... persoane' }),
         { key: 'livesThere', type: 'choice', label: 'Locuiți și dvs. acolo?', req: true, show: isInhabited, options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
         { key: 'since', label: 'De la ce dată este valabil acest număr?', type: 'date', long: true, req: true, pdf: 'since', hint: 'De exemplu, data mutării sau ziua în care s-a schimbat numărul de persoane.' },
       ] }],
@@ -137,7 +129,7 @@ const form: Form = {
       sections: [{ title: 'Ultimul detaliu', fields: [
         { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getToday() }) },
         { key: 'signingDate', label: 'Data semnării', type: 'date', long: true, req: true, pdf: 'signing_date' },
-        createWrittenField('signerName', 'Numele semnatarului', 'signer_name', (d) => (isRepresented(d) ? d.representativeName : d.name)),
+        createWrittenField('signerName', 'signer_name', (d) => (isRepresented(d) ? d.representativeName : d.name), { label: 'Numele semnatarului' }),
       ] }],
     },
   ],

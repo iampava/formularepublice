@@ -2,10 +2,12 @@
 // Layout names are `<person>.<field>`; persons are applicant, beneficiary, partner, child1-4 and adult1-4.
 // The paper repeats the applicant (chapter 1) as beneficiary (chapter 2) unless they apply for someone else.
 
-import { ROMANIAN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, createNoYesOptions, createOption } from '@formulare/engine/kit';
+import { ROMANIAN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, createNoYesOptions, createOption, createWrittenField } from '@formulare/engine/kit';
 import { parseAmount } from '@formulare/engine/amounts';
 import { validateDate } from '@formulare/engine/validators';
 import type { Data, Field, Form, Option, Section, Step, Target, When } from '@formulare/engine/types';
+import { joinFullName } from '@formulare/engine/text';
+import { getToday } from '@formulare/engine/dates';
 
 const SLOTS = [1, 2, 3, 4];
 const createNoneOption = (label: string): Option => ({ ...createOption('none', label), exclusive: true });
@@ -34,19 +36,16 @@ const showWithin = (when: When, fields: Field[]): Field[] => fields.map(({ deriv
   show: f.show ? combineConditions(when, f.show) : when,
   derive: derive && { when: derive.when, get: (d) => (when(d) ? derive.get(d) : null) },
 }));
-/** An answer that is never asked, only worked out and printed. */
-const createPrintedField = (key: string, label: string, pdf: Target, get: (d: Data) => string | null): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 
 /** A date for the paper's 8 boxes (DDMMYYYY). */
 const createBoxedDateFields = (key: string, label: string, pdf: Target, extra: Partial<Field> = {}): Field[] => [
   { key, label, type: 'date', ...extra },
-  createPrintedField(`${key}Printed`, label, pdf, (d) => (d[key] && !validateDate(d[key]) ? d[key].split('-').reverse().join('') : null)),
+  createWrittenField(`${key}Printed`, pdf, (d) => (d[key] && !validateDate(d[key]) ? d[key].split('-').reverse().join('') : null), { label }),
 ];
 
 const createAmountFields = (key: string, label: string, pdf: Target | undefined, extra: Partial<Field> = {}): Field[] => [
   { key, label, numeric: true, check: 'amount', w: 3, ...extra },
-  ...(pdf ? [createPrintedField(`${key}Printed`, label, pdf, (d) => parseLei(d[key])?.toString() ?? null)] : []),
+  ...(pdf ? [createWrittenField(`${key}Printed`, pdf, (d) => parseLei(d[key])?.toString() ?? null, { label })] : []),
 ];
 
 /** Nu/Da pair on paper, answered through a shared checklist. Nothing is ticked until the list is answered. */
@@ -210,8 +209,7 @@ const form: Form = {
     'o factură recentă la gaze, căldură sau curent, dacă vă încălziți așa', 'polița de asigurare a locuinței, dacă aveți'],
   fileName: (d) => ['cerere-ajutor', d.applicant_lastName, d.applicant_firstName].filter(Boolean).join('-'),
   defaults: () => {
-    const now = new Date();
-    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const today = getToday();
     const adults = ['applicant', 'beneficiary', 'partner', ...SLOTS.map((i) => `adult${i}`)];
     return {
       ...Object.fromEntries(adults.flatMap((p) => [[`${p}_citizenship`, 'ro'], [`${p}_docType`, 'CI']])),
@@ -241,8 +239,8 @@ const form: Form = {
           { key: `${kind}Total`, label: 'Câți în total?', numeric: true, req: true, show: (d) => d[`${kind}Count`] === 'more' },
           { key: `${kind}Note`, type: 'note', label: 'Formularul are loc pentru 4. Întrebați instituția cum îi treceți pe ceilalți.', show: (d) => d[`${kind}Count`] === 'more' },
         ])),
-        createPrintedField('familyAdults', 'Persoane majore', 'family.adults', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${1 + Number(hasPartner(d)) + countMembers(d, 'adults')}` : null)),
-        createPrintedField('familyChildren', 'Copii', 'family.children', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${countMembers(d, 'children')}` : null)),
+        createWrittenField('familyAdults', 'family.adults', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${1 + Number(hasPartner(d)) + countMembers(d, 'adults')}` : null), { label: 'Persoane majore' }),
+        createWrittenField('familyChildren', 'family.children', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${countMembers(d, 'children')}` : null), { label: 'Copii' }),
       ] }],
     },
 
@@ -327,7 +325,7 @@ const form: Form = {
     { group: 'Venituri și bunuri', title: 'Ce venituri a avut familia luna trecută?', sections: [{ fields: [
       { key: 'incomeNote', type: 'note', label: '', text: (d) => `Scrieți sumele primite în ${getMonthText(d)}, în lei întregi. Dacă cineva nu a avut venituri, scrieți 0.` },
       ...EARNERS.flatMap(([p, label, applies]) => showWithin(applies, createAmountFields(`${p}_income`, label, ['applicant', 'beneficiary'].includes(p) ? undefined : `${p}.income`, { req: true }))),
-      createPrintedField('beneficiaryIncomePrinted', 'Venitul persoanei îndreptățite', 'beneficiary.income', (d) => parseLei(isForOther(d) ? d.beneficiary_income : d.applicant_income)?.toString() ?? null),
+      createWrittenField('beneficiaryIncomePrinted', 'beneficiary.income', (d) => parseLei(isForOther(d) ? d.beneficiary_income : d.applicant_income)?.toString() ?? null, { label: 'Venitul persoanei îndreptățite' }),
       ...showWithin((d) => ['family', 'other'].includes(d.role), createAmountFields('extraIncome', 'Alte venituri ale familiei (lei)', undefined, { hint: 'De exemplu pensia de întreținere pentru copii, dacă nu ați pus-o mai sus.' })),
       ...showWithin((d) => d.sharing === 'yes', createAmountFields('sharedIncome', 'Venitul din gospodărirea împreună cu cealaltă familie sau persoană (lei pe lună)', 'income.shared', { w: 6, req: true })),
       { key: 'totalNote', type: 'note', label: '', text: (d) => {
@@ -337,9 +335,9 @@ const form: Form = {
           : total == null ? 'Totalul îl calculăm noi.' : `Total trecut pe formular: ${total} lei.`;
       } },
       { key: 'exceptions', type: 'note', label: 'Conform formularului, nu se socotesc, printre altele: alocația de stat pentru copii, bursele, prestațiile sociale pentru persoanele cu handicap (Legea 448/2006), banii câștigați ca zilier sau prestator casnic, ajutorul de încălzire și ajutoarele de urgență. Lista completă este la pagina 8 a cererii.' },
-      createPrintedField('totalIncomePrinted', 'Venitul total', 'income.total', (d) => getTotalIncome(d)?.toString() ?? null),
-      createPrintedField('incomeMonth', 'Luna veniturilor', 'income.month', (d) => getPreviousMonth(d)?.month ?? null),
-      createPrintedField('incomeMonthYear', 'Luna și anul veniturilor', 'month', (d) => (getPreviousMonth(d) ? getMonthText(d) : null)),
+      createWrittenField('totalIncomePrinted', 'income.total', (d) => getTotalIncome(d)?.toString() ?? null, { label: 'Venitul total' }),
+      createWrittenField('incomeMonth', 'income.month', (d) => getPreviousMonth(d)?.month ?? null, { label: 'Luna veniturilor' }),
+      createWrittenField('incomeMonthYear', 'month', (d) => (getPreviousMonth(d) ? getMonthText(d) : null), { label: 'Luna și anul veniturilor' }),
     ] }] },
     { group: 'Venituri și bunuri', title: 'Are cineva din familie ceva din listă?', intro: 'În proprietate, închiriere, concesiune sau arendă. Răspunsul este o declarație pe propria răspundere.', sections: [{ fields: [
       { key: 'assets', type: 'multi', label: 'Bifați tot ce se potrivește', req: true, options: [
@@ -362,7 +360,7 @@ const form: Form = {
         { key: 'bankName', label: 'Banca', req: true, pdf: 'pay.bankName' },
         { key: 'accountIsMine', type: 'check', label: 'Contul este pe numele meu' },
         { key: 'accountHolder', label: 'Pe numele cui este contul?', req: true, pdf: 'pay.holder',
-          derive: { when: (d) => Boolean(d.accountIsMine), get: (d) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || null } }]),
+          derive: { when: (d) => Boolean(d.accountIsMine), get: (d) => joinFullName(d.applicant_lastName, d.applicant_firstName) || null } }]),
     ]) }] },
     { group: 'Final', title: 'Ce acorduri dați?', intro: 'Formularul cere două acorduri. Bifați-le pe cele cu care sunteți de acord.', sections: [{ fields: [
       { key: 'consent', type: 'multi', label: 'Sunt de acord cu', req: true, options: [
@@ -372,7 +370,7 @@ const form: Form = {
     { group: 'Final', title: 'Descărcați cererea', final: true, sections: [{ title: 'Ultimele detalii', fields: [
       { key: 'signedOn', type: 'date', long: true, label: 'Data semnării', req: true, pdf: 'signedOn' },
       { key: 'monthNote', type: 'note', label: '', show: (d) => Boolean(getPreviousMonth(d)), text: (d) => `Pe cerere, veniturile sunt trecute pentru ${getMonthText(d)}, luna dinaintea semnării.` },
-      createPrintedField('signedName', 'Numele solicitantului', 'signedName', (d) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || null),
+      createWrittenField('signedName', 'signedName', (d) => joinFullName(d.applicant_lastName, d.applicant_firstName) || null, { label: 'Numele solicitantului' }),
     ] }] },
   ],
   after: () => ['Citiți cererea, apoi tipăriți-o și semnați-o la pagina 10. Este o declarație pe propria răspundere.',

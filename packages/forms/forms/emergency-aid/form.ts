@@ -1,14 +1,14 @@
 // Emergency aid from the Iași local budget: questions, when they are asked, and where each answer goes in layout.json.
 
-import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, COUNTIES, isAlwaysTrue, has, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, COUNTIES, isAlwaysTrue, has, mirrorFieldsFrom, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
 import { validateCnp, validateDate } from '@formulare/engine/validators';
 import { formatAmount, parseAmount } from '@formulare/engine/amounts';
+import { joinFullName } from '@formulare/engine/text';
+import { getToday } from '@formulare/engine/dates';
 import { formatDate, endSentence, wrap } from './text';
 
 const createYesNoOptions = () => [createOption('yes', 'Da'), createOption('no', 'Nu')];
-/** Written on the PDF but never asked. */
-const createDerivedField = (key: string, pdf: string, get: (d: Data) => string | null): Field => ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
 
 // ---- Who the aid is for
 
@@ -25,7 +25,7 @@ const suggestFamilySize = (_: string, d: Data): Record<string, string> => {
   return { familySize: isFamily(d) && d.childCount && d.childCount !== 'more' && size > 1 ? String(size) : '' };
 };
 
-const getFullName = (d: Data, person: string) => [d[`${person}_surname`], d[`${person}_givenName`]].filter(Boolean).join(' ').trim();
+const getFullName = (d: Data, person: string) => joinFullName(d[`${person}_surname`], d[`${person}_givenName`]);
 
 // ---- Description of the situation: a few short questions, written as one text on the lines of page 2
 
@@ -49,7 +49,7 @@ const createIdCardFields = (p: string, cnpRequired: Field['req'] = true): Field[
   { key: `${p}_issuedOn`, label: 'Data emiterii', type: 'date', w: 3, req: true, hint: 'Pe buletin: prima dată de la „Valabilitate”' },
 ];
 /** The paper has 8 boxes for this date: DDMMYYYY. */
-const createIssuedOnBoxes = (p: string, when: When = isAlwaysTrue) => createDerivedField(`${p}_issuedOnBoxes`, `${p}_issuedOn`, (d) =>
+const createIssuedOnBoxes = (p: string, when: When = isAlwaysTrue) => createWrittenField(`${p}_issuedOnBoxes`, `${p}_issuedOn`, (d) =>
   (when(d) && !validateDate(d[`${p}_issuedOn`] ?? '') ? formatDate(d[`${p}_issuedOn`]).replaceAll('.', '') : null));
 
 const createAddressQuestions = (k: string): Field[] => [
@@ -101,7 +101,7 @@ const createChildStep = (i: number): Step => {
       { key: `${p}_school`, label: 'Școala', w: 4, req: true, show: isPupil, pdf: `${p}_school`, hint: 'Ex.: Șc. Gimn. nr. 1 Iași' },
       { key: `${p}_class`, label: 'Clasa', w: 2, req: true, show: isPupil, pdf: `${p}_class`, hint: 'Ex.: a V-a' },
     ]),
-    createDerivedField(`${p}_document`, `${p}_document`, (d) =>
+    createWrittenField(`${p}_document`, `${p}_document`, (d) =>
       (exists(d) && d[`${p}_idNumber`] ? [d[`${p}_idType`], d[`${p}_idSeries`], d[`${p}_idNumber`]].filter(Boolean).join(' ') : null)),
     ] }],
   };
@@ -171,8 +171,7 @@ const form: Form = {
   prepare: ['actul dvs. de identitate', 'sumele pe care le primește familia (salariu, pensie, alocații)', 'dacă aveți partener(ă): actul de identitate', 'dacă aveți copii: certificatele de naștere sau buletinele lor'],
   fileName: (d) => ['cerere-ajutor-urgenta', d.applicant_surname, d.applicant_givenName].filter(Boolean).join('-'),
   defaults: () => {
-    const now = new Date();
-    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const today = getToday();
     // The aid is for people who live in Iași, so the visible address boxes start with it.
     const iasi = Object.fromEntries(['idAddress', 'homeAddress'].flatMap((k) => [[`${k}_locality`, 'Iași'], [`${k}_county`, 'Iași']]));
     return { ...iasi, applicant_idType: 'CI', partner_idType: 'CI', signedOn: today };
@@ -217,7 +216,7 @@ const form: Form = {
           { key: 'situationPreview', type: 'note', label: '', show: (d) => Boolean(describeSituation(d)), text: describeSituation },
           { key: 'situationLong', type: 'note', label: 'Textul este lung și va fi scris foarte mic. Încercați să îl scurtați puțin.',
             show: (d) => getSituationLines(d).some((line) => line.length > SITUATION_MAX_WIDTH) },
-          ...Array.from({ length: SITUATION_LINES }, (_, i) => createDerivedField(`situationLine${i + 1}`, `situation_line${i + 1}`, (d) => getSituationLines(d)[i]))] },
+          ...Array.from({ length: SITUATION_LINES }, (_, i) => createWrittenField(`situationLine${i + 1}`, `situation_line${i + 1}`, (d) => getSituationLines(d)[i]))] },
       ],
     },
 
@@ -311,9 +310,9 @@ const form: Form = {
               const total = getIncomeTotal(d);
               return total ? `Total, calculat de noi: ${total} lei.` : 'Calculăm totalul după ce scrieți toate sumele.';
             } },
-          createDerivedField('incomeLine1', 'income_line1', (d) => wrap(getIncomeText(d), 2, 46)[0]),
-          createDerivedField('incomeLine2', 'income_line2', (d) => wrap(getIncomeText(d), 2, 46)[1]),
-          createDerivedField('incomeTotal', 'income_total', getIncomeTotal)] },
+          createWrittenField('incomeLine1', 'income_line1', (d) => wrap(getIncomeText(d), 2, 46)[0]),
+          createWrittenField('incomeLine2', 'income_line2', (d) => wrap(getIncomeText(d), 2, 46)[1]),
+          createWrittenField('incomeTotal', 'income_total', getIncomeTotal)] },
         { title: 'Beneficii de asistență socială', fields: [
           { key: 'benefits', type: 'multi', label: 'Dvs., care semnați cererea, primiți deja vreun beneficiu social?', req: true, options: [
             { ...createOption('none', 'Nu', 'benefits_none'), exclusive: true }, createOption('romania', 'Da, din România', 'benefits_romania'), createOption('abroad', 'Da, din altă țară', 'benefits_abroad')] }] },
@@ -325,7 +324,7 @@ const form: Form = {
         createAnswerForThemNote('assetsNote'),
         { key: 'hasAssets', type: 'choice', label: 'Există astfel de bunuri?', req: true, options: [createOption('yes', 'Da'), createOption('no', 'Nu', undefined, 'Pe formular va scrie „Fără bunuri”.')] },
         ...[1, 2, 3, 4, 5].map(createAssetField),
-        createDerivedField('assetLine1', 'asset_line1', (d) => (d.hasAssets === 'no' ? 'Fără bunuri' : d.hasAssets === 'yes' ? d.asset1 : null))] }],
+        createWrittenField('assetLine1', 'asset_line1', (d) => (d.hasAssets === 'no' ? 'Fără bunuri' : d.hasAssets === 'yes' ? d.asset1 : null))] }],
     },
 
     {
@@ -334,10 +333,10 @@ const form: Form = {
         { title: 'Ultimele detalii', fields: [
           { key: 'signedOn', type: 'date', long: true, label: 'Data semnării', req: true, pdf: 'signed_date' },
           { key: 'consentSignedOn', type: 'date', long: true, label: 'Consent date', pdf: 'consent_date', mirror: { when: isAlwaysTrue, key: 'signedOn' } },
-          createDerivedField('consentName', 'consent_name', (d) => getFullName(d, 'applicant')),
-          createDerivedField('consentSignedName', 'consent_signedName', (d) => getFullName(d, 'applicant')),
-          createDerivedField('consentCnp', 'consent_cnp', (d) => d.applicant_cnp),
-          createDerivedField('consentAddress', 'consent_address', (d) => getAddressLine(d, 'idAddress'))] },
+          createWrittenField('consentName', 'consent_name', (d) => getFullName(d, 'applicant')),
+          createWrittenField('consentSignedName', 'consent_signedName', (d) => getFullName(d, 'applicant')),
+          createWrittenField('consentCnp', 'consent_cnp', (d) => d.applicant_cnp),
+          createWrittenField('consentAddress', 'consent_address', (d) => getAddressLine(d, 'idAddress'))] },
         { title: 'Ce declarați când semnați', fields: [
           { key: 'purposeNotice', type: 'note', label: 'Pagina 3: știți că ajutorul trebuie folosit în scopul pentru care a fost dat, altfel va fi recuperat.' },
           { key: 'collectNotice', type: 'note', label: 'Pagina 3: știți că banii neridicați în 6 luni de la înregistrarea dispoziției se întorc la bugetul local.' },

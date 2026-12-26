@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Download as DownloadIcon, LoaderCircle, Paperclip } from 'lucide-react';
 import fontUrl from '@formulare/engine/font.ttf?url';
 import { getStepErrors } from '@formulare/engine/model';
+import { removeDiacritics } from '@formulare/engine/text';
 import type { Data, Form, Layout } from '@formulare/engine/types';
 import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
@@ -72,7 +73,7 @@ const fetchBytes = async (url: string) => {
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return res.arrayBuffer();
 };
-const convertToFileName = (name: string) => `${name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase()}.pdf`;
+const convertToFileName = (name: string) => `${removeDiacritics(name).replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase()}.pdf`;
 
 /** Where the download is: not started, making the PDF, failed, or done with a link to the PDF. */
 type DownloadState = { status: 'idle' | 'working' | 'failed' } | { status: 'done'; url: string };

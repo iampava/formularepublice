@@ -2,46 +2,27 @@
 // template.pdf was converted with LibreOffice from the official "ITL010 CERERE CERTIFICAT.doc" published on https://www.primaria-iasi.ro
 // (page "Direcția Generală Economică și Finanțe Publice Locale"). `pdf` names refer to layout.json.
 
-import { isAlwaysTrue, combineConditions, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { isAlwaysTrue, combineConditions, has, isFilled, isInBucharest, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
+import { fillLines, joinParts } from '@formulare/engine/text';
+import { getToday } from '@formulare/engine/dates';
+import { getStreetLine } from '../../shared/addresses';
 
 const isPurpose = (purpose: string): When => (d) => d.purpose === purpose;
 const isAboutAssets: When = (d) => isPurpose('transfer')(d) || isPurpose('asset')(d);
 const hasAsset = (asset: string): When => (d) => isAboutAssets(d) && has(d, 'assets', asset);
 const isOwner: When = (d) => d.quality === 'owner';
 const actsForOthers: When = (d) => ['proxy', 'executor'].includes(d.quality);
-const isFilled = (key: string): When => (d) => Boolean(d[key]?.trim());
-
-/** Written on the PDF but never asked. */
-const createWrittenField = (key: string, pdf: string, get: (d: Data) => string | null): Field => ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
 
 /** The paper lists these words in a sentence. The one that applies gets underlined, with a row of long dashes: thicker than underscores, so it survives printing. */
 const createUnderlinedFields = (question: string, words: [value: string, pdf: string, length: number][]): Field[] =>
   words.map(([value, pdf, length]) => createWrittenField(`${pdf}_line`, pdf, (d) => (d[question] === value ? '—'.repeat(length) : null)));
 
-/** Splits a text over printed lines of different lengths (in characters). Lines only get fuller, so smaller, if they have to. */
-export function fillLines(text: string, lengths: number[]): string[] {
-  const words = text.split(/\s+/).filter(Boolean);
-  for (let scale = 1; ; scale += 0.05) {
-    const lines = lengths.map(() => '');
-    let line = 0;
-    for (const word of words) {
-      while (line < lines.length && `${lines[line]} ${word}`.trim().length > lengths[line] * scale) line++;
-      if (line === lines.length) break;
-      lines[line] = `${lines[line]} ${word}`.trim();
-    }
-    if (line < lines.length) return lines;
-  }
-}
 const createWrittenLines = (pdf: string, when: When, get: (d: Data) => string, lengths: number[]): Field[] =>
   lengths.map((_, i) => createWrittenField(`${pdf}_text${i + 1}`, `${pdf}_line${i + 1}`, (d) => (when(d) ? fillLines(get(d), lengths)[i] : null)));
 
-const joinParts = (parts: (string | undefined | false)[], separator: string) => parts.filter((part) => typeof part === 'string').map((part) => part.trim()).filter(Boolean).join(separator);
 const getCityLine = (d: Data) => joinParts([d.home_city, isInBucharest('home')(d) && d.home_sector && `sector ${d.home_sector}`], ', ');
-const getHomeAddress = (d: Data) => joinParts([
-  joinParts([d.home_street, d.home_number && `nr. ${d.home_number}`], ' '), d.home_building && `bl. ${d.home_building}`,
-  d.home_entrance && `sc. ${d.home_entrance}`, d.home_floor && `et. ${d.home_floor}`, d.home_apartment && `ap. ${d.home_apartment}`, getCityLine(d),
-], ', ');
+const getHomeAddress = (d: Data) => joinParts([getStreetLine('home', d), getCityLine(d)]);
 
 const PROPERTIES = ['property1', 'property2', 'property3'];
 const getProperties = (d: Data) => PROPERTIES.filter((_, i) => PROPERTIES.slice(0, i).every((k) => isFilled(k)(d))).map((key) => d[key]);
@@ -56,10 +37,7 @@ const createTickField = (key: string, purpose: string, asset: string, pdf: strin
 const form: Form = {
   prepare: ['Buletinul sau pașaportul', 'Adresa imobilului sau adresa la care este înregistrată mașina', 'Numărul de rol de la taxe locale, dacă îl știți'],
   fileName: (d) => `certificat-fiscal-local-${d.name || 'cerere'}`,
-  defaults: () => {
-    const now = new Date();
-    return { idType: 'CI', signingDate: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) };
-  },
+  defaults: () => ({ idType: 'CI', signingDate: getToday() }),
   unused: ['office_number', 'office_date', 'signature'], // filled in by the institution; signed by hand
   steps: [
     {
