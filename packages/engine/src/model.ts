@@ -33,15 +33,16 @@ export function resolve(form: Form, field: Field, data: Data): Value {
     if (!source) throw new Error(`Întrebare necunoscută: ${from}`);
     return resolve(form, source, data);
   }
-  if (field.derive?.when(data)) return field.derive.get(data);
-  if (!isVisible(field, data)) return undefined;
-  const value = data[field.key];
+  // `?? null`: getters read `Data`, which is not typed yet, so one can still hand back `undefined`.
+  if (field.derive?.when(data)) return field.derive.get(data) ?? null;
+  if (!isVisible(field, data)) return null;
+  const value = data[field.key] ?? null;
   if (!Array.isArray(value)) return value;
   const offered = getOptionsFor(field, data).map((o) => o.value);
   return value.filter((v) => offered.includes(v));
 }
 
-/** `unknown`: saved answers are not checked yet, so a `null` can still arrive here. */
+/** `unknown`: answers are read through `Data`, which is not typed yet, so `undefined` (never answered) and `null` can both arrive. */
 const isEmpty = (v: unknown) => v == null || v === false || String(v).trim() === '' || (Array.isArray(v) && !v.length);
 
 /**

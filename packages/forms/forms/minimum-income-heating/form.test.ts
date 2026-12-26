@@ -50,7 +50,7 @@ test('the disability checklist offers only this family', () => {
 
 test('amounts', () => {
   assert.deepEqual(['2500', '2.500', '2500,50 lei', '0', '1.234.567', '12.5'].map(parseLei), [2500, 2500, 2501, 0, 1234567, 13]);
-  assert.deepEqual(['', 'zero', '2,500', '-5', undefined].map(parseLei), [undefined, undefined, undefined, undefined, undefined]);
+  assert.deepEqual(['', 'zero', '2,500', '-5', undefined].map(parseLei), [null, null, null, null, null]);
 });
 
 test('the family total adds up, and waits for every adult', () => {
@@ -59,7 +59,7 @@ test('the family total adds up, and waits for every adult', () => {
   assert.equal(getTextAt({ ...data, role: 'other', beneficiary_income: '700' }, 'beneficiary.income'), '700');
   assert.equal(getTotalIncome(data), 1800);
   assert.equal(getTotalIncome({ ...data, extraIncome: '200' }), 2000);
-  assert.equal(getTotalIncome({ ...data, partner_income: '' }), undefined);
+  assert.equal(getTotalIncome({ ...data, partner_income: '' }), null);
   assert.equal(getTextAt(data, 'partner.income'), '0');
   assert.equal(getTextAt(data, 'income.total'), '1800');
 });

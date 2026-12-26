@@ -14,11 +14,11 @@ const isUnlisted: When = (d) => d.relation === 'other';
 const CAR_OF_RELATIVE = ['spouse', 'family'];
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | undefined): Field =>
+const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | null): Field =>
   ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
 /** Crosses out a printed word once `question` is answered with something else. Long dashes join into one line. */
 const createStrikeField = (pdf: string, question: string, value: string, dashes: number): Field =>
-  createWrittenField(pdf, pdf, (d) => (d[question] && d[question] !== value ? '—'.repeat(dashes) : undefined));
+  createWrittenField(pdf, pdf, (d) => (d[question] && d[question] !== value ? '—'.repeat(dashes) : null));
 
 const getToday = () => {
   const now = new Date();
@@ -74,7 +74,7 @@ const form: Form = {
           createStrikeField('strike_daughter', 'relation', 'daughter', 3),
           createStrikeField('strike_wife', 'relation', 'wife', 3),
           createStrikeField('strike_husband', 'relation', 'husband', 3),
-          createWrittenField('paper_person', 'person_name', (d) => (isForSelf(d) ? 'mine' : isForOther(d) ? [isUnlisted(d) && d.otherRelation, d.personName].filter(Boolean).join(', ') : undefined)),
+          createWrittenField('paper_person', 'person_name', (d) => (isForSelf(d) ? 'mine' : isForOther(d) ? [isUnlisted(d) && d.otherRelation, d.personName].filter(Boolean).join(', ') : null)),
         ] },
       ],
     },

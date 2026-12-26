@@ -20,11 +20,11 @@ const hasOrg: When = (d) => Boolean(d.special?.length) && (!hasScholarship(d) ||
 const isSingle: When = (d) => hasOrg(d) && !isSplit(d);
 
 /** An answer we work out and only print. */
-const createPrintedField = (key: string, label: string, pdf: Field['pdf'], get: (d: Data) => string | undefined): Field =>
+const createPrintedField = (key: string, label: string, pdf: Field['pdf'], get: (d: Data) => string | null): Field =>
   ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 /** A box on paper that is ticked because of an earlier answer. */
 const createTickedField = (key: string, label: string, box: string, when: When): Field =>
-  ({ key, label, type: 'choice', options: [createOption('yes', 'Da', box)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : undefined) } });
+  ({ key, label, type: 'choice', options: [createOption('yes', 'Da', box)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : null) } });
 
 // ---- Year
 
@@ -54,7 +54,7 @@ const createOrganisationFields = (k: 'org' | 'org2', when: When): Field[] => [
     { key: `${k}TaxIdWarning`, type: 'note', label: 'Codul fiscal nu pare corect. Verificați cifrele.',
       show: (d) => Boolean(d[`${k}TaxIdInput`] && d[`${k}Iban`]) && !isValidOrgTaxId(d[`${k}TaxIdInput`]) },
   ]),
-  createPrintedField(`${k}TaxId`, 'Cod fiscal', `${k}TaxId`, (d) => (when(d) ? getBareTaxId(d[`${k}TaxIdInput`]) : undefined)),
+  createPrintedField(`${k}TaxId`, 'Cod fiscal', `${k}TaxId`, (d) => (when(d) ? getBareTaxId(d[`${k}TaxIdInput`]) : null)),
   createTickedField(k, 'Susținerea unei organizații', k, when),
 ];
 
@@ -69,7 +69,7 @@ const createChoiceFields = (k: 'org' | 'org2', when: When): Field[] => showOnlyW
 const LOWER_PERCENTS = ['3', '2,5', '2', '1,5', '1', '0,5'];
 /** Shares for two organisations. Always 3.5% together, so the legal maximum can't be exceeded by mistake. */
 const SPLITS = ['1,75+1,75', '3+0,5', '2,5+1', '2+1,5', '1,5+2', '1+2,5', '0,5+3'];
-const getShare = (index: 0 | 1) => (d: Data) => (isSplit(d) ? d.percentSplit?.split('+')[index] : undefined);
+const getShare = (index: 0 | 1) => (d: Data) => (isSplit(d) ? d.percentSplit?.split('+')[index] ?? null : null);
 
 // ---- Addresses
 
@@ -91,7 +91,7 @@ const createAddressQuestions = (k: string, name: (part: string) => string): Fiel
 };
 /** Paper has one box for "county or sector". */
 const createCountyOrSectorField = (k: string, when: When, pdf: string): Field => createPrintedField(`${k}_countyOrSector`, 'Județ/Sector', pdf, (d) => {
-  if (!when(d)) return undefined;
+  if (!when(d)) return null;
   return isInBucharest(k)(d) ? d[`${k}_sector`] && `Sector ${d[`${k}_sector`]}` : d[`${k}_county`];
 });
 
@@ -106,7 +106,7 @@ const proxyTaxIds = Array.from({ length: 12 }, (_, i): Field => {
   const spot: TextSpot = { ...proxyBoxes, x: proxyBoxes.x + pitch * (proxyBoxes.cells - length), w: pitch * length, cells: length };
   return createPrintedField(`proxyTaxId${length}`, 'Cod fiscal', spot, (d) => {
     const id = getBareTaxId(d.proxyTaxIdInput);
-    return hasProxy(d) && id.length === length ? id : undefined;
+    return hasProxy(d) && id.length === length ? id : null;
   });
 });
 
@@ -149,7 +149,7 @@ const form: Form = {
           { key: 'percentSplit', label: 'Cum împărțiți cei 3,5%?', type: 'select', req: true, show: isSplit, hint: 'Prima organizație, apoi a doua.',
             options: SPLITS.map((s) => createOption(s, s.split('+').map((p) => `${p}%`).join(' și '))) },
           createPrintedField('orgPercent', 'Procentul', 'orgPercent', (d) =>
-            (isSingle(d) ? (d.percent === 'max' ? '3,5' : d.percent === 'less' ? d.percentLess : undefined) : getShare(0)(d))),
+            (isSingle(d) ? (d.percent === 'max' ? '3,5' : d.percent === 'less' ? d.percentLess : null) : getShare(0)(d))),
           createPrintedField('org2Percent', 'Procentul', 'org2Percent', getShare(1)),
           { key: 'knowsAmount', type: 'check', label: 'Știu și suma în lei', hint: 'Nu e nevoie de ea: dacă nu o puteți calcula, rubrica rămâne goală.', show: hasOrg },
           { key: 'orgAmount', label: 'Suma (lei)', numeric: true, check: 'amount', req: true, pdf: 'orgAmount', show: (d) => hasOrg(d) && Boolean(d.knowsAmount) },
@@ -199,7 +199,7 @@ const form: Form = {
             { key: 'proxyTaxIdInput', label: 'CNP sau cod fiscal', req: true, numeric: true }]),
           createPrintedField('proxyTaxId', 'Cod fiscal', 'proxyTaxId', (d) => {
             const id = getBareTaxId(d.proxyTaxIdInput);
-            return hasProxy(d) && id.length > 12 ? id : undefined;
+            return hasProxy(d) && id.length > 12 ? id : null;
           }),
           ...proxyTaxIds] },
         { title: 'Adresa', fields: [
@@ -214,11 +214,11 @@ const form: Form = {
       group: 'Gata', title: 'Descărcați cererea', final: true,
       // Nothing left to ask: the heading of the annex repeats earlier answers.
       sections: [{ fields: [
-        createPrintedField('annexNumber', 'Anexa nr.', 'annexNumber', (d) => (isSplit(d) ? '1' : undefined)),
-        createPrintedField('annexFrom', 'Anexele nr.', 'annexFrom', (d) => (isSplit(d) ? '1' : undefined)),
-        createPrintedField('annexTo', 'Anexele nr.', 'annexTo', (d) => (isSplit(d) ? '1' : undefined)),
-        createPrintedField('annexYear', 'Anul', 'annexYear', (d) => (isSplit(d) ? d.year : undefined)),
-        createPrintedField('annexTaxId', 'CNP/NIF', 'annexTaxId', (d) => (isSplit(d) ? (usesNif(d) ? d.nif : d.cnp) : undefined)),
+        createPrintedField('annexNumber', 'Anexa nr.', 'annexNumber', (d) => (isSplit(d) ? '1' : null)),
+        createPrintedField('annexFrom', 'Anexele nr.', 'annexFrom', (d) => (isSplit(d) ? '1' : null)),
+        createPrintedField('annexTo', 'Anexele nr.', 'annexTo', (d) => (isSplit(d) ? '1' : null)),
+        createPrintedField('annexYear', 'Anul', 'annexYear', (d) => (isSplit(d) ? d.year : null)),
+        createPrintedField('annexTaxId', 'CNP/NIF', 'annexTaxId', (d) => (isSplit(d) ? (usesNif(d) ? d.nif : d.cnp) : null)),
       ] }],
     },
   ],

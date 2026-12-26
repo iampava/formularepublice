@@ -32,32 +32,32 @@ const wantsHeatingOrEnergy: When = (d) => has(d, 'benefits', 'heating') || wants
 const showWithin = (when: When, fields: Field[]): Field[] => fields.map((f): Field => ({
   ...f,
   show: f.show ? combineConditions(when, f.show) : when,
-  derive: f.derive && { when: f.derive.when, get: (d) => (when(d) ? f.derive!.get(d) : undefined) },
+  derive: f.derive && { when: f.derive.when, get: (d) => (when(d) ? f.derive!.get(d) : null) },
 }));
 /** An answer that is never asked, only worked out and printed. */
-const createPrintedField = (key: string, label: string, pdf: Target, get: (d: Data) => string | undefined): Field =>
+const createPrintedField = (key: string, label: string, pdf: Target, get: (d: Data) => string | null): Field =>
   ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 
 /** A date for the paper's 8 boxes (DDMMYYYY). */
 const createBoxedDateFields = (key: string, label: string, pdf: Target, extra: Partial<Field> = {}): Field[] => [
   { key, label, type: 'date', ...extra },
-  createPrintedField(`${key}Printed`, label, pdf, (d) => (d[key] && !validateDate(d[key]) ? d[key].split('-').reverse().join('') : undefined)),
+  createPrintedField(`${key}Printed`, label, pdf, (d) => (d[key] && !validateDate(d[key]) ? d[key].split('-').reverse().join('') : null)),
 ];
 
 /** The paper wants whole lei. */
-export function parseLei(typed: unknown): number | undefined {
+export function parseLei(typed: unknown): number | null {
   const value = parseAmount(typed);
-  return value === undefined ? undefined : Math.round(value);
+  return value == null ? null : Math.round(value);
 }
 const createAmountFields = (key: string, label: string, pdf: Target | undefined, extra: Partial<Field> = {}): Field[] => [
   { key, label, numeric: true, check: 'amount', w: 3, ...extra },
-  ...(pdf ? [createPrintedField(`${key}Printed`, label, pdf, (d) => parseLei(d[key])?.toString())] : []),
+  ...(pdf ? [createPrintedField(`${key}Printed`, label, pdf, (d) => parseLei(d[key])?.toString() ?? null)] : []),
 ];
 
 /** Nu/Da pair on paper, answered through a shared checklist. Nothing is ticked until the list is answered. */
 const createTickedField = (key: string, label: string, listed: When, answered: When, no?: string, yes?: string): Field => ({
   key, label, type: 'choice', options: createNoYesOptions(no, yes),
-  derive: { when: isAlwaysTrue, get: (d) => (answered(d) ? (listed(d) ? 'yes' : 'no') : undefined) },
+  derive: { when: isAlwaysTrue, get: (d) => (answered(d) ? (listed(d) ? 'yes' : 'no') : null) },
 });
 
 // ---- A person
@@ -197,8 +197,8 @@ const createContractFields = (source: string, title: string, clc: boolean): Fiel
 // ---- Income, always for the month before the application
 
 const MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
-export function getPreviousMonth(d: Data): { month: string; year: number } | undefined {
-  if (!d.signedOn || validateDate(d.signedOn)) return undefined;
+export function getPreviousMonth(d: Data): { month: string; year: number } | null {
+  if (!d.signedOn || validateDate(d.signedOn)) return null;
   const [y, m] = d.signedOn.split('-').map(Number);
   return m === 1 ? { month: MONTHS[11], year: y - 1 } : { month: MONTHS[m - 2], year: y };
 }
@@ -209,11 +209,11 @@ const EARNERS: [string, string, When][] = [
   ['partner', 'Venitul partenerului sau al partenerei (lei)', hasPartner],
   ...SLOTS.map((i): [string, string, When] => [`adult${i}`, i === 1 ? 'Venitul celuilalt adult (lei)' : `Venitul adultului ${i} (lei)`, hasAdult(i)]),
 ];
-/** Family total; undefined until every adult's income is a valid amount. */
-export function getTotalIncome(d: Data): number | undefined {
+/** Family total; null until every adult's income is a valid amount. */
+export function getTotalIncome(d: Data): number | null {
   const parts = EARNERS.filter(([, , applies]) => applies(d)).map(([p]) => parseLei(d[`${p}_income`]));
   if (d.role !== 'own' && d.extraIncome) parts.push(parseLei(d.extraIncome));
-  return parts.some((n) => n === undefined) ? undefined : parts.reduce<number>((sum, n) => sum + n!, 0);
+  return parts.some((n) => n == null) ? null : parts.reduce<number>((sum, n) => sum + n!, 0);
 }
 
 const ASSETS = ['buildings', 'land', 'oldVehicles', 'newCar', 'boat'];
@@ -257,8 +257,8 @@ const form: Form = {
           { key: `${kind}Total`, label: 'Câți în total?', numeric: true, req: true, show: (d) => d[`${kind}Count`] === 'more' },
           { key: `${kind}Note`, type: 'note', label: 'Formularul are loc pentru 4. Întrebați instituția cum îi treceți pe ceilalți.', show: (d) => d[`${kind}Count`] === 'more' },
         ])),
-        createPrintedField('familyAdults', 'Persoane majore', 'family.adults', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${1 + Number(hasPartner(d)) + countMembers(d, 'adults')}` : undefined)),
-        createPrintedField('familyChildren', 'Copii', 'family.children', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${countMembers(d, 'children')}` : undefined)),
+        createPrintedField('familyAdults', 'Persoane majore', 'family.adults', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${1 + Number(hasPartner(d)) + countMembers(d, 'adults')}` : null)),
+        createPrintedField('familyChildren', 'Copii', 'family.children', (d) => (['family', 'other'].includes(d.role) && d.members?.length ? `${countMembers(d, 'children')}` : null)),
       ] }],
     },
 
@@ -343,19 +343,19 @@ const form: Form = {
     { group: 'Venituri și bunuri', title: 'Ce venituri a avut familia luna trecută?', sections: [{ fields: [
       { key: 'incomeNote', type: 'note', label: '', text: (d) => `Scrieți sumele primite în ${getMonthText(d)}, în lei întregi. Dacă cineva nu a avut venituri, scrieți 0.` },
       ...EARNERS.flatMap(([p, label, applies]) => showWithin(applies, createAmountFields(`${p}_income`, label, ['applicant', 'beneficiary'].includes(p) ? undefined : `${p}.income`, { req: true }))),
-      createPrintedField('beneficiaryIncomePrinted', 'Venitul persoanei îndreptățite', 'beneficiary.income', (d) => parseLei(isForOther(d) ? d.beneficiary_income : d.applicant_income)?.toString()),
+      createPrintedField('beneficiaryIncomePrinted', 'Venitul persoanei îndreptățite', 'beneficiary.income', (d) => parseLei(isForOther(d) ? d.beneficiary_income : d.applicant_income)?.toString() ?? null),
       ...showWithin((d) => ['family', 'other'].includes(d.role), createAmountFields('extraIncome', 'Alte venituri ale familiei (lei)', undefined, { hint: 'De exemplu pensia de întreținere pentru copii, dacă nu ați pus-o mai sus.' })),
       ...showWithin((d) => d.sharing === 'yes', createAmountFields('sharedIncome', 'Venitul din gospodărirea împreună cu cealaltă familie sau persoană (lei pe lună)', 'income.shared', { w: 6, req: true })),
       { key: 'totalNote', type: 'note', label: '', text: (d) => {
-        const unclear = [...EARNERS.filter(([, , applies]) => applies(d)).map(([p]) => d[`${p}_income`]), d.extraIncome, d.sharedIncome].find((v) => v && parseLei(v) === undefined);
+        const unclear = [...EARNERS.filter(([, , applies]) => applies(d)).map(([p]) => d[`${p}_income`]), d.extraIncome, d.sharedIncome].find((v) => v && parseLei(v) == null);
         const total = getTotalIncome(d);
         return unclear ? `Nu putem citi suma „${unclear}”. Scrieți doar cifre, de exemplu 2500.`
-          : total === undefined ? 'Totalul îl calculăm noi.' : `Total trecut pe formular: ${total} lei.`;
+          : total == null ? 'Totalul îl calculăm noi.' : `Total trecut pe formular: ${total} lei.`;
       } },
       { key: 'exceptions', type: 'note', label: 'Conform formularului, nu se socotesc, printre altele: alocația de stat pentru copii, bursele, prestațiile sociale pentru persoanele cu handicap (Legea 448/2006), banii câștigați ca zilier sau prestator casnic, ajutorul de încălzire și ajutoarele de urgență. Lista completă este la pagina 8 a cererii.' },
-      createPrintedField('totalIncomePrinted', 'Venitul total', 'income.total', (d) => getTotalIncome(d)?.toString()),
-      createPrintedField('incomeMonth', 'Luna veniturilor', 'income.month', (d) => getPreviousMonth(d)?.month),
-      createPrintedField('incomeMonthYear', 'Luna și anul veniturilor', 'month', (d) => (getPreviousMonth(d) ? getMonthText(d) : undefined)),
+      createPrintedField('totalIncomePrinted', 'Venitul total', 'income.total', (d) => getTotalIncome(d)?.toString() ?? null),
+      createPrintedField('incomeMonth', 'Luna veniturilor', 'income.month', (d) => getPreviousMonth(d)?.month ?? null),
+      createPrintedField('incomeMonthYear', 'Luna și anul veniturilor', 'month', (d) => (getPreviousMonth(d) ? getMonthText(d) : null)),
     ] }] },
     { group: 'Venituri și bunuri', title: 'Are cineva din familie ceva din listă?', intro: 'În proprietate, închiriere, concesiune sau arendă. Răspunsul este o declarație pe propria răspundere.', sections: [{ fields: [
       { key: 'assets', type: 'multi', label: 'Bifați tot ce se potrivește', req: true, options: [
@@ -378,7 +378,7 @@ const form: Form = {
         { key: 'bankName', label: 'Banca', req: true, pdf: 'pay.bankName' },
         { key: 'accountIsMine', type: 'check', label: 'Contul este pe numele meu' },
         { key: 'accountHolder', label: 'Pe numele cui este contul?', req: true, pdf: 'pay.holder',
-          derive: { when: (d) => Boolean(d.accountIsMine), get: (d) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || undefined } }]),
+          derive: { when: (d) => Boolean(d.accountIsMine), get: (d) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || null } }]),
     ]) }] },
     { group: 'Final', title: 'Ce acorduri dați?', intro: 'Formularul cere două acorduri. Bifați-le pe cele cu care sunteți de acord.', sections: [{ fields: [
       { key: 'consent', type: 'multi', label: 'Sunt de acord cu', req: true, options: [
@@ -388,7 +388,7 @@ const form: Form = {
     { group: 'Final', title: 'Descărcați cererea', final: true, sections: [{ title: 'Ultimele detalii', fields: [
       { key: 'signedOn', type: 'date', long: true, label: 'Data semnării', req: true, pdf: 'signedOn' },
       { key: 'monthNote', type: 'note', label: '', show: (d) => Boolean(getPreviousMonth(d)), text: (d) => `Pe cerere, veniturile sunt trecute pentru ${getMonthText(d)}, luna dinaintea semnării.` },
-      createPrintedField('signedName', 'Numele solicitantului', 'signedName', (d) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || undefined),
+      createPrintedField('signedName', 'Numele solicitantului', 'signedName', (d) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || null),
     ] }] },
   ],
   after: () => ['Citiți cererea, apoi tipăriți-o și semnați-o la pagina 10. Este o declarație pe propria răspundere.',

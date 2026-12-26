@@ -11,10 +11,10 @@ import { parseAmount } from '@formulare/engine/amounts';
 import type { Data, Field, Form, Section, Step, When } from '@formulare/engine/types';
 
 /** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | undefined): Field =>
+const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
   ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 const createTickedField = (key: string, label: string, pdf: string, when: When): Field =>
-  ({ key, label, type: 'choice', options: [createOption('yes', 'Da', pdf)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : undefined) } });
+  ({ key, label, type: 'choice', options: [createOption('yes', 'Da', pdf)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : null) } });
 
 // ---- Vehicles
 
@@ -26,22 +26,22 @@ const isPower = (n: number, power: string): When => (d) => hasEngine(n)(d) && d[
 
 /** Upper limit of the engine capacity, in cm³, of each table for cars. */
 const CAR_TABLES: [string, number][] = [['car1600', 1600], ['car2000', 2000], ['car2600', 2600], ['car3000', 3000], ['carOver3000', Infinity]];
-const getTableFor = (d: Data, n: number): string | undefined => {
-  if (!isDeclared(n)(d)) return undefined;
+const getTableFor = (d: Data, n: number): string | null => {
+  if (!isDeclared(n)(d)) return null;
   const kind = d[`vehicle${n}_kind`];
   if (kind !== 'car') return kind;
   if (isPower(n, 'electric')(d)) return 'car1600'; // no engine capacity, so within "up to 1600 cm³"
   const capacity = parseAmount(String(d[`vehicle${n}_capacity`] ?? ''));
-  return capacity === undefined ? undefined : CAR_TABLES.find(([, max]) => capacity <= max)![0];
+  return capacity == null ? null : CAR_TABLES.find(([, max]) => capacity <= max)![0];
 };
 /** The vehicle on a row of a table, if any. */
-const getVehicleAt = (d: Data, table: string, row: number): number | undefined => VEHICLES.filter((n) => getTableFor(d, n) === table)[row - 1];
+const getVehicleAt = (d: Data, table: string, row: number): number | null => VEHICLES.filter((n) => getTableFor(d, n) === table).at(row - 1) ?? null;
 
-const formatDate = (iso = '') => (/^\d{4}-\d\d-\d\d$/.test(iso) ? iso.split('-').reverse().join('.') : undefined);
+const formatDate = (iso = '') => (/^\d{4}-\d\d-\d\d$/.test(iso) ? iso.split('-').reverse().join('.') : null);
 const createCell = (table: string, row: number, column: string, answer: string, applies: (n: number) => When = () => isAlwaysTrue): Field =>
   createWrittenField(`${table}_${row}_${column}`, column, `${table}_${row}_${column}`, (d) => {
     const n = getVehicleAt(d, table, row);
-    if (!n || !applies(n)(d)) return undefined;
+    if (!n || !applies(n)(d)) return null;
     const value = d[`vehicle${n}_${answer}`];
     return answer === 'acquiredOn' ? formatDate(value) : value;
   });
@@ -57,7 +57,7 @@ const allTables = [...CAR_TABLES.map(([table]) => table), 'van', 'trailer'].flat
 const createVehicleField = (key: string, label: string, pdf: string, power: string, answer: string, unit: string): Field =>
   createWrittenField(key, label, pdf, (d) => VEHICLES
     .filter((n) => isDeclared(n)(d) && isPower(n, power)(d) && d[`vehicle${n}_${answer}`])
-    .map((n) => `${d[`vehicle${n}_make`] ?? ''}: ${d[`vehicle${n}_${answer}`]} ${unit}`.replace(/^: /, '')).join('; ') || undefined);
+    .map((n) => `${d[`vehicle${n}_make`] ?? ''}: ${d[`vehicle${n}_${answer}`]} ${unit}`.replace(/^: /, '')).join('; ') || null);
 
 const createVehicleSteps = (n: number): Step[] => {
   const isVehicleDeclared = isDeclared(n);
@@ -157,7 +157,7 @@ const PAPERS_ON_PAPER: Record<string, string> = {
 };
 const createAttachmentField = (line: number): Field => createWrittenField(`attachment${line}`, 'Anexez', `attachment${line}`, (d) => {
   const chosen = PAPERS.filter((p) => has(d, 'papers', p.value)).map((p) => PAPERS_ON_PAPER[p.value]);
-  return chosen.filter((_, i) => i % 4 === line - 1).join(', ') || undefined; // more than four: two on a line
+  return chosen.filter((_, i) => i % 4 === line - 1).join(', ') || null; // more than four: two on a line
 });
 
 const hasExemption: When = (d) => d.exempt === 'yes';

@@ -37,26 +37,26 @@ export const spellNumber = (n: number): string => (n === 0 ? 'zero' : [
 
 const spellCount = (n: number, one: string, many: string) => (n === 1 ? `un ${one}` : `${spellNumber(n)} ${n ? getDeParticle(n) : ''}${many}`);
 
-/** [lei, bani], or undefined if it is not an amount we can write in words. */
-function split(typed: unknown): [number, number] | undefined {
+/** [lei, bani], or null if it is not an amount we can write in words. */
+function split(typed: unknown): [number, number] | null {
   const value = parseAmount(typed);
-  if (value === undefined || value >= 1e9) return undefined;
+  if (value == null || value >= 1e9) return null;
   const bani = Math.round(value * 100);
   return [Math.floor(bani / 100), bani % 100];
 }
 
 /** "12500,5" -> "douăsprezece mii cinci sute de lei și cincizeci de bani" */
-export function spellPrice(typed: unknown): string | undefined {
+export function spellPrice(typed: unknown): string | null {
   const parts = split(typed);
-  if (!parts) return undefined;
+  if (!parts) return null;
   const [lei, bani] = parts;
   return spellCount(lei, 'leu', 'lei') + (bani ? ` și ${spellCount(bani, 'ban', 'bani')}` : '');
 }
 
 /** "12500,5" -> "12.500,50" */
-export function formatPrice(typed: unknown): string | undefined {
+export function formatPrice(typed: unknown): string | null {
   const parts = split(typed);
-  if (!parts) return undefined;
+  if (!parts) return null;
   const [lei, bani] = parts;
   return String(lei).replace(/\B(?=(\d{3})+$)/g, '.') + (bani ? `,${String(bani).padStart(2, '0')}` : '');
 }

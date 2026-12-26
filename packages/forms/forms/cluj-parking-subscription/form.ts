@@ -20,7 +20,7 @@ const form: Form = {
       sections: [{ fields: [
         ...car,
         { key: 'garage', label: 'Parkingul', req: true, pdf: 'garage', suggest: GARAGES, hint: 'Pentru parkingul Hașdeu primăria are altă cerere.' },
-        { key: 'garageBox', label: 'Parking', type: 'choice', options: [createOption('yes', 'Da', 'garage_box')], derive: { when: isAlwaysTrue, get: (d) => (d.garage?.trim() ? 'yes' : undefined) } },
+        { key: 'garageBox', label: 'Parking', type: 'choice', options: [createOption('yes', 'Da', 'garage_box')], derive: { when: isAlwaysTrue, get: (d) => (d.garage?.trim() ? 'yes' : null) } },
       ] }],
     },
     reply,

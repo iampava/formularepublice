@@ -22,7 +22,7 @@ const ROLES: [string, string][] = [
 ];
 /** Still true if the count went back to 1 afterwards: the child's own screen then asks. */
 const varies: When = (d) => d.role === 'varies';
-const getRoleOf = (d: Data, i: number): string | undefined => (varies(d) ? d[`child${i}_role`] : d.role);
+const getRoleOf = (d: Data, i: number): string | null => (varies(d) ? d[`child${i}_role`] : d.role);
 /** Is the applicant any of these for at least one child? */
 const isAny = (...roles: string[]): When => (d) => CHILDREN.some((i) => exists(i)(d) && roles.includes(getRoleOf(d, i) ?? ''));
 const isParent = isAny('naturalParent', 'adoptiveParent');
@@ -31,16 +31,16 @@ const hasDisability: When = (d) => CHILDREN.some((i) => exists(i)(d) && d[`child
 const hasOtherParent: When = (d) => isParent(d) && d.otherParent === 'yes';
 const otherParentDied: When = (d) => isParent(d) && d.otherParent === 'deceased';
 
-const getFullName = (d: Data, person: string) => [d[`${person}_lastName`], d[`${person}_firstName`]].filter(Boolean).join(' ') || undefined;
+const getFullName = (d: Data, person: string) => [d[`${person}_lastName`], d[`${person}_firstName`]].filter(Boolean).join(' ') || null;
 /** Parents and their children usually share the surname. */
 const suggestChildSurnames = (v: string, d: Data): Record<string, string> =>
   Object.fromEntries(CHILDREN.filter((i) => ['naturalParent', 'adoptiveParent'].includes(getRoleOf(d, i) ?? '')).map((i) => [`child${i}_lastName`, v]));
 
 /** An answer that is only written on the PDF, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (d: Data) => string | undefined, extra: Partial<Field> = {}): Field =>
+const createWrittenField = (key: string, label: string, pdf: string, get: (d: Data) => string | null, extra: Partial<Field> = {}): Field =>
   ({ key, label, pdf, derive: { when: isAlwaysTrue, get }, ...extra });
 const createTickedField = (key: string, label: string, when: When): Field =>
-  ({ key: `attached_${key}`, label, type: 'choice', options: [createOption('yes', 'Da', `attached.${key}`)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : undefined) } });
+  ({ key: `attached_${key}`, label, type: 'choice', options: [createOption('yes', 'Da', `attached.${key}`)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : null) } });
 
 const createIdentityFields = (p: string): Field[] => [
   { key: `${p}_lastName`, label: 'Nume', w: 3, req: true, pdf: `${p}.lastName`, ...(p === 'applicant' ? { auto: 'family-name', fills: suggestChildSurnames } : {}) },
@@ -71,7 +71,7 @@ const hasSameAddress: When = (d) => hasOtherParent(d) && Boolean(d.otherParent_s
 /** The other parent has a single row for the place, so the village and the commune share it. */
 const otherParentAddress = mirrorFieldsFrom(hasSameAddress, 'applicant', /^otherParent/, createAddressQuestions('otherParent')).map((f): Field => (f.key === 'otherParent_city'
   ? { ...f, mirror: undefined, derive: { when: hasSameAddress, get: (d) =>
-    [kit.isInBucharest('applicant')(d) ? '' : d.applicant_village, d.applicant_city].filter(Boolean).join(', ') || undefined } }
+    [kit.isInBucharest('applicant')(d) ? '' : d.applicant_village, d.applicant_city].filter(Boolean).join(', ') || null } }
   : f));
 
 const createChildStep = (i: number): Step => {
@@ -87,11 +87,11 @@ const createChildStep = (i: number): Step => {
       { key: `${p}_idSeries`, label: 'Seria', w: 2, pdf: `${p}.idSeries` },
       { key: `${p}_idNumber`, label: 'Numărul', w: 4, req: true, pdf: `${p}.idNumber` },
       { key: `${p}_role`, label: 'Ce sunteți pentru acest copil?', type: 'select', req: true, options: ROLES.map(([v, label]) => createOption(v, label, `${p}.role.${v}`)),
-        derive: { when: (d) => !varies(d), get: (d) => (exists(i)(d) ? getRoleOf(d, i) : undefined) } },
+        derive: { when: (d) => !varies(d), get: (d) => (exists(i)(d) ? getRoleOf(d, i) : null) } },
       { key: `${p}_disability`, label: 'Copilul are certificat de handicap?', type: 'choice', req: true, options: createNoYesOptions(`${p}.disability.no`, `${p}.disability.yes`) },
       { key: `${p}_certificateNumber`, label: 'Numărul certificatului de handicap', w: 3, req: true, pdf: `${p}.certificateNumber`, show: isDisabled },
       { key: `${p}_certificateIssuer`, label: 'Certificat emis de', w: 3, req: true, pdf: `${p}.certificateIssuer`, show: isDisabled },
-    ]).concat(createWrittenField(`${p}_name`, 'Numele și prenumele copilului', `${p}.name`, (d) => (exists(i)(d) ? getFullName(d, p) : undefined))) }],
+    ]).concat(createWrittenField(`${p}_name`, 'Numele și prenumele copilului', `${p}.name`, (d) => (exists(i)(d) ? getFullName(d, p) : null))) }],
   };
 };
 
@@ -116,8 +116,8 @@ const getDerivedPapers = (d: Data) => getPapers({ ...d, extraPapers: [], placeme
 
 const isPaidByAccount: When = (d) => ['account', 'card'].includes(d.payment);
 const createAccountFields = (kind: 'account' | 'card'): Field[] => [
-  createWrittenField(`${kind}_iban`, 'IBAN', `payment.${kind}.iban`, (d) => (d.payment === kind ? d.iban : undefined), { check: 'iban' }),
-  createWrittenField(`${kind}_bank`, 'Banca', `payment.${kind}.bank`, (d) => (d.payment === kind ? d.bank : undefined)),
+  createWrittenField(`${kind}_iban`, 'IBAN', `payment.${kind}.iban`, (d) => (d.payment === kind ? d.iban : null), { check: 'iban' }),
+  createWrittenField(`${kind}_bank`, 'Banca', `payment.${kind}.bank`, (d) => (d.payment === kind ? d.bank : null)),
 ];
 
 const form: Form = {
