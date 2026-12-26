@@ -1,13 +1,14 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import form from './form';
-import { getAllFields, applyAnswer, getErrorFor, isVisible, resolve } from '@formulare/engine/model';
+import { applyAnswer, getErrorFor, isVisible, resolve } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { validators as v } from '@formulare/engine/validators';
 import { compareText } from '@formulare/engine/sorting';
+import { getFieldByKey } from '../../test/fields';
 
-const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
+const findField = (key: string) => getFieldByKey(form, key);
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
 
 test('validators', () => {
@@ -40,13 +41,18 @@ test('chapter C: empty, copied or filled in', () => {
   assert.equal(getTextAt(proxy, 'Text48'), 'DOI');
 });
 
-const addChecksum = (c: string) => [...'0123456789'].map((x) => c + x).find((x) => !v.cnp(x))!;
+const addChecksum = (c: string) => {
+  const cnp = [...'0123456789'].map((x) => c + x).find((x) => !v.cnp(x));
+  assert.ok(cnp, `No check digit makes ${c} a valid CNP`);
+  return cnp;
+};
 
 test('one tap fills the 12 months before the newest child was born', () => {
   const quick = findField('work_ro_12');
   const data = { childCount: '1', work_worked: 'yes', work_where: ['ro'], child1_cnp: addChecksum('524022922001') };
   assert.ok(isVisible(quick, data));
-  assert.deepEqual(quick.set!(data), { work_ro_from: '2023-03-01', work_ro_to: '2024-02-28' });
+  assert.ok(quick.set);
+  assert.deepEqual(quick.set(data), { work_ro_from: '2023-03-01', work_ro_to: '2024-02-28' });
   assert.ok(!isVisible(quick, { ...data, child1_cnp: '' }));
 });
 

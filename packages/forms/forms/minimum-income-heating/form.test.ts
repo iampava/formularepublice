@@ -1,15 +1,16 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import form, { parseLei, getPreviousMonth, getTotalIncome } from './form';
-import { getAllFields, isVisible, getOptionsFor } from '@formulare/engine/model';
+import { isVisible, getOptionsFor } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
+import { getFieldByKey } from '../../test/fields';
 
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
 const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;
 const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => String(m.target));
-const isFieldVisible = (data: Data, key: string) => isVisible(getAllFields(form).find((f) => f.key === key)!, { ...form.defaults(), ...data });
+const isFieldVisible = (data: Data, key: string) => isVisible(getFieldByKey(form, key), { ...form.defaults(), ...data });
 
 test('an untouched form declares nothing', () => {
   assert.deepEqual(getTicks({}).filter((t) => !t.endsWith('.citizenRo')), []);
@@ -41,7 +42,7 @@ test('answers about people no longer in the family are not printed', () => {
 });
 
 test('the disability checklist offers only this family', () => {
-  const field = getAllFields(form).find((f) => f.key === 'disability')!;
+  const field = getFieldByKey(form, 'disability');
   const getOfferedOptions = (d: Data) => getOptionsFor(field, d).map((o) => o.value);
   assert.deepEqual(getOfferedOptions({ role: 'own' }), ['none', 'applicant']);
   assert.deepEqual(getOfferedOptions({ role: 'other', members: ['children'], childrenCount: '1' }), ['none', 'beneficiary', 'child1']);

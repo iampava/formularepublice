@@ -8,6 +8,7 @@
 import { createAddressFields, isAlwaysTrue, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, TextSpot, When } from '@formulare/engine/types';
 import layout from './layout.json';
+import { requireValue } from '@formulare/engine/required';
 
 // ---- When things apply
 
@@ -85,7 +86,7 @@ const createAddressQuestions = (k: string, name: (part: string) => string): Fiel
   return [
     ...shared.slice(0, -1),
     { key: `${k}_floor`, label: 'Etaj', w: 2, pdf: name('floor') },
-    shared.at(-1)!,
+    requireValue(shared.at(-1), 'the apartment, last of the address fields'),
     { key: `${k}_postal`, label: 'Cod poștal', w: 4, numeric: true, pdf: name('postalCode') },
   ];
 };

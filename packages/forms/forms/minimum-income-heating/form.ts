@@ -29,10 +29,10 @@ const wantsHeatingOrEnergy: When = (d) => has(d, 'benefits', 'heating') || wants
 // ---- Building blocks
 
 /** Limits questions, worked-out answers included, to when they apply. */
-const showWithin = (when: When, fields: Field[]): Field[] => fields.map((f): Field => ({
+const showWithin = (when: When, fields: Field[]): Field[] => fields.map(({ derive, ...f }): Field => ({
   ...f,
   show: f.show ? combineConditions(when, f.show) : when,
-  derive: f.derive && { when: f.derive.when, get: (d) => (when(d) ? f.derive!.get(d) : null) },
+  derive: derive && { when: derive.when, get: (d) => (when(d) ? derive.get(d) : null) },
 }));
 /** An answer that is never asked, only worked out and printed. */
 const createPrintedField = (key: string, label: string, pdf: Target, get: (d: Data) => string | null): Field =>
@@ -213,7 +213,8 @@ const EARNERS: [string, string, When][] = [
 export function getTotalIncome(d: Data): number | null {
   const parts = EARNERS.filter(([, , applies]) => applies(d)).map(([p]) => parseLei(d[`${p}_income`]));
   if (d.role !== 'own' && d.extraIncome) parts.push(parseLei(d.extraIncome));
-  return parts.some((n) => n == null) ? null : parts.reduce<number>((sum, n) => sum + n!, 0);
+  const readParts = parts.filter((n) => n != null);
+  return readParts.length === parts.length ? readParts.reduce((sum, n) => sum + n, 0) : null;
 }
 
 const ASSETS = ['buildings', 'land', 'oldVehicles', 'newCar', 'boat'];

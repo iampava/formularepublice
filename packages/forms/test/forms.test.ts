@@ -35,6 +35,10 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
       for (const f of fields) if (typeof f.mirror?.key === 'string') assert.ok(keys.includes(f.mirror.key), `${f.key} -> ${f.mirror.key}`);
     });
 
+    test('every quick button has answers to fill in', () => {
+      for (const f of fields) if (f.type === 'quick') assert.ok(f.set, `${f.key} has no set`);
+    });
+
     test('fills the PDF, keeping its pages and leaving no inputs', async () => {
       const template = readFormFile('template.pdf');
       const out = await PDFDocument.load(await fillPdf({ form, title: meta.title, layout, template, fontBytes, data: form.defaults() }));

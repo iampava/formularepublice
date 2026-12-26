@@ -6,6 +6,7 @@ import * as kit from '@formulare/engine/kit';
 import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, showOnlyWhen } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
+import { requireValue } from '@formulare/engine/required';
 
 const getTextName = (n: number) => `Text${n}`;
 const getCheckBoxName = (n: number) => `Check Box${n}`;
@@ -115,12 +116,12 @@ function getYearsBefore(d: Data, years: number): [string, string] | null {
 const formatDate = (iso: string) => iso.split('-').reverse().join('.');
 const createWindowNote = (key: string): Field => ({
   key, type: 'note', label: '', show: (d) => Boolean(getBirthDate(d)),
-  text: (d) => `Contează doar cei 2 ani dinaintea nașterii: ${getYearsBefore(d, 2)!.map(formatDate).join(' – ')}.`,
+  text: (d) => `Contează doar cei 2 ani dinaintea nașterii: ${requireValue(getYearsBefore(d, 2), 'the birth date the note is shown for').map(formatDate).join(' – ')}.`,
 });
 /** A period with a one-tap "last 12 months before the birth". */
 const createYearPeriodFields = (k: string, from: number, to: number, show: When): Field[] => [
   { key: `${k}_12`, type: 'quick', label: 'Ultimele 12 luni înainte de naștere', show: combineConditions(show, (d) => Boolean(getBirthDate(d))),
-    set: (d) => { const [from, to] = getYearsBefore(d, 1)!; return { [`${k}_from`]: from, [`${k}_to`]: to }; } },
+    set: (d) => { const [from, to] = requireValue(getYearsBefore(d, 1), 'the birth date the button is shown for'); return { [`${k}_from`]: from, [`${k}_to`]: to }; } },
   { key: `${k}_12n`, type: 'note', label: 'După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.', show: combineConditions(show, (d) => !getBirthDate(d)) },
   ...createPeriodFields(k, from, to, show),
 ];

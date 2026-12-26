@@ -1,13 +1,27 @@
 // Reading a PDF: printed characters with exact positions, input fields, and page images.
 import { readFileSync } from 'node:fs';
-import { createCanvas } from '@napi-rs/canvas';
-import type { Canvas } from '@napi-rs/canvas';
+import { Canvas, createCanvas } from '@napi-rs/canvas';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
+import { z } from 'zod';
 
 const { OPS, Util } = pdfjs;
 const assets = new URL('../node_modules/pdfjs-dist/', import.meta.url).pathname;
 const TEXT_OPS = new Set<number>([OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
+
+// pdf.js types what it reads from the PDF loosely (`any`, `object`), so it is checked here.
+
+/**
+ * In Node, pdf.js draws on an @napi-rs/canvas canvas (its own canvas factory uses that package), but its types only
+ * know the browser's canvas, and TypeScript cannot express the difference. This checks at runtime that the canvas is
+ * an @napi-rs one; that it then passes for an `HTMLCanvasElement` is declared here, not checked.
+ */
+const drawableCanvasSchema = z.custom<HTMLCanvasElement>((value) => value instanceof Canvas, 'Not an @napi-rs/canvas canvas');
+/** The argument of a showText operation: glyphs, and numbers that move the pen back. */
+const shownGlyphsSchema = z.array(z.union([z.number(), z.object({ unicode: z.string(), width: z.number(), isSpace: z.boolean().optional() })]));
+/** What tells apart the annotations that are places to write: widgets that are not buttons or signatures. */
+const annotationSchema = z.object({ subtype: z.string(), fieldType: z.string().nullish(), pushButton: z.boolean().optional() });
+const writableWidgetSchema = z.object({ fieldName: z.string(), rect: z.tuple([z.number(), z.number(), z.number(), z.number()]) });
 
 /** Points, origin bottom-left (as in layout.json). `y` is the baseline. */
 export interface Char { c: string; x: number; y: number; w: number; size: number }
@@ -31,10 +45,10 @@ export async function renderPage(page: PDFPageProxy, scale: number, withText = t
   const viewport = getView(page, scale);
   const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
   await page.render({
-    canvas: canvas as unknown as HTMLCanvasElement,
+    canvas: drawableCanvasSchema.parse(canvas),
     viewport,
     annotationMode: pdfjs.AnnotationMode.DISABLE,
-    operationsFilter: withText ? undefined : ((i: number, list: { fnArray: number[] }) => !TEXT_OPS.has(list.fnArray[i])) as (i: number) => boolean,
+    operationsFilter: withText ? undefined : (i, list) => !TEXT_OPS.has(list.fnArray[i]),
   }).promise;
   return canvas;
 }
@@ -83,13 +97,13 @@ export async function readChars(page: PDFPageProxy): Promise<Char[]> {
       const unit = font?.fontMatrix?.[0] ?? 0.001;
       const m = Util.transform(s.ctm, matrix);
       const across = Math.hypot(m[0], m[1]);
-      for (const glyph of a[0]) {
+      for (const glyph of shownGlyphsSchema.parse(a[0])) {
         if (typeof glyph === 'number') { at[0] -= (glyph / 1000) * s.size * s.hScale; continue; }
         const width = glyph.width * unit * s.size * s.hScale;
         const x = m[0] * at[0] + m[2] * (at[1] + s.rise) + m[4];
         const y = m[1] * at[0] + m[3] * (at[1] + s.rise) + m[5];
         // Ligatures and invisible glyphs give 2+ or 0 characters.
-        const parts = [...(glyph.unicode as string)];
+        const parts = [...glyph.unicode];
         for (const [n, c] of parts.entries()) {
           chars.push({ c, x: x + (n * width * across) / parts.length, y, w: (width * across) / parts.length, size: Math.abs(s.size) * Math.hypot(m[2], m[3]) });
         }
@@ -101,7 +115,11 @@ export async function readChars(page: PDFPageProxy): Promise<Char[]> {
 }
 
 export async function readWidgets(page: PDFPageProxy): Promise<Widget[]> {
-  return (await page.getAnnotations())
-    .filter((a) => a.subtype === 'Widget' && !a.pushButton && a.fieldType !== 'Sig')
-    .map((a) => ({ name: a.fieldName as string, tick: a.fieldType === 'Btn', x0: a.rect[0], y0: a.rect[1], x1: a.rect[2], y1: a.rect[3] }));
+  const annotations: unknown[] = await page.getAnnotations();
+  return annotations.flatMap((annotation) => {
+    const { subtype, fieldType, pushButton } = annotationSchema.parse(annotation);
+    if (subtype !== 'Widget' || pushButton || fieldType === 'Sig') return [];
+    const { fieldName, rect } = writableWidgetSchema.parse(annotation);
+    return [{ name: fieldName, tick: fieldType === 'Btn', x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] }];
+  });
 }

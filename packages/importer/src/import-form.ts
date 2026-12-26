@@ -22,7 +22,7 @@ function readArgs() {
   try {
     return parseArgs({ allowPositionals: true, options: { id: { type: 'string' }, source: { type: 'string' }, 'analyze-only': { type: 'boolean' } } });
   } catch (e) {
-    return fail(`${(e as Error).message}\n${USAGE}`);
+    return fail(`${e instanceof Error ? e.message : String(e)}\n${USAGE}`);
   }
 }
 const { values, positionals } = readArgs();

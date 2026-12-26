@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { getAllFields, isVisible } from '@formulare/engine/model';
+import { isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { getFieldByKey } from '../../test/fields';
 
 const createDetails = (who: string, name: string) => ({ [`${who}_name`]: name, [`${who}_street`]: 'Florilor', [`${who}_number`]: '12' });
 const self: Data = {
@@ -35,7 +36,7 @@ test('applying for someone else puts each person in their own section', () => {
 test('the shared address is asked once and written twice', () => {
   const data = { ...other, representative_sameAddress: 'yes' };
   assert.equal(getTextAt(data, 'representative_street'), 'FLORILOR');
-  assert.equal(isVisible(getAllFields(form).find((f) => f.key === 'representative_street')!, data), false);
+  assert.equal(isVisible(getFieldByKey(form, 'representative_street'), data), false);
   assert.equal(getTextAt({ ...other, representative_sameAddress: undefined }, 'representative_street'), undefined);
 });
 
@@ -58,5 +59,5 @@ test('in Bucharest the sector replaces the county', () => {
   const data = { ...self, self_county: 'București', self_sector: '3' };
   assert.equal(getTextAt(data, 'person_city'), 'BUCUREȘTI');
   assert.equal(getTextAt(data, 'person_county'), 'SECTOR 3');
-  assert.equal(isVisible(getAllFields(form).find((f) => f.key === 'self_city')!, data), false);
+  assert.equal(isVisible(getFieldByKey(form, 'self_city'), data), false);
 });

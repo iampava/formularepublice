@@ -1,10 +1,11 @@
 // Rules of the questions shared by all cities, tested on this office's form.
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { getAllFields, getErrorFor, isVisible } from '@formulare/engine/model';
+import { getErrorFor, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
   ...form.defaults(), kind: 'flat', home_street: 'Rahovei', home_number: '10', home_building: 'B2', home_floor: '3', home_apartment: '14',
@@ -14,8 +15,8 @@ const typical: Data = {
   owner1_idSeries: 'RK', owner1_idNumber: '123456', owner1_idIssuer: 'SPCLEP Sector 5', owner1_idDate: '2020-02-01',
   exempt: 'no', papers: ['deed', 'plan'], signingDate: '2026-12-01',
 };
-const getMarks = (data: Data) => Object.fromEntries(planMarks(form, data).map((m) => [m.target as string, m.text ?? true]));
-const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
+const getMarks = (data: Data) => Object.fromEntries(planMarks(form, data).map((m) => [String(m.target), m.text ?? true]));
+const isFieldVisible = (key: string, data: Data) => isVisible(getFieldByKey(form, key), data);
 
 test('nothing is ticked until the user answers', () => {
   assert.deepEqual(planMarks(form, form.defaults()), []);
@@ -43,7 +44,7 @@ test('annexes and basement rooms go in columns C to F, only while they are ticke
 });
 
 test('one of the two areas is enough', () => {
-  const usable = getAllFields(form).find((f) => f.key === 'home_usable')!;
+  const usable = getFieldByKey(form, 'home_usable');
   assert.equal(getErrorFor(usable, typical), '');
   assert.notEqual(getErrorFor(usable, { ...typical, home_built: '' }), '');
 });

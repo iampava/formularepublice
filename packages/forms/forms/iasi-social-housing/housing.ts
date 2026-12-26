@@ -3,6 +3,7 @@
 
 import { createAddressFields, isAlwaysTrue, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
+import { requireValue } from '@formulare/engine/required';
 
 export type Person = 'applicant' | 'spouse';
 export const isMarried: When = (d) => d.married === 'yes';
@@ -37,7 +38,7 @@ const createAddressQuestions = (who: Person): Field[] => {
     if (f.key === `${who}_street`) return { ...field, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
     return { ...field, w: ['number', 'building', 'entrance', 'apartment'].some((part) => f.key.endsWith(part)) ? 2 : field.w };
   });
-  const apartment = fields.pop()!;
+  const apartment = requireValue(fields.pop(), 'the apartment, last of the address fields');
   return [...fields, { key: `${who}_floor`, label: 'Etaj', w: 2 }, apartment];
 };
 

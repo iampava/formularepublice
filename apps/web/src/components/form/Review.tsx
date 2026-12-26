@@ -83,7 +83,7 @@ function Download({ entry, form, layout, templateUrl, data, complete }: Download
     try {
       const [{ fillPdf }, template, fontBytes] = await Promise.all([import('@formulare/engine/pdf'), fetchBytes(templateUrl), fetchBytes(fontUrl)]);
       const pdf = await fillPdf({ form, title: entry.title, data, layout, template, fontBytes });
-      const url = URL.createObjectURL(new Blob([pdf as Uint8Array<ArrayBuffer>], { type: 'application/pdf' }));
+      const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
       link.download = convertToFileName(form.fileName(data));

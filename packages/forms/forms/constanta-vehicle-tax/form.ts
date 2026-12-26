@@ -9,6 +9,7 @@
 import { createAddressFields, isAlwaysTrue, combineConditions, has, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import { parseAmount } from '@formulare/engine/amounts';
 import type { Data, Field, Form, Section, Step, When } from '@formulare/engine/types';
+import { requireValue } from '@formulare/engine/required';
 
 /** An answer that is only written on paper, never asked. */
 const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
@@ -32,7 +33,7 @@ const getTableFor = (d: Data, n: number): string | null => {
   if (kind !== 'car') return kind;
   if (isPower(n, 'electric')(d)) return 'car1600'; // no engine capacity, so within "up to 1600 cm³"
   const capacity = parseAmount(String(d[`vehicle${n}_capacity`] ?? ''));
-  return capacity == null ? null : CAR_TABLES.find(([, max]) => capacity <= max)![0];
+  return capacity == null ? null : requireValue(CAR_TABLES.find(([, max]) => capacity <= max), `a car table for ${capacity} cm³`)[0];
 };
 /** The vehicle on a row of a table, if any. */
 const getVehicleAt = (d: Data, table: string, row: number): number | null => VEHICLES.filter((n) => getTableFor(d, n) === table).at(row - 1) ?? null;
@@ -91,7 +92,7 @@ const createVehicleSteps = (n: number): Step[] => {
           { key: getKey('co2'), label: 'Emisiile de CO₂ (g/km)', w: 3, req: true, check: 'number', numeric: true, show: isPower(n, 'hybrid') },
           { key: getKey('kilowatts'), label: 'Puterea motorului (kW)', w: 3, req: true, check: 'number', numeric: true, show: isPower(n, 'electric') },
         ]) },
-        ...(n === 1 ? [{ fields: [{ key: 'second', type: 'check', label: 'Declar și al doilea vehicul' }] } as Section] : []),
+        ...(n === 1 ? [{ fields: [{ key: 'second', type: 'check', label: 'Declar și al doilea vehicul' }] } satisfies Section] : []),
       ],
     },
   ];
@@ -119,7 +120,7 @@ const createAddressQuestions = (who: string, applies: When, self: boolean): Fiel
       if (f.key === getPlaceKey('street')) return { ...f, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
       return f;
     });
-  const apartment = fields.pop()!;
+  const apartment = requireValue(fields.pop(), 'the apartment, last of the address fields');
   return showOnlyWhen(applies, [...fields, { key: getPlaceKey('floor'), label: 'Etaj', w: 2, pdf: getPlaceKey('floor') }, apartment,
     { key: getPlaceKey('postcode'), label: 'Cod poștal', w: 4, numeric: true, pdf: getPlaceKey('postcode'), auto: self ? 'postal-code' : undefined }]);
 };

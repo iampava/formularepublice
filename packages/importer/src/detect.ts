@@ -229,7 +229,7 @@ function findDrawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place
       if (kind === 'line' && (r.fill < 0.97 || place.h < 8 || place.w < 26)) continue;
       if (kind === 'tick' && (r.fill < 0.4 || place.w / place.h > 3 || place.h / place.w > 2)) continue;
       if (getTextIn(place.x, place.x + place.w, place.y - 2, place.y + place.h).length) continue;
-      if (closed.some(isInside) || boxes.some((b) => isInside(b) && (b.cells! > 1 || kind === 'line') && (kind === 'line' || (cx > b.x && cx < b.x + b.w && cy > b.y)))) continue;
+      if (closed.some(isInside) || boxes.some((b) => isInside(b) && ((b.cells ?? 0) > 1 || kind === 'line') && (kind === 'line' || (cx > b.x && cx < b.x + b.w && cy > b.y)))) continue;
       closed.push({ kind, ...place, closed: true, pointed: kind === 'tick' && r.fill < 0.65 });
     }
   }
@@ -254,7 +254,7 @@ function findDrawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place
 
   // The blurred edge of black boxes can pass for a second, pale set.
   const single = boxes.filter((b, i) => !boxes.some((o, j) => (o.w > b.w || (o.w === b.w && j < i)) && Math.abs(o.y - b.y) < 2 && getOverlap(o.x, o.x + o.w, b.x, b.x + b.w) > 0.5 * b.w));
-  return [...single.filter((b) => b.cells! > 1 || !ticks.some((t) => getOverlap(b.x, b.x + b.w, t.x, t.x + t.w) > 3 && getOverlap(b.y, b.y + b.h, t.y, t.y + t.h) > 1)), ...closed, ...lines];
+  return [...single.filter((b) => (b.cells ?? 0) > 1 || !ticks.some((t) => getOverlap(b.x, b.x + b.w, t.x, t.x + t.w) > 3 && getOverlap(b.y, b.y + b.h, t.y, t.y + t.h) > 1)), ...closed, ...lines];
 }
 
 // ---- Lines and boxes that are typed: ".....", "_____", "|_|_|_|", "[ ]", "□"

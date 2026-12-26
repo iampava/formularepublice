@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { getAllFields, isVisible, getStepErrors } from '@formulare/engine/model';
+import { isVisible, getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
   ...form.defaults(), owner_name: 'Ana Popescu', owner_cnp: '2900101221142', owner_idSeries: 'MZ', owner_idNumber: '123456',
@@ -15,7 +16,7 @@ const typical: Data = {
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
 const getTargets = (data: Data) => planMarks(form, data).map((m) => String(m.target));
 const getUnderlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—') && !String(m.target).endsWith('_strike')).map((m) => m.target);
-const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
+const isFieldVisible = (key: string, data: Data) => isVisible(getFieldByKey(form, key), data);
 const getErrors = (data: Data) => form.steps.filter((s) => !s.show || s.show(data)).flatMap((s) => getStepErrors(s, data)).map((e) => e.field.key);
 
 test('nothing is declared before the user answers', () => {

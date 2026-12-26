@@ -22,7 +22,7 @@ export function FormFinder({ forms }: { forms: (CardForm & { keywords: string })
     const next = { ...filter, ...part };
     setFilter(next);
     const url = new URL(location.href);
-    for (const key of Object.keys(params) as (keyof Filter)[]) {
+    for (const key of Object.keys(params).filter(isFilterKey)) {
       if (next[key]) url.searchParams.set(params[key], next[key]);
       else url.searchParams.delete(params[key]);
     }
@@ -105,4 +105,12 @@ function Choice({ label, all, options, value, onChange }: ChoiceProps) {
       </NativeSelect>
     </div>
   );
+}
+
+/** Whether a key of `params` is one of the parts of a filter. */
+function isFilterKey(
+  /** A key read back from `params`. */
+  key: string,
+): key is keyof Filter {
+  return Object.hasOwn(params, key);
 }

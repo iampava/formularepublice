@@ -4,6 +4,7 @@
 
 import { createAddressFields, isAlwaysTrue, combineConditions, createFieldFromList, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
+import { requireValue } from '@formulare/engine/required';
 
 const isRepresented: When = (d) => Boolean(d.represented);
 const hasBusiness: When = (d) => has(d, 'situations', 'business');
@@ -27,7 +28,7 @@ const createAddressQuestions = (who: string): Field[] => {
     if (f.pdf === getPlaceKey('street')) return { ...f, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
     return f;
   });
-  const apartment = fields.pop()!;
+  const apartment = requireValue(fields.pop(), 'the apartment, last of the address fields');
   return [...fields,
     { key: `${who}_floor`, label: 'Etaj', w: 2, pdf: getPlaceKey('floor') },
     apartment,

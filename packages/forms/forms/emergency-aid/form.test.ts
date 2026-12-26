@@ -1,18 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { getAllFields, applyAnswer, isVisible } from '@formulare/engine/model';
+import { applyAnswer, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { validators } from '@formulare/engine/validators';
 import form, { getIncomeTotal, describeSituation } from './form';
 import { wrap } from './text';
 import { compareText } from '@formulare/engine/sorting';
+import { getFieldByKey } from '../../test/fields';
 
-const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
+const findField = (key: string) => getFieldByKey(form, key);
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
 const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;
 const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
-const addChecksum = (c: string) => [...'0123456789'].map((x) => c + x).find((x) => !validators.cnp(x))!;
+const addChecksum = (c: string) => {
+  const cnp = [...'0123456789'].map((x) => c + x).find((x) => !validators.cnp(x));
+  assert.ok(cnp, `No check digit makes ${c} a valid CNP`);
+  return cnp;
+};
 
 test('nothing is ticked or declared before the user answers', () => {
   assert.deepEqual(getTicks({}), []);
@@ -76,7 +81,9 @@ test('partner and children disappear from the PDF when they do not apply', () =>
 
 test('the child document is suggested from the age in the CNP', () => {
   const year = new Date().getFullYear() % 100;
-  const suggest = (yy: number) => findField('child1_cnp').fills!(addChecksum(`5${String(yy).padStart(2, '0')}010122001`), {}).child1_idType;
+  const { fills } = findField('child1_cnp');
+  assert.ok(fills);
+  const suggest = (yy: number) => fills(addChecksum(`5${String(yy).padStart(2, '0')}010122001`), {}).child1_idType;
   assert.equal(suggest(year - 5), 'CN');
   assert.equal(suggest(year - 15), 'CI');
 });
