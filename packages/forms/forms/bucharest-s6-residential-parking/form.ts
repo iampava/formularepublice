@@ -2,9 +2,11 @@
 // Source: https://taxelocale6.ro/impozite_taxe_primariesector6/formular-tip ("Declaratie parcare PF - vr 2026.pdf").
 // The list of papers and the ways to submit come from .../persoane-fizice on the same site.
 
-import { isAlwaysTrue, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { getDateParts, getToday } from '@formulare/engine/dates';
+import { ID_TYPES, isAlwaysTrue, has, is, isFilled, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { joinFullName, joinParts } from '@formulare/engine/text';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
-import { ID_TYPES, getDateParts, is, isFilled, joinParts, getToday, createWrittenField } from '../land-tax/shared';
+import { createWrittenPlaceField } from '../../shared/written-places';
 
 const ID_SHORT: Record<string, string> = { CI: 'CI', BI: 'BI', passport: 'PAȘAP.' };
 const isOwnCar = is('carMode', 'owned');
@@ -22,7 +24,7 @@ const getPapers = (d: Data): string[] => PAPERS
   .filter(([value, , , , show]) => has(d, 'papers', value) && (!show || show(d)))
   .map(([value, , , attach]) => (value === 'other' ? d.otherPaper ?? '' : attach)).filter(Boolean);
 
-const getFullName = (d: Data) => joinParts([d.lastName, d.firstName], ' ');
+const getFullName = (d: Data) => joinFullName(d.lastName, d.firstName);
 
 const form: Form = {
   prepare: ['Buletinul', 'Contractul pentru locul de parcare, încheiat cu Administrația Comercială Sector 6', 'Talonul mașinii'],
@@ -37,7 +39,7 @@ const form: Form = {
         { key: 'firstName', label: 'Prenumele', w: 3, req: true, pdf: 'first_name', auto: 'given-name' },
         { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: 'cnp' },
         { key: 'idType', label: 'Actul de identitate', type: 'select', req: true, options: ID_TYPES },
-        createWrittenField('id_type', (d) => ID_SHORT[d.idType]),
+        createWrittenPlaceField('id_type', (d) => ID_SHORT[d.idType]),
         { key: 'idSeries', label: 'Seria', w: 2, pdf: 'id_series', hint: 'Dacă are' },
         { key: 'idNumber', label: 'Numărul', w: 4, req: true, pdf: 'id_number' },
         { key: 'phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'phone' },
@@ -87,8 +89,8 @@ const form: Form = {
             { key: 'carOwnerName', label: 'Numele proprietarului', req: true, hint: 'Persoana sau firma, de exemplu firma de leasing' },
             { key: 'carOwnerCode', label: 'CNP-ul sau CUI-ul proprietarului', req: true, hint: 'CNP pentru o persoană, CUI pentru o firmă' },
           ]),
-          createWrittenField('car_owner_name', (d) => (isOwnCar(d) ? getFullName(d) : isOthersCar(d) ? d.carOwnerName : null)),
-          createWrittenField('car_owner_code', (d) => (isOwnCar(d) ? d.cnp : isOthersCar(d) ? d.carOwnerCode : null)),
+          createWrittenPlaceField('car_owner_name', (d) => (isOwnCar(d) ? getFullName(d) : isOthersCar(d) ? d.carOwnerName : null)),
+          createWrittenPlaceField('car_owner_code', (d) => (isOwnCar(d) ? d.cnp : isOthersCar(d) ? d.carOwnerCode : null)),
         ] },
       ],
     },
@@ -98,7 +100,7 @@ const form: Form = {
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...createOption(value, label, undefined, hint), show })) },
         { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
         { key: 'papersNote', type: 'note', label: 'Contractul de parcare și talonul le poate obține și DGITL Sector 6, dar atunci răspunsul poate dura mai mult.' },
-        ...[1, 2, 3, 4, 5, 6].map((n): Field => createWrittenField(`paper${n}`, (d) => getPapers(d)[n - 1])),
+        ...[1, 2, 3, 4, 5, 6].map((n): Field => createWrittenPlaceField(`paper${n}`, (d) => getPapers(d)[n - 1])),
       ] }],
     },
     {
@@ -107,10 +109,10 @@ const form: Form = {
         { key: 'electronicOnly', type: 'choice', label: 'Vreți să primiți actele de la taxe locale doar prin e-mail sau pe platforma online?', req: true,
           options: [createOption('yes', 'Da, doar așa', 'electronic_only'), createOption('no', 'Nu')] },
         { key: 'signingDate', label: 'Data semnării', type: 'date', req: true, show: isAlwaysTrue },
-        createWrittenField('signing_day', (d) => getDateParts(d.signingDate)?.day ?? null),
-        createWrittenField('signing_month', (d) => getDateParts(d.signingDate)?.month ?? null),
-        createWrittenField('signing_year', (d) => getDateParts(d.signingDate)?.year.slice(2) ?? null),
-        createWrittenField('signing_name', getFullName),
+        createWrittenPlaceField('signing_day', (d) => getDateParts(d.signingDate)?.day ?? null),
+        createWrittenPlaceField('signing_month', (d) => getDateParts(d.signingDate)?.month ?? null),
+        createWrittenPlaceField('signing_year', (d) => getDateParts(d.signingDate)?.year.slice(2) ?? null),
+        createWrittenPlaceField('signing_name', getFullName),
       ] }],
     },
   ],

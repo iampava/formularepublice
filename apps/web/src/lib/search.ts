@@ -1,10 +1,11 @@
+import { removeDiacritics } from '@formulare/engine/text';
 import type { Meta } from '@formulare/engine/types';
 
 /** The cities we collect local forms for, largest first. */
 export const CITIES = ['București', 'Cluj-Napoca', 'Iași', 'Constanța', 'Timișoara'];
 
 /** "Încălzire" and "incalzire" are the same to someone typing on a phone. */
-const normalizeText = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const normalizeText = (text: string) => removeDiacritics(text).toLowerCase();
 
 export interface Filter { query: string; city: string; institution: string }
 export type Listed = Pick<Meta, 'title' | 'description' | 'institution' | 'keywords'> & { cities?: string[] };

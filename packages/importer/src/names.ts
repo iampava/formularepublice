@@ -1,4 +1,6 @@
 // English draft names from the Romanian labels these forms keep repeating.
+import { removeDiacritics } from '@formulare/engine/text';
+
 const WORDS: [RegExp, string][] = [
   [/^(numele? (si|\/) prenume|numele, prenume|nume, prenume)/, 'fullName'],
   [/^nume(le)? titular/, 'accountHolder'],
@@ -43,6 +45,6 @@ const WORDS: [RegExp, string][] = [
 ];
 
 export function getEnglishName(label: string): string | null {
-  const plain = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^[^a-z(]+/, '').trim();
+  const plain = removeDiacritics(label).toLowerCase().replace(/^[^a-z(]+/, '').trim();
   return WORDS.find(([pattern]) => pattern.test(plain))?.[1] ?? null;
 }

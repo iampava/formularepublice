@@ -4,15 +4,12 @@
 // `pdf` names refer to layout.json. The person with the disability is `self` when they apply themselves, `person` when someone
 // applies for them (`representative`): separate questions, so that each one can say whose details it wants.
 
-import { COUNTIES, isAlwaysTrue, combineConditions, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { COUNTIES, combineConditions, isInBucharest, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
+import { getToday } from '@formulare/engine/dates';
 
 const isForSelf: When = (d) => d.applyingFor === 'self';
 const isForOther: When = (d) => d.applyingFor === 'other';
-
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | null, extra: Partial<Field> = {}): Field =>
-  ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get }, ...extra });
 
 // ---- Questions
 
@@ -101,11 +98,6 @@ const getCertificate = (d: Data) => {
 const getAct = (d: Data) => (isForOther(d) && d.act
   ? [d.act, d.actValidity && `valabil: ${d.actValidity}`].filter(Boolean).join(', ') : null);
 const ACT_ROOM = 13;
-
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
 
 const form: Form = {
   prepare: [

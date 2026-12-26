@@ -7,6 +7,8 @@ import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAl
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
 import { requireValue } from '@formulare/engine/required';
+import { joinFullName } from '@formulare/engine/text';
+import { getToday } from '@formulare/engine/dates';
 
 const getTextName = (n: number) => `Text${n}`;
 const getCheckBoxName = (n: number) => `Check Box${n}`;
@@ -193,8 +195,7 @@ const form: Form = {
   prepare: ['actul dvs. de identitate', 'certificatul de naștere al copilului', 'IBAN-ul, dacă vreți banii în cont', 'actul de identitate al celuilalt părinte, dacă dă și el declarația'],
   fileName: (d) => ['cerere-indemnizatie', d.applicant_lastName, d.applicant_firstName].filter(Boolean).join('-'),
   defaults: () => {
-    const now = new Date();
-    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const today = getToday();
     const children = Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`child${i}_idType`, 'CN'], [`child${i}_relation`, 'parent']]));
     return { ...children, applicant_citizenship: 'ro', applicant_idType: 'CI', applicant_same: true, beneficiary_citizenship: 'ro', beneficiary_idType: 'CI', beneficiary_same: true, partner_citizenship: 'ro', partner_idType: 'CI',
       partner_sameAsApplicant: true, partner_same: true, childCount: '1', accountIsMine: true, signedOn: today };
@@ -332,7 +333,7 @@ const form: Form = {
           { key: 'bank', label: 'Banca', req: true, pdf: getTextName(97) },
           { key: 'accountIsMine', type: 'check', label: 'Contul este pe numele meu' },
           { key: 'accountHolder', label: 'Pe numele cui este contul?', req: true, pdf: getTextName(95),
-            derive: { when: (d: Data) => d.paymentMethod === 'account' && d.accountIsMine, get: (d: Data) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || null } }]),
+            derive: { when: (d: Data) => d.paymentMethod === 'account' && d.accountIsMine, get: (d: Data) => joinFullName(d.applicant_lastName, d.applicant_firstName) || null } }]),
         // The template has no input for this dotted line, so its position is given directly.
         { key: 'paymentOther', label: 'Cum anume?', req: true, show: (d) => d.paymentMethod === 'other', pdf: { page: 3, x: 94, y: 719, w: 392 } }] }],
     },

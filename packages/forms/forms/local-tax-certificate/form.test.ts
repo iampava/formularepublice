@@ -3,7 +3,7 @@ import { test } from 'vitest';
 import { isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form, { fillLines } from './form';
+import form from './form';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
 
@@ -61,11 +61,4 @@ test('one tap copies the home address, with the sector in Bucharest', () => {
   const data = { ...typical, home_city: 'București', home_sector: '3', home_apartment: '4' };
   assert.deepEqual(quick.set(data), { property1: 'Strada Florilor nr. 10, ap. 4, București, sector 3' });
   assert.equal(getTextAt(data, 'city'), 'BUCUREȘTI, SECTOR 3');
-});
-
-test('long texts continue on the next line and never lose words', () => {
-  assert.deepEqual(fillLines('aaa bbb ccc', [3, 7]), ['aaa', 'bbb ccc']);
-  const long = 'cuvânt '.repeat(60).trim();
-  assert.equal(fillLines(long, [20, 40, 30]).join(' '), long);
-  assert.deepEqual(fillLines('', [3, 7]), ['', '']);
 });

@@ -3,7 +3,8 @@ import { catalog } from '@formulare/forms';
 import Crumbs from '@/components/Crumbs.astro';
 import FormList from '@/components/FormList.astro';
 import Base from '@/layouts/Base.astro';
-import { getCityPath, convertToSlug } from '@/lib/paths';
+import { convertToSlug } from '@formulare/engine/text';
+import { getCityPath } from '@/lib/paths';
 
 // Only cities with forms of their own: the others would just repeat the nationwide list.
 export const getStaticPaths = () => [...new Set(catalog.flatMap((f) => f.cities))].map((city) => ({ params: { city: convertToSlug(city) }, props: { city } }));

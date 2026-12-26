@@ -3,8 +3,10 @@
 // `pdf` names refer to layout.json; `mirror` = take the answer from another question.
 
 import * as kit from '@formulare/engine/kit';
-import { BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, createNoYesOptions, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, createNoYesOptions, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
+import { joinFullName } from '@formulare/engine/text';
+import { getToday } from '@formulare/engine/dates';
 
 /** The document types listed in the footnote of this form. */
 const ROMANIAN_IDS = kit.ROMANIAN_IDS.filter((o) => ['CI', 'BI', 'CIP'].includes(o.value));
@@ -31,14 +33,11 @@ const hasDisability: When = (d) => CHILDREN.some((i) => exists(i)(d) && d[`child
 const hasOtherParent: When = (d) => isParent(d) && d.otherParent === 'yes';
 const otherParentDied: When = (d) => isParent(d) && d.otherParent === 'deceased';
 
-const getFullName = (d: Data, person: string) => [d[`${person}_lastName`], d[`${person}_firstName`]].filter(Boolean).join(' ') || null;
+const getFullName = (d: Data, person: string) => joinFullName(d[`${person}_lastName`], d[`${person}_firstName`]) || null;
 /** Parents and their children usually share the surname. */
 const suggestChildSurnames = (v: string, d: Data): Record<string, string> =>
   Object.fromEntries(CHILDREN.filter((i) => ['naturalParent', 'adoptiveParent'].includes(getRoleOf(d, i) ?? '')).map((i) => [`child${i}_lastName`, v]));
 
-/** An answer that is only written on the PDF, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (d: Data) => string | null, extra: Partial<Field> = {}): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get }, ...extra });
 const createTickedField = (key: string, label: string, when: When): Field =>
   ({ key: `attached_${key}`, label, type: 'choice', options: [createOption('yes', 'Da', `attached.${key}`)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : null) } });
 
@@ -91,7 +90,7 @@ const createChildStep = (i: number): Step => {
       { key: `${p}_disability`, label: 'Copilul are certificat de handicap?', type: 'choice', req: true, options: createNoYesOptions(`${p}.disability.no`, `${p}.disability.yes`) },
       { key: `${p}_certificateNumber`, label: 'Numărul certificatului de handicap', w: 3, req: true, pdf: `${p}.certificateNumber`, show: isDisabled },
       { key: `${p}_certificateIssuer`, label: 'Certificat emis de', w: 3, req: true, pdf: `${p}.certificateIssuer`, show: isDisabled },
-    ]).concat(createWrittenField(`${p}_name`, 'Numele și prenumele copilului', `${p}.name`, (d) => (exists(i)(d) ? getFullName(d, p) : null))) }],
+    ]).concat(createWrittenField(`${p}_name`, `${p}.name`, (d) => (exists(i)(d) ? getFullName(d, p) : null), { label: 'Numele și prenumele copilului' })) }],
   };
 };
 
@@ -116,16 +115,15 @@ const getDerivedPapers = (d: Data) => getPapers({ ...d, extraPapers: [], placeme
 
 const isPaidByAccount: When = (d) => ['account', 'card'].includes(d.payment);
 const createAccountFields = (kind: 'account' | 'card'): Field[] => [
-  createWrittenField(`${kind}_iban`, 'IBAN', `payment.${kind}.iban`, (d) => (d.payment === kind ? d.iban : null), { check: 'iban' }),
-  createWrittenField(`${kind}_bank`, 'Banca', `payment.${kind}.bank`, (d) => (d.payment === kind ? d.bank : null)),
+  createWrittenField(`${kind}_iban`, `payment.${kind}.iban`, (d) => (d.payment === kind ? d.iban : null), { label: 'IBAN', check: 'iban' }),
+  createWrittenField(`${kind}_bank`, `payment.${kind}.bank`, (d) => (d.payment === kind ? d.bank : null), { label: 'Banca' }),
 ];
 
 const form: Form = {
   prepare: ['actul dvs. de identitate', 'certificatul de naștere al copilului', 'actul de identitate al celuilalt părinte, dacă există', 'IBAN-ul, dacă vreți banii în cont'],
   fileName: (d) => ['cerere-alocatie', d.applicant_lastName, d.applicant_firstName].filter(Boolean).join('-'),
   defaults: () => {
-    const now = new Date();
-    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const today = getToday();
     return { ...Object.fromEntries(CHILDREN.map((i) => [`child${i}_idType`, 'CN'])), childCount: '1',
       applicant_idType: 'CI', otherParent_idType: 'CI', otherParent_sameAddress: true, signatureDate: today };
   },
