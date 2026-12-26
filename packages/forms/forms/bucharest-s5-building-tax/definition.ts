@@ -6,7 +6,7 @@
 // who can't read or write, the tax number and agricultural register, and what the tax office fills in (zone, rank, officer).
 // The paper has room for three owners; with more, it asks for a second declaration.
 
-import { COUNTIES, ROMANIAN_IDS, always, has, only, opt } from '@formulare/engine/kit';
+import { COUNTIES, ROMANIAN_IDS, isAlwaysTrue, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 
 /** A paper to attach: how we ask for it, how it is written on the declaration, and when it applies. */
@@ -37,25 +37,25 @@ export const isHouse: When = (d) => d.kind === 'house';
 export const isRepresented: When = (d) => Boolean(d.represented);
 export const isExempt: When = (d) => d.exempt === 'yes';
 export const livesAbroad: When = (d) => d.owner1_lives === 'abroad';
-export const not = (when: When): When => (d) => !when(d);
+export const negateCondition = (when: When): When => (d) => !when(d);
 const isFlat: When = (d) => d.kind === 'flat';
 
-const yesNo = [opt('yes', 'Da'), opt('no', 'Nu')];
-const none = (label: string): Option => ({ ...opt('none', label), exclusive: true });
+const yesNo = [createOption('yes', 'Da'), createOption('no', 'Nu')];
+const createNoneOption = (label: string): Option => ({ ...createOption('none', label), exclusive: true });
 
 /** An answer that is only written on paper, never asked. */
-const written = (place: string, get: (data: Data) => string | undefined): Field =>
-  ({ key: `paper_${place}`, label: place, pdf: place, derive: { when: always, get } });
-const ticked = (place: string, when: When): Field =>
-  ({ key: `paper_${place}`, label: place, type: 'choice', options: [opt('yes', 'Da', place)], derive: { when: always, get: (d) => (when(d) ? 'yes' : undefined) } });
+const createWrittenField = (place: string, get: (data: Data) => string | undefined): Field =>
+  ({ key: `paper_${place}`, label: place, pdf: place, derive: { when: isAlwaysTrue, get } });
+const createTickedField = (place: string, when: When): Field =>
+  ({ key: `paper_${place}`, label: place, type: 'choice', options: [createOption('yes', 'Da', place)], derive: { when: isAlwaysTrue, get: (d) => (when(d) ? 'yes' : undefined) } });
 /** A pair of Yes/No boxes; `undefined` ticks neither. */
-const tickedPair = (place: string, get: (data: Data) => boolean | undefined): Field => ({
-  key: `paper_${place}`, label: place, type: 'choice', options: [opt('yes', 'Da', `${place}_yes`), opt('no', 'Nu', `${place}_no`)],
-  derive: { when: always, get: (d) => ({ true: 'yes', false: 'no' })[String(get(d))] },
+const createTickedPair = (place: string, get: (data: Data) => boolean | undefined): Field => ({
+  key: `paper_${place}`, label: place, type: 'choice', options: [createOption('yes', 'Da', `${place}_yes`), createOption('no', 'Nu', `${place}_no`)],
+  derive: { when: isAlwaysTrue, get: (d) => ({ true: 'yes', false: 'no' })[String(get(d))] },
 });
 
 const formatDate = (iso = '') => (/^\d{4}-\d\d-\d\d$/.test(iso) ? iso.split('-').reverse().join('.') : undefined);
-const today = () => {
+const getToday = () => {
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 };
@@ -68,7 +68,7 @@ type Address = Partial<Record<(typeof INSIDE)[number] | 'postcode' | 'city' | 'c
 const isBucharest = (who: string): When => (d) => /^bucure[sșş]ti$/i.test(String(d[`${who}_county`] ?? '').trim());
 
 /** Street to apartment, and the postcode. `applies`: when it is asked at all. */
-const streetFields = (who: string, applies: When, self: boolean): Field[] => only(applies, [
+const createStreetFields = (who: string, applies: When, self: boolean): Field[] => showOnlyWhen(applies, [
   { key: `${who}_street`, label: 'Strada', w: 4, auto: self ? 'address-line1' : undefined, hint: 'Lăsați gol dacă localitatea nu are străzi.' },
   { key: `${who}_number`, label: 'Nr.', w: 2, req: true },
   { key: `${who}_building`, label: 'Bloc', w: 3 },
@@ -76,33 +76,33 @@ const streetFields = (who: string, applies: When, self: boolean): Field[] => onl
   { key: `${who}_floor`, label: 'Etaj', w: 3 },
   { key: `${who}_apartment`, label: 'Apart.', w: 3 },
 ]);
-const postcode = (who: string, applies: When, self: boolean): Field =>
+const createPostcodeField = (who: string, applies: When, self: boolean): Field =>
   ({ key: `${who}_postcode`, label: 'Cod poștal', w: 3, numeric: true, show: applies, auto: self ? 'postal-code' : undefined });
-const addressFields = (who: string, applies: When, self = false): Field[] => [
-  ...only(applies, [
+const createAddressFields = (who: string, applies: When, self = false): Field[] => [
+  ...showOnlyWhen(applies, [
     { key: `${who}_county`, label: 'Județul', w: 3, req: true, suggest: COUNTIES },
-    { key: `${who}_city`, label: 'Localitatea', w: 3, req: true, show: not(isBucharest(who)) },
+    { key: `${who}_city`, label: 'Localitatea', w: 3, req: true, show: negateCondition(isBucharest(who)) },
     { key: `${who}_sector`, label: 'Sectorul', w: 3, req: true, check: 'sector', numeric: true, show: isBucharest(who) },
   ]),
-  ...streetFields(who, applies, self),
-  postcode(who, applies, self),
+  ...createStreetFields(who, applies, self),
+  createPostcodeField(who, applies, self),
 ];
 
-const typedStreet = (d: Data, who: string): Address => Object.fromEntries([...INSIDE, 'postcode'].map((part) => [part, d[`${who}_${part}`]]));
-const typedAddress = (d: Data, who: string): Address => ({
-  ...typedStreet(d, who),
+const getTypedStreet = (d: Data, who: string): Address => Object.fromEntries([...INSIDE, 'postcode'].map((part) => [part, d[`${who}_${part}`]]));
+const getTypedAddress = (d: Data, who: string): Address => ({
+  ...getTypedStreet(d, who),
   ...(isBucharest(who)(d) ? { city: 'București', county: d[`${who}_sector`] ? `Sector ${d[`${who}_sector`]}` : undefined } : { city: d[`${who}_city`], county: d[`${who}_county`] }),
 });
 
 /** Writes an address in its places on paper. */
-const addressPlaces = (prefix: string, parts: (keyof Address)[], get: (data: Data) => Address): Field[] =>
-  parts.map((part) => written(`${prefix}_${part}`, (d) => get(d)[part]));
+const createAddressPlaces = (prefix: string, parts: (keyof Address)[], get: (data: Data) => Address): Field[] =>
+  parts.map((part) => createWrittenField(`${prefix}_${part}`, (d) => get(d)[part]));
 
 // ---- The home, and the table with a column for each kind of building
 
 const WALLS = [
-  opt('fired', 'Beton armat sau cărămidă arsă', undefined, 'Sau alt material obținut prin tratament termic sau chimic, de exemplu BCA'),
-  opt('raw', 'Lemn, piatră naturală, cărămidă nearsă sau vălătuci', undefined, 'Sau alt material netratat termic sau chimic, de exemplu chirpici'),
+  createOption('fired', 'Beton armat sau cărămidă arsă', undefined, 'Sau alt material obținut prin tratament termic sau chimic, de exemplu BCA'),
+  createOption('raw', 'Lemn, piatră naturală, cărămidă nearsă sau vălătuci', undefined, 'Sau alt material netratat termic sau chimic, de exemplu chirpici'),
 ];
 const INSTALLATIONS = ['water', 'sewage', 'electricity', 'heating'];
 const ROOMS: [value: string, label: string, hint: string, title: string][] = [
@@ -112,7 +112,7 @@ const ROOMS: [value: string, label: string, hint: string, title: string][] = [
 ];
 const hasRoom = (room: string): When => (d) => has(d, 'extras', room);
 
-const areaFields = (what: string, applies: When): Field[] => only(applies, [
+const createAreaFields = (what: string, applies: When): Field[] => showOnlyWhen(applies, [
   { key: `${what}_built`, label: 'Suprafața construită desfășurată (m²)', w: 3, check: 'number', numeric: true, req: (d) => !d[`${what}_usable`], hint: 'Toate nivelurile, cu tot cu pereți' },
   { key: `${what}_usable`, label: 'Suprafața utilă (m²)', w: 3, check: 'number', numeric: true, req: (d) => !d[`${what}_built`], hint: 'Fără pereți' },
 ]);
@@ -132,82 +132,82 @@ const hasAllInstallations = (d: Data, what: string): boolean | undefined => {
   return d[`${what}_installations`] ? d[`${what}_installations`] === 'yes' : undefined;
 };
 const table = Object.entries(COLUMNS).flatMap(([column, { what, applies }]) => [
-  tickedPair(`${column}_installations`, (d) => (applies(d) ? hasAllInstallations(d, what) : undefined)),
-  written(`${column}_usable`, (d) => (applies(d) ? d[`${what}_usable`] : undefined)),
-  written(`${column}_built`, (d) => (applies(d) ? d[`${what}_built`] : undefined)),
+  createTickedPair(`${column}_installations`, (d) => (applies(d) ? hasAllInstallations(d, what) : undefined)),
+  createWrittenField(`${column}_usable`, (d) => (applies(d) ? d[`${what}_usable`] : undefined)),
+  createWrittenField(`${column}_built`, (d) => (applies(d) ? d[`${what}_built`] : undefined)),
 ]);
 
-export function buildingTaxForm(office: Office): Form {
-  const homeAddress = (d: Data): Address => {
-    const { street, number, ...flat } = typedStreet(d, 'home');
+export function createBuildingTaxForm(office: Office): Form {
+  const getHomeAddress = (d: Data): Address => {
+    const { street, number, ...flat } = getTypedStreet(d, 'home');
     return { street, number, ...(isFlat(d) ? flat : {}), postcode: undefined, city: office.city, county: office.county };
   };
 
   // ---- Owners
 
   const hasOwner = (n: number): When => (d) => n === 1 || Number(d.coowners ?? 0) >= n - 1;
-  const ownAddress = (d: Data, who: string): Address => {
-    if (d[`${who}_lives`] === 'home') return { ...homeAddress(d), postcode: d[`${who}_postcode`] };
-    if (d[`${who}_lives`] === 'owner1') return ownAddress(d, 'owner1');
-    return d[`${who}_lives`] === 'other' ? typedAddress(d, who) : {};
+  const getOwnAddress = (d: Data, who: string): Address => {
+    if (d[`${who}_lives`] === 'home') return { ...getHomeAddress(d), postcode: d[`${who}_postcode`] };
+    if (d[`${who}_lives`] === 'owner1') return getOwnAddress(d, 'owner1');
+    return d[`${who}_lives`] === 'other' ? getTypedAddress(d, who) : {};
   };
-  const mailAddress = (d: Data, who: string): Address => {
+  const getMailAddress = (d: Data, who: string): Address => {
     const choice = d[`${who}_mail`];
-    if (choice === 'own') return ownAddress(d, who);
-    if (choice === 'home') return homeAddress(d);
-    if (choice === 'owner1') return mailAddress(d, 'owner1');
-    return choice === 'other' ? { ...typedStreet(d, `${who}_mail`), city: d[`${who}_mail_city`] } : {};
+    if (choice === 'own') return getOwnAddress(d, who);
+    if (choice === 'home') return getHomeAddress(d);
+    if (choice === 'owner1') return getMailAddress(d, 'owner1');
+    return choice === 'other' ? { ...getTypedStreet(d, `${who}_mail`), city: d[`${who}_mail_city`] } : {};
   };
   /** The mail address has no place for the county, so the sector goes next to the city. */
-  const mailLine = (d: Data, who: string): Address => {
-    const address = mailAddress(d, who);
+  const getMailLine = (d: Data, who: string): Address => {
+    const address = getMailAddress(d, who);
     return /^sector/i.test(address.county ?? '') ? { ...address, city: `${address.city}, ${address.county}` } : address;
   };
 
-  const ownerPlaces = (n: number): Field[] => {
+  const createOwnerPlaces = (n: number): Field[] => {
     const who = `owner${n}`;
     const applies = hasOwner(n);
-    const asked = (get: (d: Data) => Address) => (d: Data) => (applies(d) ? get(d) : {});
+    const getIfApplies = (get: (d: Data) => Address) => (d: Data) => (applies(d) ? get(d) : {});
     return [
-      ...addressPlaces(who, [...INSIDE, 'postcode', 'city', 'county'], asked((d) => ownAddress(d, who))),
-      written(`${who}_country`, (d) => (applies(d) && ownAddress(d, who).city ? 'România' : undefined)),
-      ...addressPlaces(`${who}_mail`, [...INSIDE, 'postcode', 'city'], asked((d) => mailLine(d, who))),
-      ticked(`${who}_has_cnp`, (d) => applies(d) && !d[`${who}_noCnp`] && Boolean(d[`${who}_cnp`])),
+      ...createAddressPlaces(who, [...INSIDE, 'postcode', 'city', 'county'], getIfApplies((d) => getOwnAddress(d, who))),
+      createWrittenField(`${who}_country`, (d) => (applies(d) && getOwnAddress(d, who).city ? 'România' : undefined)),
+      ...createAddressPlaces(`${who}_mail`, [...INSIDE, 'postcode', 'city'], getIfApplies((d) => getMailLine(d, who))),
+      createTickedField(`${who}_has_cnp`, (d) => applies(d) && !d[`${who}_noCnp`] && Boolean(d[`${who}_cnp`])),
     ];
   };
-  const identity = (who: string, self: boolean): Field[] => [
+  const createIdentityFields = (who: string, self: boolean): Field[] => [
     { key: `${who}_lastName`, label: 'Numele', w: 3, req: true, pdf: `${who}_last_name`, auto: self ? 'family-name' : undefined },
     { key: `${who}_firstName`, label: 'Prenumele', w: 3, req: true, pdf: `${who}_first_name`, auto: self ? 'given-name' : undefined },
     { key: `${who}_cnp`, label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: `${who}_cnp`, show: (d) => !d[`${who}_noCnp`] },
     { key: `${who}_noCnp`, type: 'check', label: self ? 'Nu am CNP' : 'Nu are CNP', hint: 'Veți scrie codul fiscal de mână, pe declarația tipărită.' },
   ];
-  const contact = (n: number): Field[] => {
+  const createContactFields = (n: number): Field[] => {
     const who = `owner${n}`;
     const self = n === 1;
-    const elsewhere: When = (d) => d[`${who}_mail`] === 'other';
+    const isMailedElsewhere: When = (d) => d[`${who}_mail`] === 'other';
     return [
       { key: `${who}_mail`, type: 'choice', label: self ? 'Unde vreți să primiți scrisorile?' : 'Unde vrea să primească scrisorile?', req: true, options: [
-        { ...opt('own', 'La adresa din buletin'), show: (d) => d[`${who}_lives`] !== 'abroad' },
-        ...(self ? [{ ...opt('home', 'La locuința declarată'), show: (d: Data) => d.owner1_lives !== 'home' }] : [opt('owner1', 'La aceeași adresă ca dvs.')]),
-        opt('other', 'La altă adresă'),
+        { ...createOption('own', 'La adresa din buletin'), show: (d) => d[`${who}_lives`] !== 'abroad' },
+        ...(self ? [{ ...createOption('home', 'La locuința declarată'), show: (d: Data) => d.owner1_lives !== 'home' }] : [createOption('owner1', 'La aceeași adresă ca dvs.')]),
+        createOption('other', 'La altă adresă'),
       ] },
-      { key: `${who}_mail_city`, label: 'Localitatea', req: true, show: elsewhere, hint: 'Ex.: București, sector 3' },
-      ...streetFields(`${who}_mail`, elsewhere, false),
-      postcode(`${who}_mail`, elsewhere, false),
+      { key: `${who}_mail_city`, label: 'Localitatea', req: true, show: isMailedElsewhere, hint: 'Ex.: București, sector 3' },
+      ...createStreetFields(`${who}_mail`, isMailedElsewhere, false),
+      createPostcodeField(`${who}_mail`, isMailedElsewhere, false),
       { key: `${who}_emailOnly`, type: 'choice', label: self ? 'Sunteți de acord să primiți actele fiscale doar pe e-mail?' : 'Este de acord să primească actele fiscale doar pe e-mail?', req: true,
         hint: 'Pe formular: „actele administrative fiscale să-mi fie comunicate exclusiv la adresa de poștă electronică”.',
-        options: [opt('yes', 'Da', `${who}_email_only_yes`), opt('no', 'Nu', `${who}_email_only_no`)] },
+        options: [createOption('yes', 'Da', `${who}_email_only_yes`), createOption('no', 'Nu', `${who}_email_only_no`)] },
       ...(self && office.hasEmailReply ? [{
         key: 'emailReply', type: 'choice', label: 'Vreți răspunsul la această declarație pe e-mail?', req: true,
         hint: 'Dacă alegeți „Da”, declarați și că: anunțați primăria dacă se schimbă adresa de e-mail; sunteți de acord să vă trimită acolo informații, date personale, clarificări și completări; știți că nu răspunde dacă adresa este greșită sau serverul de e-mail nu merge.',
-        options: [opt('yes', 'Da', 'email_reply'), opt('no', 'Nu')],
+        options: [createOption('yes', 'Da', 'email_reply'), createOption('no', 'Nu')],
       } satisfies Field] : []),
       { key: `${who}_email`, label: 'E-mail', w: 3, check: 'email', pdf: `${who}_email`, auto: self ? 'email' : undefined, req: (d) => d[`${who}_emailOnly`] === 'yes' || (self && d.emailReply === 'yes') },
       { key: `${who}_phone`, label: 'Telefon', w: 3, check: 'phone', tel: true, pdf: `${who}_phone`, auto: self ? 'tel' : undefined },
     ];
   };
-  const share = (who: string, label: string): Field => ({ key: `${who}_share`, label, w: 3, hint: 'Ex.: 1/2. Lăsați gol dacă actul nu spune.' });
-  const coownerSteps = (n: number): Step[] => {
+  const createShareField = (who: string, label: string): Field => ({ key: `${who}_share`, label, w: 3, hint: 'Ex.: 1/2. Lăsați gol dacă actul nu spune.' });
+  const createCoownerSteps = (n: number): Step[] => {
     const who = `owner${n}`;
     const applies = hasOwner(n);
     const group = n === 2 ? 'Celălalt proprietar' : 'Al treilea proprietar';
@@ -215,32 +215,32 @@ export function buildingTaxForm(office: Office): Form {
       {
         group, title: n === 2 ? 'Cine este celălalt proprietar?' : 'Cine este al treilea proprietar?', show: applies,
         sections: [
-          { fields: only(applies, [...identity(who, false), share(who, 'Ce parte din locuință are?')]) },
-          { fields: only(applies, [{ key: `${who}_lives`, type: 'choice', label: 'Ce adresă are în buletin?', req: true, options: [
-            opt('owner1', 'Aceeași ca dvs.'), { ...opt('home', 'Locuința declarată'), show: (d) => d.owner1_lives !== 'home' }, opt('other', 'Altă adresă'),
+          { fields: showOnlyWhen(applies, [...createIdentityFields(who, false), createShareField(who, 'Ce parte din locuință are?')]) },
+          { fields: showOnlyWhen(applies, [{ key: `${who}_lives`, type: 'choice', label: 'Ce adresă are în buletin?', req: true, options: [
+            createOption('owner1', 'Aceeași ca dvs.'), { ...createOption('home', 'Locuința declarată'), show: (d) => d.owner1_lives !== 'home' }, createOption('other', 'Altă adresă'),
           ] }]) },
-          { fields: addressFields(who, (d) => applies(d) && d[`${who}_lives`] === 'other') },
+          { fields: createAddressFields(who, (d) => applies(d) && d[`${who}_lives`] === 'other') },
         ],
       },
-      { group, title: n === 2 ? 'Cum poate fi contactat celălalt proprietar?' : 'Cum poate fi contactat al treilea proprietar?', show: applies, sections: [{ fields: only(applies, contact(n)) }] },
+      { group, title: n === 2 ? 'Cum poate fi contactat celălalt proprietar?' : 'Cum poate fi contactat al treilea proprietar?', show: applies, sections: [{ fields: showOnlyWhen(applies, createContactFields(n)) }] },
     ];
   };
 
   // ---- The identity document of whoever signs
 
-  const identityDocument = (who: string, applies: When): Field[] => only(applies, [
+  const createIdentityDocumentFields = (who: string, applies: When): Field[] => showOnlyWhen(applies, [
     { key: `${who}_idType`, label: 'Ce act este?', type: 'select', req: true, options: ROMANIAN_IDS },
     { key: `${who}_idSeries`, label: 'Seria', w: 3, hint: 'Ex.: RK. Lăsați gol dacă nu are.' },
     { key: `${who}_idNumber`, label: 'Numărul', w: 3, req: true, hint: 'Ex.: 123456' },
     { key: `${who}_idIssuer`, label: 'Eliberat de', w: 3, req: true, hint: 'Instituția scrisă pe act. Ex.: SPCLEP' },
     { key: `${who}_idDate`, label: 'La data de', type: 'date', w: 3, req: true, hint: 'Începutul valabilității' },
   ]);
-  const signer = (d: Data) => (isRepresented(d) ? 'representative' : 'owner1');
+  const getSigner = (d: Data) => (isRepresented(d) ? 'representative' : 'owner1');
 
   // ---- Attached papers
 
-  const applicable = (d: Data) => office.papers.filter((p) => !p.show || p.show(d));
-  const paperLine = (line: number): Field => written(`paper${line}`, (d) => applicable(d)
+  const getApplicablePapers = (d: Data) => office.papers.filter((p) => !p.show || p.show(d));
+  const createPaperLine = (line: number): Field => createWrittenField(`paper${line}`, (d) => getApplicablePapers(d)
     .filter((p) => has(d, 'papers', p.value)).filter((_, i) => i % office.paperLines === line - 1).map((p) => p.onPaper).join(', ') || undefined);
 
   return {
@@ -257,25 +257,25 @@ export function buildingTaxForm(office: Office): Form {
         group: 'Locuința', title: 'Unde este locuința?',
         intro: `Doar pentru locuințe din ${office.area}. Dacă în clădire este și o firmă, fie și numai cu sediul, sau dacă o folosiți pentru altceva decât locuit, acest formular nu vi se potrivește: cereți declarația pe hârtie la ${office.name}.`,
         sections: [{ fields: [
-          { key: 'kind', type: 'choice', label: 'Ce declarați?', req: true, options: [opt('flat', 'Un apartament'), opt('house', 'O casă')] },
+          { key: 'kind', type: 'choice', label: 'Ce declarați?', req: true, options: [createOption('flat', 'Un apartament'), createOption('house', 'O casă')] },
           { key: 'home_street', label: 'Strada', w: 4, req: true, pdf: 'home_street' },
           { key: 'home_number', label: 'Nr.', w: 2, req: true, pdf: 'home_number' },
-          ...only(isFlat, [
+          ...showOnlyWhen(isFlat, [
             { key: 'home_building', label: 'Bloc', w: 3, pdf: 'home_building' },
             { key: 'home_entrance', label: 'Scara', w: 3, pdf: 'home_entrance' },
             { key: 'home_floor', label: 'Etaj', w: 3, pdf: 'home_floor', hint: 'Ex.: 3, sau P pentru parter' },
             { key: 'home_apartment', label: 'Apart.', w: 3, req: true, pdf: 'home_apartment' },
           ]),
-          ...(office.hasResidentialBox ? [ticked('residential', (d) => Boolean(d.kind))] : []),
+          ...(office.hasResidentialBox ? [createTickedField('residential', (d) => Boolean(d.kind))] : []),
         ] }],
       },
       {
         group: 'Locuința', title: 'Cum ați obținut-o?',
         sections: [{ fields: [
           { key: 'origin', type: 'choice', label: 'Cum a devenit a dvs.?', req: true, options: [
-            opt('bought', 'Am cumpărat-o', undefined, 'Luați datele din contractul de vânzare-cumpărare'),
-            opt('built', 'Am construit-o', undefined, 'Luați datele din procesul-verbal de recepție'),
-            opt('received', 'Am moștenit-o sau am primit-o', undefined, 'Luați datele din certificatul de moștenitor, actul de donație sau hotărârea judecătorească'),
+            createOption('bought', 'Am cumpărat-o', undefined, 'Luați datele din contractul de vânzare-cumpărare'),
+            createOption('built', 'Am construit-o', undefined, 'Luați datele din procesul-verbal de recepție'),
+            createOption('received', 'Am moștenit-o sau am primit-o', undefined, 'Luați datele din certificatul de moștenitor, actul de donație sau hotărârea judecătorească'),
           ] },
           { key: 'deedNumber', label: 'Numărul actului', w: 3, req: true, pdf: 'deed_number' },
           { key: 'deedDate', label: 'Data actului', type: 'date', long: true, w: 3, req: true, pdf: 'deed_date' },
@@ -287,24 +287,24 @@ export function buildingTaxForm(office: Office): Form {
         sections: [{ fields: [
           { key: 'home_walls', type: 'choice', label: 'Din ce sunt pereții exteriori?', req: true, options: WALLS },
           { key: 'installations', type: 'multi', label: 'Ce instalații are?', req: true, hint: 'Alegeți tot ce are.', options: [
-            opt('water', 'Apă'), opt('sewage', 'Canalizare'), opt('electricity', 'Electricitate'), opt('heating', 'Încălzire'), none('Nimic din listă'),
+            createOption('water', 'Apă'), createOption('sewage', 'Canalizare'), createOption('electricity', 'Electricitate'), createOption('heating', 'Încălzire'), createNoneOption('Nimic din listă'),
           ] },
           { key: 'home_year', label: 'Anul construirii', w: 3, req: true, check: 'number', numeric: true, pdf: 'home_year', hint: 'Îl găsiți de obicei în certificatul energetic.' },
           { key: 'bigBlock', type: 'choice', label: 'Este într-un bloc cu mai mult de 3 etaje și 8 apartamente?', req: true, show: isFlat,
-            options: [opt('yes', 'Da', 'big_block_yes'), opt('no', 'Nu', 'big_block_no')], derive: { when: isHouse, get: () => 'no' } },
+            options: [createOption('yes', 'Da', 'big_block_yes'), createOption('no', 'Nu', 'big_block_no')], derive: { when: isHouse, get: () => 'no' } },
         ] }],
       },
       {
         group: 'Locuința', title: 'Ce suprafață are?', intro: 'Scrieți ce găsiți în acte. Una dintre cele două suprafețe este de ajuns.',
         sections: [
-          { fields: areaFields('home', always) },
+          { fields: createAreaFields('home', isAlwaysTrue) },
           { fields: [{ key: 'extras', type: 'multi', label: 'Mai aveți ceva la aceeași adresă?', req: true, hint: 'Pe declarație, acestea se scriu separat de locuință.', options: [
-            none('Nu, nimic altceva'), ...ROOMS.map(([value, label, hint]) => opt(value, label, undefined, hint || undefined)),
+            createNoneOption('Nu, nimic altceva'), ...ROOMS.map(([value, label, hint]) => createOption(value, label, undefined, hint || undefined)),
           ] }] },
           ...ROOMS.map(([room, , , title]) => ({ title, fields: [
-            ...(room === 'annex' ? only(hasRoom(room), [{ key: 'annex_walls', type: 'choice', label: 'Din ce sunt pereții exteriori?', req: true, options: WALLS }]) : []),
-            ...only(hasRoom(room), [{ key: `${room}_installations`, type: 'choice', label: 'Are toate patru: apă, canalizare, electricitate și încălzire?', req: true, options: yesNo }]),
-            ...areaFields(room, hasRoom(room)),
+            ...(room === 'annex' ? showOnlyWhen(hasRoom(room), [{ key: 'annex_walls', type: 'choice', label: 'Din ce sunt pereții exteriori?', req: true, options: WALLS }]) : []),
+            ...showOnlyWhen(hasRoom(room), [{ key: `${room}_installations`, type: 'choice', label: 'Are toate patru: apă, canalizare, electricitate și încălzire?', req: true, options: yesNo }]),
+            ...createAreaFields(room, hasRoom(room)),
           ] })),
           { fields: table },
         ],
@@ -313,80 +313,80 @@ export function buildingTaxForm(office: Office): Form {
         group: 'Datele dvs.', title: 'Cine sunteți?',
         sections: [
           { fields: [
-            ...identity('owner1', true),
+            ...createIdentityFields('owner1', true),
             { key: 'coowners', type: 'choice', label: 'Mai are cineva locuința împreună cu dvs.?', req: true, hint: 'De exemplu soțul sau soția. Dacă sunteți mai mult de trei proprietari, este nevoie de încă o declarație pentru ceilalți.',
-              options: [opt('0', 'Nu'), opt('1', 'Încă o persoană'), opt('2', 'Încă două')] },
-            { ...share('owner1', 'Ce parte din locuință aveți dvs.?'), show: hasOwner(2) },
+              options: [createOption('0', 'Nu'), createOption('1', 'Încă o persoană'), createOption('2', 'Încă două')] },
+            { ...createShareField('owner1', 'Ce parte din locuință aveți dvs.?'), show: hasOwner(2) },
           ] },
           { fields: [{ key: 'represented', type: 'check', label: 'Completez pentru altcineva, ca împuternicit', hint: 'Scrieți peste tot datele proprietarului. Pe ale dvs. le cerem separat, mai târziu.' }] },
           { fields: [
-            ...[1, 2, 3].flatMap(ownerPlaces),
-            written('owner1_share', (d) => (d.coowners === '0' ? '100%' : hasOwner(2)(d) ? d.owner1_share : undefined)),
-            ...[2, 3].map((n) => written(`owner${n}_share`, (d) => (hasOwner(n)(d) ? d[`owner${n}_share`] : undefined))),
+            ...[1, 2, 3].flatMap(createOwnerPlaces),
+            createWrittenField('owner1_share', (d) => (d.coowners === '0' ? '100%' : hasOwner(2)(d) ? d.owner1_share : undefined)),
+            ...[2, 3].map((n) => createWrittenField(`owner${n}_share`, (d) => (hasOwner(n)(d) ? d[`owner${n}_share`] : undefined))),
           ] },
         ],
       },
       {
         group: 'Datele dvs.', title: 'Ce adresă aveți în buletin?',
         sections: [{ fields: [
-          { key: 'owner1_lives', type: 'choice', label: 'Adresa din buletin', req: true, options: [opt('home', 'Este chiar locuința declarată'), opt('other', 'Este altă adresă din România'), opt('abroad', 'Locuiesc în altă țară')] },
-          ...addressFields('owner1', (d) => d.owner1_lives === 'other', true).filter((f) => f.key !== 'owner1_postcode'),
-          postcode('owner1', (d) => d.owner1_lives === 'home' || d.owner1_lives === 'other', true),
+          { key: 'owner1_lives', type: 'choice', label: 'Adresa din buletin', req: true, options: [createOption('home', 'Este chiar locuința declarată'), createOption('other', 'Este altă adresă din România'), createOption('abroad', 'Locuiesc în altă țară')] },
+          ...createAddressFields('owner1', (d) => d.owner1_lives === 'other', true).filter((f) => f.key !== 'owner1_postcode'),
+          createPostcodeField('owner1', (d) => d.owner1_lives === 'home' || d.owner1_lives === 'other', true),
           { key: 'foreignAddress', label: 'Adresa completă, cu țara', req: true, show: livesAbroad, pdf: 'foreign_address' },
         ] }],
       },
       { group: 'Datele dvs.', title: 'Cum vă poate contacta primăria?', sections: [{ fields: [
-        ...contact(1),
+        ...createContactFields(1),
         ...(office.hasEmailReply ? [
-          ...['email_changes', 'email_consent', 'email_liability'].map((place) => ticked(place, (d) => d.emailReply === 'yes')),
-          { ...written('email_reply_address', (d) => (d.emailReply === 'yes' ? d.owner1_email : undefined)), check: 'email' as const },
+          ...['email_changes', 'email_consent', 'email_liability'].map((place) => createTickedField(place, (d) => d.emailReply === 'yes')),
+          { ...createWrittenField('email_reply_address', (d) => (d.emailReply === 'yes' ? d.owner1_email : undefined)), check: 'email' as const },
         ] : []),
       ] }] },
-      { group: 'Datele dvs.', title: 'Ce scrie pe actul dvs. de identitate?', show: not(isRepresented), sections: [{ fields: identityDocument('owner1', not(isRepresented)) }] },
-      ...coownerSteps(2),
-      ...coownerSteps(3),
+      { group: 'Datele dvs.', title: 'Ce scrie pe actul dvs. de identitate?', show: negateCondition(isRepresented), sections: [{ fields: createIdentityDocumentFields('owner1', negateCondition(isRepresented)) }] },
+      ...createCoownerSteps(2),
+      ...createCoownerSteps(3),
       {
         group: 'Împuternicitul', title: 'Cine este împuternicitul?', intro: 'Datele persoanei care semnează și depune declarația.', show: isRepresented,
         sections: [
-          { fields: only(isRepresented, [
+          { fields: showOnlyWhen(isRepresented, [
             { key: 'representative_lastName', label: 'Numele', w: 3, req: true, pdf: 'representative_last_name' },
             { key: 'representative_firstName', label: 'Prenumele', w: 3, req: true, pdf: 'representative_first_name' },
             { key: 'representative_cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: 'representative_cnp' },
             { key: 'representative_phone', label: 'Telefon', w: 3, check: 'phone', tel: true, pdf: 'representative_phone' },
             { key: 'representative_email', label: 'E-mail', w: 3, check: 'email', pdf: 'representative_email' },
           ]) },
-          { title: 'Actul de identitate', fields: identityDocument('representative', isRepresented) },
+          { title: 'Actul de identitate', fields: createIdentityDocumentFields('representative', isRepresented) },
           { fields: [
-            written('id_type', (d) => (d[`${signer(d)}_idNumber`] ? d[`${signer(d)}_idType`] : undefined)),
-            written('id_series', (d) => d[`${signer(d)}_idSeries`]),
-            written('id_number', (d) => d[`${signer(d)}_idNumber`]),
-            written('id_issuer', (d) => d[`${signer(d)}_idIssuer`]),
-            written('id_date', (d) => formatDate(d[`${signer(d)}_idDate`])),
+            createWrittenField('id_type', (d) => (d[`${getSigner(d)}_idNumber`] ? d[`${getSigner(d)}_idType`] : undefined)),
+            createWrittenField('id_series', (d) => d[`${getSigner(d)}_idSeries`]),
+            createWrittenField('id_number', (d) => d[`${getSigner(d)}_idNumber`]),
+            createWrittenField('id_issuer', (d) => d[`${getSigner(d)}_idIssuer`]),
+            createWrittenField('id_date', (d) => formatDate(d[`${getSigner(d)}_idDate`])),
           ] },
         ],
       },
       {
         group: 'Împuternicitul', title: 'Ce adresă are împuternicitul?', show: isRepresented,
         sections: [{ fields: [
-          ...addressFields('representative', isRepresented),
-          ...addressPlaces('representative', [...INSIDE, 'postcode', 'city', 'county'], (d) => (isRepresented(d) ? typedAddress(d, 'representative') : {})),
-          written('representative_country', (d) => (isRepresented(d) && typedAddress(d, 'representative').city ? 'România' : undefined)),
+          ...createAddressFields('representative', isRepresented),
+          ...createAddressPlaces('representative', [...INSIDE, 'postcode', 'city', 'county'], (d) => (isRepresented(d) ? getTypedAddress(d, 'representative') : {})),
+          createWrittenField('representative_country', (d) => (isRepresented(d) && getTypedAddress(d, 'representative').city ? 'România' : undefined)),
         ] }],
       },
       {
         group: 'Ultimele întrebări', title: 'Mai avem două întrebări',
         sections: [{ fields: [
-          { key: 'exempt', type: 'choice', label: 'Aveți dreptul la scutire sau reducere de impozit pentru locuință?', req: true, options: [opt('no', 'Nu', 'exempt_no'), opt('yes', 'Da', 'exempt_yes')] },
+          { key: 'exempt', type: 'choice', label: 'Aveți dreptul la scutire sau reducere de impozit pentru locuință?', req: true, options: [createOption('no', 'Nu', 'exempt_no'), createOption('yes', 'Da', 'exempt_yes')] },
           { key: 'exemptionShare', label: 'Cât este scutirea sau reducerea?', w: 3, show: isExempt, pdf: 'exemption_share', hint: 'Ex.: 100%' },
           { key: 'exemptionCapacity', label: 'În ce calitate o primiți?', w: 3, req: true, show: isExempt, pdf: 'exemption_capacity', hint: 'Ex.: persoană cu handicap grav' },
           { key: 'papers', type: 'multi', label: 'Ce acte atașați?', hint: 'Le trecem pe declarație.', req: true, options: office.papers.map((p) => ({ value: p.value, label: p.label, hint: p.hint, show: p.show })) },
-          ...Array.from({ length: office.paperLines }, (_, i) => paperLine(i + 1)),
+          ...Array.from({ length: office.paperLines }, (_, i) => createPaperLine(i + 1)),
         ] }],
       },
       {
         group: 'Gata', title: 'Descărcați declarația', final: true,
         sections: [{ title: 'Ultimul detaliu', fields: [
-          { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: today() }) },
+          { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getToday() }) },
           { key: 'signingDate', label: 'Data semnării', type: 'date', long: true, req: true, pdf: 'signing_date' },
         ] }],
       },
@@ -399,6 +399,6 @@ export function buildingTaxForm(office: Office): Form {
       ...(office.after ?? []),
       'Lăsați goale numărul de rol, registrul agricol, secțiunile V–VII și ultimul tabel, care este pentru organul fiscal.',
     ],
-    attachments: (d) => applicable(d).map((p) => (p.hint ? `${p.label}. ${p.hint}` : p.label)),
+    attachments: (d) => getApplicablePapers(d).map((p) => (p.hint ? `${p.label}. ${p.hint}` : p.label)),
   };
 }

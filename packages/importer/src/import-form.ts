@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { UnusablePdf, writeAnalysis } from './analyze.ts';
-import { ROOT, fail, formDir, fromUser, isId, workDir } from './paths.ts';
+import { ROOT, fail, getFormDir, resolveUserPath, isId, getWorkDir } from './paths.ts';
 
 const USAGE = 'Usage: pnpm import-form <file.pdf> [--id <english-id>] [--source <text or url>] [--analyze-only]';
 
@@ -27,14 +27,14 @@ function readArgs() {
 }
 const { values, positionals } = readArgs();
 if (positionals.length !== 1) fail(USAGE);
-const pdf = fromUser(positionals[0]);
+const pdf = resolveUserPath(positionals[0]);
 if (!existsSync(pdf)) fail(`No such file: ${pdf}`);
 const { id, source } = values;
 if (id && !isId(id)) fail(`--id must be lowercase English words joined by "-", like "child-raising-allowance", not "${id}".`);
-if (id && existsSync(formDir(id))) fail(`The form "${id}" already exists. Choose another --id, or edit packages/forms/forms/${id}/.`);
+if (id && existsSync(getFormDir(id))) fail(`The form "${id}" already exists. Choose another --id, or edit packages/forms/forms/${id}/.`);
 
 const slug = basename(pdf).replace(/\.pdf$/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const dir = workDir(id ?? (slug || 'form'));
+const dir = getWorkDir(id ?? (slug || 'form'));
 const template = join(dir, 'template.pdf');
 mkdirSync(dir, { recursive: true });
 if (pdf !== template) copyFileSync(pdf, template);
@@ -43,8 +43,8 @@ const work = relative(ROOT, dir);
 console.log(`Measuring ${basename(pdf)}...`);
 try {
   const { items, pages, warnings } = await writeAnalysis(template, dir);
-  const count = (kind: string) => items.filter((p) => p.kind === kind).length;
-  console.log(`${pages} pages: ${count('boxes')} rows of letter boxes, ${count('tick')} tick boxes, ${count('line')} lines.`);
+  const countPlaces = (kind: string) => items.filter((p) => p.kind === kind).length;
+  console.log(`${pages} pages: ${countPlaces('boxes')} rows of letter boxes, ${countPlaces('tick')} tick boxes, ${countPlaces('line')} lines.`);
   for (const w of warnings) console.log(`Note: ${w}`);
   console.log(`Written to ${work}/: layout.json, inventory.md and page-<n>.png (every place numbered).`);
 } catch (e) {

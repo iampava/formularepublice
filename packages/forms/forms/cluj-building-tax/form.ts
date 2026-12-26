@@ -3,9 +3,9 @@
 // Papers to bring: https://primariaclujnapoca.ro/taxe-si-impozite-locale/persoane-fizice/, "Luarea în evidență a clădirilor".
 // The template's own page break cuts the signature row in two, between pages 2 and 3.
 
-import { buildingTaxForm, isBuilt, isExempt, isHouse, isRepresented, livesAbroad, not } from '../bucharest-s5-building-tax/definition';
+import { createBuildingTaxForm, isBuilt, isExempt, isHouse, isRepresented, livesAbroad, negateCondition } from '../bucharest-s5-building-tax/definition';
 
-export default buildingTaxForm({
+export default createBuildingTaxForm({
   name: 'Primăria Cluj-Napoca',
   area: 'municipiul Cluj-Napoca',
   city: 'Cluj-Napoca',
@@ -15,7 +15,7 @@ export default buildingTaxForm({
   signAt: 'la sfârșitul paginii 2',
   paperLines: 9,
   papers: [
-    { value: 'deed', label: 'Actul prin care ați obținut locuința', onPaper: 'Actul de dobândire', show: not(isBuilt) },
+    { value: 'deed', label: 'Actul prin care ați obținut locuința', onPaper: 'Actul de dobândire', show: negateCondition(isBuilt) },
     { value: 'reception', label: 'Autorizația de construire și procesul-verbal de recepție', onPaper: 'Autorizația de construire și PV de recepție', show: isBuilt },
     { value: 'plan', label: 'Schița casei', onPaper: 'Schița construcției', hint: 'Cu toate nivelurile și dimensiunile exterioare. Pentru o casă nouă: memoriul tehnic', show: isHouse },
     { value: 'energy', label: 'Certificatul de performanță energetică', onPaper: 'Certificatul energetic', hint: 'Dacă ați cumpărat locuința sau ați construit-o', show: (d) => d.origin !== 'received' },

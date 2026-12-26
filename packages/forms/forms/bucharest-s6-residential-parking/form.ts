@@ -2,9 +2,9 @@
 // Source: https://taxelocale6.ro/impozite_taxe_primariesector6/formular-tip ("Declaratie parcare PF - vr 2026.pdf").
 // The list of papers and the ways to submit come from .../persoane-fizice on the same site.
 
-import { always, has, inBucharest, only, opt } from '@formulare/engine/kit';
+import { isAlwaysTrue, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
-import { ID_TYPES, dateParts, is, isFilled, joined, today, written } from '../land-tax/shared';
+import { ID_TYPES, getDateParts, is, isFilled, joinParts, getToday, createWrittenField } from '../land-tax/shared';
 
 const ID_SHORT: Record<string, string> = { CI: 'CI', BI: 'BI', passport: 'PAȘAP.' };
 const isOwnCar = is('carMode', 'owned');
@@ -18,16 +18,16 @@ const PAPERS: [value: string, label: string, hint: string | undefined, attach: s
   ['mandate', 'Împuternicirea', 'Dacă declarația este depusă de altcineva în numele dvs.', 'Împuternicirea'],
   ['other', 'Altceva', undefined, ''],
 ];
-const papers = (d: Data): string[] => PAPERS
+const getPapers = (d: Data): string[] => PAPERS
   .filter(([value, , , , show]) => has(d, 'papers', value) && (!show || show(d)))
   .map(([value, , , attach]) => (value === 'other' ? d.otherPaper ?? '' : attach)).filter(Boolean);
 
-const fullName = (d: Data) => joined([d.lastName, d.firstName], ' ');
+const getFullName = (d: Data) => joinParts([d.lastName, d.firstName], ' ');
 
 const form: Form = {
   prepare: ['Buletinul', 'Contractul pentru locul de parcare, încheiat cu Administrația Comercială Sector 6', 'Talonul mașinii'],
-  fileName: (d) => `declaratie-parcare-sector-6-${fullName(d) || 'resedinta'}`,
-  defaults: () => ({ idType: 'CI', signingDate: today() }),
+  fileName: (d) => `declaratie-parcare-sector-6-${getFullName(d) || 'resedinta'}`,
+  defaults: () => ({ idType: 'CI', signingDate: getToday() }),
   unused: ['office_number', 'office_date', 'home_street_continued', 'signature'], // filled in by the office; a second line for the street; signed by hand
   steps: [
     {
@@ -37,7 +37,7 @@ const form: Form = {
         { key: 'firstName', label: 'Prenumele', w: 3, req: true, pdf: 'first_name', auto: 'given-name' },
         { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: 'cnp' },
         { key: 'idType', label: 'Actul de identitate', type: 'select', req: true, options: ID_TYPES },
-        written('id_type', (d) => ID_SHORT[d.idType]),
+        createWrittenField('id_type', (d) => ID_SHORT[d.idType]),
         { key: 'idSeries', label: 'Seria', w: 2, pdf: 'id_series', hint: 'Dacă are' },
         { key: 'idNumber', label: 'Numărul', w: 4, req: true, pdf: 'id_number' },
         { key: 'phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'phone' },
@@ -49,8 +49,8 @@ const form: Form = {
       sections: [{ fields: [
         { key: 'inSector6', type: 'quick', label: 'Locuiesc în Sectorul 6', set: () => ({ home_city: 'București', home_sector: '6' }) },
         { key: 'home_city', label: 'Localitatea', w: 4, req: true, pdf: 'home_city' },
-        { key: 'home_sector', label: 'Sectorul', w: 2, req: true, check: 'sector', numeric: true, pdf: 'home_sector', show: inBucharest('home') },
-        { key: 'home_street', label: 'Strada', w: 4, req: inBucharest('home'), pdf: 'home_street', auto: 'address-line1' },
+        { key: 'home_sector', label: 'Sectorul', w: 2, req: true, check: 'sector', numeric: true, pdf: 'home_sector', show: isInBucharest('home') },
+        { key: 'home_street', label: 'Strada', w: 4, req: isInBucharest('home'), pdf: 'home_street', auto: 'address-line1' },
         { key: 'home_number', label: 'Nr.', w: 2, pdf: 'home_number' },
         { key: 'home_building', label: 'Bloc', w: 3, pdf: 'home_building' },
         { key: 'home_entrance', label: 'Scara', w: 3, pdf: 'home_entrance' },
@@ -63,7 +63,7 @@ const form: Form = {
       group: 'Parcarea', title: 'Ce loc de parcare aveți?', intro: 'Găsiți datele în contractul pentru locul de parcare.',
       sections: [{ fields: [
         { key: 'spaceIsHome', type: 'quick', label: 'Este la blocul meu', show: isFilled('home_street'), set: (d) => ({
-          spaceAddress: joined([joined([d.home_street, d.home_number && `nr. ${d.home_number}`], ' '), d.home_building && `bl. ${d.home_building}`]) }) },
+          spaceAddress: joinParts([joinParts([d.home_street, d.home_number && `nr. ${d.home_number}`], ' '), d.home_building && `bl. ${d.home_building}`]) }) },
         { key: 'spaceAddress', label: 'Unde este?', req: true, pdf: 'space_address', hint: 'Strada, numărul și blocul' },
         { key: 'spaceLot', label: 'Numărul parcajului', w: 3, pdf: 'space_lot' },
         { key: 'spaceNumber', label: 'Numărul locului', w: 3, req: true, pdf: 'space_number' },
@@ -78,39 +78,39 @@ const form: Form = {
           { key: 'carMake', label: 'Marca', w: 3, req: true, pdf: 'car_make', hint: 'Ex.: Dacia Logan' },
           { key: 'carChassis', label: 'Seria de caroserie', req: true, pdf: 'car_chassis', hint: 'Se mai numește serie de șasiu sau VIN. De obicei are 17 caractere.' },
           { key: 'carMode', type: 'choice', label: 'A cui este mașina?', req: true, options: [
-            opt('owned', 'A mea', 'car_owned'),
-            opt('leased', 'În leasing', 'car_leased'),
-            opt('borrowed', 'A altcuiva', 'car_borrowed', 'O folosesc cu contract de comodat (împrumut)')] },
+            createOption('owned', 'A mea', 'car_owned'),
+            createOption('leased', 'În leasing', 'car_leased'),
+            createOption('borrowed', 'A altcuiva', 'car_borrowed', 'O folosesc cu contract de comodat (împrumut)')] },
         ] },
         { title: 'Proprietarul mașinii', fields: [
-          ...only(isOthersCar, [
+          ...showOnlyWhen(isOthersCar, [
             { key: 'carOwnerName', label: 'Numele proprietarului', req: true, hint: 'Persoana sau firma, de exemplu firma de leasing' },
             { key: 'carOwnerCode', label: 'CNP-ul sau CUI-ul proprietarului', req: true, hint: 'CNP pentru o persoană, CUI pentru o firmă' },
           ]),
-          written('car_owner_name', (d) => (isOwnCar(d) ? fullName(d) : isOthersCar(d) ? d.carOwnerName : undefined)),
-          written('car_owner_code', (d) => (isOwnCar(d) ? d.cnp : isOthersCar(d) ? d.carOwnerCode : undefined)),
+          createWrittenField('car_owner_name', (d) => (isOwnCar(d) ? getFullName(d) : isOthersCar(d) ? d.carOwnerName : undefined)),
+          createWrittenField('car_owner_code', (d) => (isOwnCar(d) ? d.cnp : isOthersCar(d) ? d.carOwnerCode : undefined)),
         ] },
       ],
     },
     {
       group: 'Actele', title: 'Ce acte depuneți cu declarația?', intro: 'Le trecem pe formular. Bifați doar ce depuneți.',
       sections: [{ fields: [
-        { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...opt(value, label, undefined, hint), show })) },
+        { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...createOption(value, label, undefined, hint), show })) },
         { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
         { key: 'papersNote', type: 'note', label: 'Contractul de parcare și talonul le poate obține și DGITL Sector 6, dar atunci răspunsul poate dura mai mult.' },
-        ...[1, 2, 3, 4, 5, 6].map((n): Field => written(`paper${n}`, (d) => papers(d)[n - 1])),
+        ...[1, 2, 3, 4, 5, 6].map((n): Field => createWrittenField(`paper${n}`, (d) => getPapers(d)[n - 1])),
       ] }],
     },
     {
       group: 'Gata', title: 'Descărcați declarația', final: true,
       sections: [{ title: 'Ultimele detalii', fields: [
         { key: 'electronicOnly', type: 'choice', label: 'Vreți să primiți actele de la taxe locale doar prin e-mail sau pe platforma online?', req: true,
-          options: [opt('yes', 'Da, doar așa', 'electronic_only'), opt('no', 'Nu')] },
-        { key: 'signingDate', label: 'Data semnării', type: 'date', req: true, show: always },
-        written('signing_day', (d) => dateParts(d.signingDate)?.day),
-        written('signing_month', (d) => dateParts(d.signingDate)?.month),
-        written('signing_year', (d) => dateParts(d.signingDate)?.year.slice(2)),
-        written('signing_name', fullName),
+          options: [createOption('yes', 'Da, doar așa', 'electronic_only'), createOption('no', 'Nu')] },
+        { key: 'signingDate', label: 'Data semnării', type: 'date', req: true, show: isAlwaysTrue },
+        createWrittenField('signing_day', (d) => getDateParts(d.signingDate)?.day),
+        createWrittenField('signing_month', (d) => getDateParts(d.signingDate)?.month),
+        createWrittenField('signing_year', (d) => getDateParts(d.signingDate)?.year.slice(2)),
+        createWrittenField('signing_name', getFullName),
       ] }],
     },
   ],
@@ -119,7 +119,7 @@ const form: Form = {
     'DGITL Sector 6 cere ca persoanele fizice să depună declarațiile online (Conectx, Avansis Online, ROePAS sau aplicația eSector6) ori prin poștă. Adresele sunt pe taxelocale6.ro, la „Persoane fizice”.',
     'Pentru întrebări: 021 413 77 90 sau asistenta@taxelocale6.ro.',
   ],
-  attachments: papers,
+  attachments: getPapers,
 };
 
 export default form;

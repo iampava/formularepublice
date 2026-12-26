@@ -1,7 +1,7 @@
 import { Controller, type ControllerRenderProps, useFormContext } from 'react-hook-form';
 import { CalendarCheck, Check, Info } from 'lucide-react';
 import { useState } from 'react';
-import { answer, isRequired, optionsFor } from '@formulare/engine/model';
+import { applyAnswer, isRequired, getOptionsFor } from '@formulare/engine/model';
 import type { Data, Field as FieldDefinition, Option, Value } from '@formulare/engine/types';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -45,7 +45,7 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
           onAnswer: (value) => {
             // One answer can suggest others (bank from IBAN), so apply whatever it changed.
             const before = getValues();
-            const after = answer(field, value, before);
+            const after = applyAnswer(field, value, before);
             for (const key of Object.keys(after)) if (key !== field.key && after[key] !== before[key]) setValue(key, after[key]);
             input.onChange(value);
           },
@@ -128,7 +128,7 @@ function DateInput({ id, input, onAnswer, invalid, describedBy }: ControlProps) 
 }
 
 function Select({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
-  const toOption = (o: Option) => <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>;
+  const renderOption = (o: Option) => <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>;
   return (
     <div className="[&>div]:w-full">
       <NativeSelect
@@ -144,8 +144,8 @@ function Select({ field, data, id, input, onAnswer, invalid, describedBy }: Cont
       >
         <NativeSelectOption value="">Alegeți…</NativeSelectOption>
         {field.options
-          ? optionsFor(field, data).map(toOption)
-          : field.groups?.map(([label, options]) => <NativeSelectOptGroup key={label} label={label}>{options.map(toOption)}</NativeSelectOptGroup>)}
+          ? getOptionsFor(field, data).map(renderOption)
+          : field.groups?.map(([label, options]) => <NativeSelectOptGroup key={label} label={label}>{options.map(renderOption)}</NativeSelectOptGroup>)}
       </NativeSelect>
     </div>
   );
@@ -164,13 +164,13 @@ function OptionCard({ id, option, children }: { id: string; option: Option; chil
 }
 
 /** Short answers sit side by side; longer ones get a column each. */
-const optionGrid = (options: Option[]) => (options.every((o) => o.label.length < 12 && !o.hint)
+const getOptionGridClass = (options: Option[]) => (options.every((o) => o.label.length < 12 && !o.hint)
   ? 'flex flex-wrap gap-3 [&>label]:min-w-28' : 'grid gap-3 sm:grid-cols-2');
 
 function Choice({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
-  const options = optionsFor(field, data);
+  const options = getOptionsFor(field, data);
   return (
-    <RadioGroup value={input.value ?? ''} onValueChange={onAnswer} onBlur={input.onBlur} aria-invalid={invalid} aria-describedby={describedBy} className={optionGrid(options)}>
+    <RadioGroup value={input.value ?? ''} onValueChange={onAnswer} onBlur={input.onBlur} aria-invalid={invalid} aria-describedby={describedBy} className={getOptionGridClass(options)}>
       {options.map((o, i) => (
         <OptionCard key={o.value} id={`${id}-${o.value}`} option={o}>
           <RadioGroupItem id={`${id}-${o.value}`} value={o.value} ref={i === 0 ? input.ref : undefined} aria-invalid={invalid} className="mt-0.5 size-5 bg-background shadow-none" />
@@ -181,7 +181,7 @@ function Choice({ field, data, id, input, onAnswer, invalid, describedBy }: Cont
 }
 
 function Multi({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
-  const options = optionsFor(field, data);
+  const options = getOptionsFor(field, data);
   const chosen: string[] = input.value ?? [];
   const exclusive = options.filter((o) => o.exclusive).map((o) => o.value);
   const toggle = (option: Option, on: boolean) => {
@@ -189,7 +189,7 @@ function Multi({ field, data, id, input, onAnswer, invalid, describedBy }: Contr
     onAnswer(on ? [...rest, option.value] : rest);
   };
   return (
-    <div data-slot="checkbox-group" className={optionGrid(options)}>
+    <div data-slot="checkbox-group" className={getOptionGridClass(options)}>
       {options.map((o, i) => (
         <OptionCard key={o.value} id={`${id}-${o.value}`} option={o}>
           <Checkbox

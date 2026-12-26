@@ -23,8 +23,8 @@ const PALE = 205; // also light grey boxes, but not tinted backgrounds
 const MAX_LINE = 1.8; // thicker strokes are frames and decoration
 const CELL = [7, 26] as const; // width of one letter box
 
-const range = (n: number) => Array.from({ length: n }, (_, i) => i);
-const overlap = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0);
+const createRange = (n: number) => Array.from({ length: n }, (_, i) => i);
+const getOverlap = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0);
 
 // ---- Lines and boxes that are drawn
 
@@ -39,7 +39,7 @@ function flip({ bits, rows, cols }: Mask): Mask {
 }
 
 /** Straight strokes along the rows of an image, at most `maxThick` pixels thick. */
-function strokes({ bits, rows, cols }: Mask, minLength: number, maxThick: number): Run[] {
+function findStrokes({ bits, rows, cols }: Mask, minLength: number, maxThick: number): Run[] {
   const done: Run[] = [];
   let open: Run[] = [];
   for (let r = 0; r <= rows; r++) {
@@ -49,7 +49,7 @@ function strokes({ bits, rows, cols }: Mask, minLength: number, maxThick: number
       const from = c;
       while (c < cols && bits[r * cols + c]) c++;
       if (c - from < minLength) continue;
-      const same = open.find((s) => overlap(s.from, s.to, from, c) > 0.7 * Math.max(s.to - s.from, c - from));
+      const same = open.find((s) => getOverlap(s.from, s.to, from, c) > 0.7 * Math.max(s.to - s.from, c - from));
       if (same) {
         open.splice(open.indexOf(same), 1);
         next.push({ from: Math.min(same.from, from), to: Math.max(same.to, c), first: same.first, last: r });
@@ -62,19 +62,19 @@ function strokes({ bits, rows, cols }: Mask, minLength: number, maxThick: number
 }
 
 /** Horizontal lines made of many short dashes or dots. */
-function dashed({ bits, rows, cols }: Mask, scale: number): Run[] {
-  const ink = (r: number, c: number) => bits[r * cols + c] === 1;
+function findDashedLines({ bits, rows, cols }: Mask, scale: number): Run[] {
+  const hasInk = (r: number, c: number) => bits[r * cols + c] === 1;
   const gap = 3.5 * scale;
-  const clear = (r: number, from: number, to: number) => range(Math.ceil((to - from) / 2)).every((i) => !ink(r, from + i * 2));
+  const clear = (r: number, from: number, to: number) => createRange(Math.ceil((to - from) / 2)).every((i) => !hasInk(r, from + i * 2));
   const found: Run[] = [];
   for (let r = 2 * scale; r < rows - 2 * scale; r++) {
     let from = -1, end = -1, pieces = 0;
     for (let c = 0; c <= cols; c++) {
-      const on = c < cols && ink(r, c);
-      if (on && (c === 0 || !ink(r, c - 1))) { if (from < 0) from = c; pieces++; }
+      const on = c < cols && hasInk(r, c);
+      if (on && (c === 0 || !hasInk(r, c - 1))) { if (from < 0) from = c; pieces++; }
       if (on) { end = c; continue; }
       if (from < 0 || (c < cols && c - end < gap)) continue;
-      const taken = found.some((f) => r - f.last < 2 * scale && overlap(f.from, f.to, from, end) > 0);
+      const taken = found.some((f) => r - f.last < 2 * scale && getOverlap(f.from, f.to, from, end) > 0);
       if (!taken && pieces >= 8 && end - from > 20 * scale && (end - from) / pieces < 2 * gap && clear(r - 2 * scale, from, end) && clear(r + 2 * scale, from, end)) {
         found.push({ from, to: end + 1, first: r, last: r });
       }
@@ -86,10 +86,10 @@ function dashed({ bits, rows, cols }: Mask, scale: number): Run[] {
 }
 
 /** Connected areas without ink, small enough to be a box or a table cell. */
-function regions({ bits, rows, cols }: Mask, scale: number): Region[] {
+function findRegions({ bits, rows, cols }: Mask, scale: number): Region[] {
   const parent: number[] = [];
   const area: { x0: number; x1: number; top: number; bottom: number; n: number }[] = [];
-  const root = (i: number) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+  const findRoot = (i: number) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
   let above: [number, number, number][] = [];
   for (let r = 0; r < rows; r++) {
     const row: typeof above = [];
@@ -103,7 +103,7 @@ function regions({ bits, rows, cols }: Mask, scale: number): Region[] {
       area.push({ x0: from, x1: c, top: r, bottom: r + 1, n: c - from });
       while (k < above.length && above[k][1] <= from) k++;
       for (let j = k; j < above.length && above[j][0] < c; j++) {
-        const [a, b] = [root(id), root(above[j][2])];
+        const [a, b] = [findRoot(id), findRoot(above[j][2])];
         if (a === b) continue;
         parent[a] = b;
         const [p, q] = [area[a], area[b]];
@@ -119,7 +119,7 @@ function regions({ bits, rows, cols }: Mask, scale: number): Region[] {
 }
 
 /** Ink that is at least 3 pixels thick: ignores hairlines and the dotted shadows of scanned pages. */
-function solid({ bits, rows, cols }: Mask): Mask {
+function findSolidAreas({ bits, rows, cols }: Mask): Mask {
   // Shrink (keep pixels whose 3x3 surroundings are all ink), then grow back.
   const spread = (src: Uint8Array, value: 0 | 1) => {
     const out = src.slice();
@@ -133,35 +133,35 @@ function solid({ bits, rows, cols }: Mask): Mask {
 }
 
 /** Is a pale stroke only the blurred edge of a dark one, or the drop shadow of a small box? */
-const ghost = (distance: number, dark0: number, dark1: number, pale0: number, pale1: number) =>
-  (Math.abs(distance) < 1.2 && overlap(dark0, dark1, pale0, pale1) > 0.5 * (pale1 - pale0))
+const isGhost = (distance: number, dark0: number, dark1: number, pale0: number, pale1: number) =>
+  (Math.abs(distance) < 1.2 && getOverlap(dark0, dark1, pale0, pale1) > 0.5 * (pale1 - pale0))
   || (Math.abs(distance) < 3.5 && dark1 - dark0 < 40 && pale0 > dark0 - 4 && pale1 < dark1 + 4);
 
-function drawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place[] {
+function findDrawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place[] {
   const { lum, width, height, scale, left, top } = raster;
-  const inkBelow = (level: number): Mask => ({ bits: lum.map((v) => Number(v < level)), rows: height, cols: width });
-  const [strict, faint] = [inkBelow(DARK), inkBelow(PALE)];
-  const px = (c: number) => left + c / scale;
-  const py = (r: number) => top - r / scale;
+  const getInkBelow = (level: number): Mask => ({ bits: lum.map((v) => Number(v < level)), rows: height, cols: width });
+  const [strict, faint] = [getInkBelow(DARK), getInkBelow(PALE)];
+  const convertToPageX = (c: number) => left + c / scale;
+  const convertToPageY = (r: number) => top - r / scale;
 
   const horizontal: Stroke[] = [];
   const vertical: Stroke[] = [];
   for (const dark of picture ? [true] : [true, false]) { // in a scan, pale ink is mostly noise
     const ink = dark ? strict : { ...faint, bits: faint.bits.map((v, i) => v & ~strict.bits[i]) };
-    const across = [...strokes(ink, 7 * scale, MAX_LINE * scale), ...(dark ? [] : dashed(ink, scale))]
-      .map((s): Stroke => ({ x0: px(s.from), x1: px(s.to), top: py(s.first), bottom: py(s.last + 1), dark }));
-    const down = strokes(flip(ink), 2.2 * scale, MAX_LINE * scale)
-      .map((s): Stroke => ({ x0: px(s.first), x1: px(s.last + 1), top: py(s.from), bottom: py(s.to), dark }));
-    horizontal.push(...across.filter((s) => dark || !horizontal.some((d) => d.dark && ghost(d.top - s.top, d.x0, d.x1, s.x0, s.x1))));
-    vertical.push(...down.filter((s) => dark || !vertical.some((d) => d.dark && ghost(d.x0 - s.x0, d.bottom, d.top, s.bottom, s.top))));
+    const across = [...findStrokes(ink, 7 * scale, MAX_LINE * scale), ...(dark ? [] : findDashedLines(ink, scale))]
+      .map((s): Stroke => ({ x0: convertToPageX(s.from), x1: convertToPageX(s.to), top: convertToPageY(s.first), bottom: convertToPageY(s.last + 1), dark }));
+    const down = findStrokes(flip(ink), 2.2 * scale, MAX_LINE * scale)
+      .map((s): Stroke => ({ x0: convertToPageX(s.first), x1: convertToPageX(s.last + 1), top: convertToPageY(s.from), bottom: convertToPageY(s.to), dark }));
+    horizontal.push(...across.filter((s) => dark || !horizontal.some((d) => d.dark && isGhost(d.top - s.top, d.x0, d.x1, s.x0, s.x1))));
+    vertical.push(...down.filter((s) => dark || !vertical.some((d) => d.dark && isGhost(d.x0 - s.x0, d.bottom, d.top, s.bottom, s.top))));
   }
 
-  const textIn = (x0: number, x1: number, y0: number, y1: number) =>
+  const getTextIn = (x0: number, x1: number, y0: number, y1: number) =>
     chars.filter((c) => c.c.trim() && c.x + c.w / 2 > x0 && c.x + c.w / 2 < x1 && c.y + c.size * 0.3 > y0 && c.y + c.size * 0.3 < y1);
 
   /** No writing there, neither as text nor in a picture of text. */
-  const blank = (x0: number, x1: number, y0: number, y1: number) => {
-    if (textIn(x0, x1, y0, y1).length) return false;
+  const isBlank = (x0: number, x1: number, y0: number, y1: number) => {
+    if (getTextIn(x0, x1, y0, y1).length) return false;
     let n = 0;
     const [c0, c1, r0, r1] = [(x0 + 1 - left) * scale, (x1 - 1 - left) * scale, (top - y1) * scale, (top - y0 - 1) * scale].map(Math.round);
     for (let r = Math.max(r0, 0); r < r1; r++) for (let c = Math.max(c0, 0); c < c1; c++) n += strict.bits[r * width + c];
@@ -187,7 +187,7 @@ function drawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place[] {
         for (let mean = pitch; ;) {
           const from = chain[chain.length - 1].x;
           const next = ticks.find((t) => Math.abs(t.x - from - mean) < 0.12 * mean) // one tick may be hidden
-            ?? ticks.find((t) => chain.length > 2 && Math.abs(t.x - from - 2 * mean) < 0.12 * mean && blank(from, t.x, base.top, base.top + 10));
+            ?? ticks.find((t) => chain.length > 2 && Math.abs(t.x - from - 2 * mean) < 0.12 * mean && isBlank(from, t.x, base.top, base.top + 10));
           if (!next) break;
           chain.push(next);
           mean = (next.x - chain[0].x) / Math.round((next.x - chain[0].x) / mean);
@@ -203,15 +203,15 @@ function drawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place[] {
         cells = Math.round((x1 - x0) / pitch);
         const exact = (x1 - x0) / cells;
         // The outermost tick can be hidden: the line still shows how far the boxes go.
-        const oneMore = (room: number) => best[1].dark === base.dark && Math.abs(room / exact - 1) < 0.2;
-        if (oneMore(x0 - base.x0) && blank(x0 - exact, x0, base.top, base.top + 10)) { x0 -= exact; cells++; }
-        if (oneMore(base.x1 - x1) && blank(x1, x1 + exact, base.top, base.top + 10)) { x1 += exact; cells++; }
+        const fitsOneMore = (room: number) => best[1].dark === base.dark && Math.abs(room / exact - 1) < 0.2;
+        if (fitsOneMore(x0 - base.x0) && isBlank(x0 - exact, x0, base.top, base.top + 10)) { x0 -= exact; cells++; }
+        if (fitsOneMore(base.x1 - x1) && isBlank(x1, x1 + exact, base.top, base.top + 10)) { x1 += exact; cells++; }
       }
       const h = Math.min(best[1].h, 20);
       used.add(base);
-      const filled = range(cells).map((n) => x0 + (n * (x1 - x0)) / cells).filter((x) => {
+      const filled = createRange(cells).map((n) => x0 + (n * (x1 - x0)) / cells).filter((x) => {
         const end = x + (x1 - x0) / cells;
-        return textIn(x, end, base.top, base.top + Math.max(h, 8)).length || !blank(x, end, base.top, base.top + h - 2);
+        return getTextIn(x, end, base.top, base.top + Math.max(h, 8)).length || !isBlank(x, end, base.top, base.top + h - 2);
       }).length;
       if (filled <= cells / 2) boxes.push({ kind: 'boxes', x: x0, y: base.top, w: x1 - x0, h, cells });
       i = ticks.indexOf(best[best.length - 1]);
@@ -220,16 +220,16 @@ function drawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place[] {
 
   // Tick boxes and empty table cells: closed shapes with nothing in them.
   const closed: Place[] = [];
-  for (const ink of [solid(strict), strict, ...(picture ? [] : [faint])]) {
-    for (const r of regions(ink, scale)) {
-      const place = { x: px(r.x0), y: py(r.bottom), w: (r.x1 - r.x0) / scale, h: (r.bottom - r.top) / scale };
+  for (const ink of [findSolidAreas(strict), strict, ...(picture ? [] : [faint])]) {
+    for (const r of findRegions(ink, scale)) {
+      const place = { x: convertToPageX(r.x0), y: convertToPageY(r.bottom), w: (r.x1 - r.x0) / scale, h: (r.bottom - r.top) / scale };
       const [cx, cy] = [place.x + place.w / 2, place.y + place.h / 2];
-      const inside = (p: Place) => overlap(p.x, p.x + p.w, place.x, place.x + place.w) > 1 && overlap(p.y, p.y + p.h, place.y, place.y + place.h) > 1;
+      const isInside = (p: Place) => getOverlap(p.x, p.x + p.w, place.x, place.x + place.w) > 1 && getOverlap(p.y, p.y + p.h, place.y, place.y + place.h) > 1;
       const kind = place.w <= 26 && place.h <= 20 ? 'tick' : 'line';
       if (kind === 'line' && (r.fill < 0.97 || place.h < 8 || place.w < 26)) continue;
       if (kind === 'tick' && (r.fill < 0.4 || place.w / place.h > 3 || place.h / place.w > 2)) continue;
-      if (textIn(place.x, place.x + place.w, place.y - 2, place.y + place.h).length) continue;
-      if (closed.some(inside) || boxes.some((b) => inside(b) && (b.cells! > 1 || kind === 'line') && (kind === 'line' || (cx > b.x && cx < b.x + b.w && cy > b.y)))) continue;
+      if (getTextIn(place.x, place.x + place.w, place.y - 2, place.y + place.h).length) continue;
+      if (closed.some(isInside) || boxes.some((b) => isInside(b) && (b.cells! > 1 || kind === 'line') && (kind === 'line' || (cx > b.x && cx < b.x + b.w && cy > b.y)))) continue;
       closed.push({ kind, ...place, closed: true, pointed: kind === 'tick' && r.fill < 0.65 });
     }
   }
@@ -241,26 +241,26 @@ function drawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place[] {
     const length = l.x1 - l.x0;
     if (used.has(l) || length < 20 || length > wide) return false;
     if (vertical.some((v) => v.x1 > l.x0 - 1.5 && v.x0 < l.x1 + 1.5 && v.top > l.bottom - 1 && v.bottom < l.top + 1)) return false;
-    const underlined = chars.filter((c) => c.c.trim() && c.y > l.bottom - 1 && c.y < l.top + 5).reduce((sum, c) => sum + Math.max(0, overlap(c.x, c.x + c.w, l.x0, l.x1)), 0);
+    const underlined = chars.filter((c) => c.c.trim() && c.y > l.bottom - 1 && c.y < l.top + 5).reduce((sum, c) => sum + Math.max(0, getOverlap(c.x, c.x + c.w, l.x0, l.x1)), 0);
     if (underlined > 0.3 * length) return false;
     // Pages that are pictures: look for writing in the pixels above the line.
     const [c0, c1, r1] = [Math.round((l.x0 - left) * scale), Math.round((l.x1 - left) * scale), Math.floor((top - l.top) * scale) - 3];
-    const busy = range(c1 - c0).filter((i) => range(5 * scale).some((j) => r1 - j > 0 && strict.bits[(r1 - j) * width + c0 + i])).length;
+    const busy = createRange(c1 - c0).filter((i) => createRange(5 * scale).some((j) => r1 - j > 0 && strict.bits[(r1 - j) * width + c0 + i])).length;
     // Pale lines with something right above or below are the dotted shadow of a frame.
     const r2 = Math.ceil((top - l.bottom) * scale) + 2;
-    const shadow = l.dark ? 0 : range(c1 - c0).filter((i) => range(2 * scale).some((j) => faint.bits[(r2 + j) * width + c0 + i] || faint.bits[(r1 - j) * width + c0 + i])).length;
+    const shadow = l.dark ? 0 : createRange(c1 - c0).filter((i) => createRange(2 * scale).some((j) => faint.bits[(r2 + j) * width + c0 + i] || faint.bits[(r1 - j) * width + c0 + i])).length;
     return busy < 0.25 * (c1 - c0) && shadow < 0.5 * (c1 - c0);
   }).map((l): Place => ({ kind: 'line', x: l.x0, y: l.top, w: l.x1 - l.x0, h: 12 }));
 
   // The blurred edge of black boxes can pass for a second, pale set.
-  const single = boxes.filter((b, i) => !boxes.some((o, j) => (o.w > b.w || (o.w === b.w && j < i)) && Math.abs(o.y - b.y) < 2 && overlap(o.x, o.x + o.w, b.x, b.x + b.w) > 0.5 * b.w));
-  return [...single.filter((b) => b.cells! > 1 || !ticks.some((t) => overlap(b.x, b.x + b.w, t.x, t.x + t.w) > 3 && overlap(b.y, b.y + b.h, t.y, t.y + t.h) > 1)), ...closed, ...lines];
+  const single = boxes.filter((b, i) => !boxes.some((o, j) => (o.w > b.w || (o.w === b.w && j < i)) && Math.abs(o.y - b.y) < 2 && getOverlap(o.x, o.x + o.w, b.x, b.x + b.w) > 0.5 * b.w));
+  return [...single.filter((b) => b.cells! > 1 || !ticks.some((t) => getOverlap(b.x, b.x + b.w, t.x, t.x + t.w) > 3 && getOverlap(b.y, b.y + b.h, t.y, t.y + t.h) > 1)), ...closed, ...lines];
 }
 
 // ---- Lines and boxes that are typed: ".....", "_____", "|_|_|_|", "[ ]", "□"
 
 /** Characters grouped by printed row, left to right. */
-export function textRows(chars: Char[]): Char[][] {
+export function getTextRows(chars: Char[]): Char[][] {
   const rows: Char[][] = [];
   for (const c of [...chars].sort((a, b) => b.y - a.y || a.x - b.x)) {
     const row = rows.findLast((r) => Math.abs(r[0].y - c.y) < 2.5);
@@ -274,15 +274,15 @@ const FILLER = `_${TOP_LINE}`;
 const SMALL_BOX = '\u25a1\u2610\u25fb\u25fd\u2b1c\u2750\u274f\u2751\u2752\u25c7\u25ca\uf0a8\uf06f\uf071\uf072\uf0a3';
 const TYPED = new RegExp(`[${FILLER}]*(?:\\|[${FILLER}]+)+\\|?|[${FILLER}]+\\||_{4,}|(?:[.·…‥] ?){3,}|\\[ {0,3}\\]|[${SMALL_BOX}]`, 'gu');
 
-function typedPlaces(chars: Char[]): { places: Place[]; rest: Char[] } {
+function findTypedPlaces(chars: Char[]): { places: Place[]; rest: Char[] } {
   const places: Place[] = [];
   const consumed = new Set<Char>();
-  const rows = textRows(chars);
-  const plain = (row: Char[]) => row.filter((c) => c.c.trim()).map((c) => c.c).join('');
+  const rows = getTextRows(chars);
+  const getRowText = (row: Char[]) => row.filter((c) => c.c.trim()).map((c) => c.c).join('');
   // Tables drawn with characters: their borders look like lines to write on.
-  const typedTable = rows.filter((row) => /^\|.*\|$/.test(plain(row))).length > 5;
+  const typedTable = rows.filter((row) => /^\|.*\|$/.test(getRowText(row))).length > 5;
   for (const row of rows) {
-    if (typedTable && /^[|_]*_{15}[|_]*$/.test(plain(row))) { row.forEach((c) => consumed.add(c)); continue; }
+    if (typedTable && /^[|_]*_{15}[|_]*$/.test(getRowText(row))) { row.forEach((c) => consumed.add(c)); continue; }
     // Overlapping duplicates (fake bold) would double every box; blanks between "_" carry no meaning.
     const line = row.filter((c, i) => !(i && c.c === row[i - 1].c && c.x - row[i - 1].x < 0.25 * c.w));
     // One UTF-16 unit per character, so that match positions are indexes in `line`.
@@ -321,9 +321,9 @@ function typedPlaces(chars: Char[]): { places: Place[]; rest: Char[] } {
 
 /** `picture`: the page is a scan or a drawing of a form, without real text. */
 export function detectPlaces(raster: Raster, chars: Char[], picture: boolean): { places: Place[]; text: Char[] } {
-  const typed = typedPlaces(chars);
-  const drawn = drawnPlaces(raster, typed.rest, picture)
+  const typed = findTypedPlaces(chars);
+  const drawn = findDrawnPlaces(raster, typed.rest, picture)
     // An "empty cell" that holds typed boxes or dots is just their frame.
-    .filter((d) => !typed.places.some((t) => overlap(d.x, d.x + d.w, t.x, t.x + t.w) > 2 && overlap(d.y - 1, d.y + d.h, t.y, t.y + t.h) > 2));
+    .filter((d) => !typed.places.some((t) => getOverlap(d.x, d.x + d.w, t.x, t.x + t.w) > 2 && getOverlap(d.y - 1, d.y + d.h, t.y, t.y + t.h) > 2));
   return { places: [...drawn, ...typed.places], text: typed.rest };
 }

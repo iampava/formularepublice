@@ -8,34 +8,34 @@ const UNITS = ['', 'unu', 'doi', 'trei', 'patru', 'cinci', 'șase', 'șapte', 'o
 const TENS = ['', '', 'douăzeci', 'treizeci', 'patruzeci', 'cincizeci', 'șaizeci', 'șaptezeci', 'optzeci', 'nouăzeci'];
 
 /** 1, 2 and 12 agree with what is counted: "doi lei", "două mii", "două milioane". */
-function unit(n: number, gender: Gender): string {
+function spellUnit(n: number, gender: Gender): string {
   if (n === 1 && gender === 'feminine') return 'una';
   if (n === 2 && gender !== 'masculine') return 'două';
   if (n === 12 && gender !== 'masculine') return 'douăsprezece';
   return UNITS[n];
 }
 
-function belowThousand(n: number, gender: Gender): string {
+function spellBelowThousand(n: number, gender: Gender): string {
   const hundreds = Math.floor(n / 100);
   const rest = n % 100;
-  const tens = rest < 20 ? unit(rest, gender) : [TENS[Math.floor(rest / 10)], unit(rest % 10, gender)].filter(Boolean).join(' și ');
-  return [hundreds === 1 ? 'o sută' : hundreds ? `${unit(hundreds, 'feminine')} sute` : '', tens].filter(Boolean).join(' ');
+  const tens = rest < 20 ? spellUnit(rest, gender) : [TENS[Math.floor(rest / 10)], spellUnit(rest % 10, gender)].filter(Boolean).join(' și ');
+  return [hundreds === 1 ? 'o sută' : hundreds ? `${spellUnit(hundreds, 'feminine')} sute` : '', tens].filter(Boolean).join(' ');
 }
 
 /** "19 mii", but "20 de mii" and "100 de mii". */
-const de = (n: number) => (n % 100 === 0 || n % 100 >= 20 ? 'de ' : '');
+const getDeParticle = (n: number) => (n % 100 === 0 || n % 100 >= 20 ? 'de ' : '');
 
-const group = (n: number, one: string, many: string, gender: Gender) =>
-  (n === 0 ? '' : n === 1 ? one : `${belowThousand(n, gender)} ${de(n)}${many}`);
+const spellGroup = (n: number, one: string, many: string, gender: Gender) =>
+  (n === 0 ? '' : n === 1 ? one : `${spellBelowThousand(n, gender)} ${getDeParticle(n)}${many}`);
 
 /** Whole numbers below a billion, counting something masculine such as "lei". */
-export const inWords = (n: number): string => (n === 0 ? 'zero' : [
-  group(Math.floor(n / 1e6), 'un milion', 'milioane', 'neuter'),
-  group(Math.floor(n / 1000) % 1000, 'o mie', 'mii', 'feminine'),
-  belowThousand(n % 1000, 'masculine'),
+export const spellNumber = (n: number): string => (n === 0 ? 'zero' : [
+  spellGroup(Math.floor(n / 1e6), 'un milion', 'milioane', 'neuter'),
+  spellGroup(Math.floor(n / 1000) % 1000, 'o mie', 'mii', 'feminine'),
+  spellBelowThousand(n % 1000, 'masculine'),
 ].filter(Boolean).join(' '));
 
-const counted = (n: number, one: string, many: string) => (n === 1 ? `un ${one}` : `${inWords(n)} ${n ? de(n) : ''}${many}`);
+const spellCount = (n: number, one: string, many: string) => (n === 1 ? `un ${one}` : `${spellNumber(n)} ${n ? getDeParticle(n) : ''}${many}`);
 
 /** [lei, bani], or undefined if it is not an amount we can write in words. */
 function split(typed: unknown): [number, number] | undefined {
@@ -46,15 +46,15 @@ function split(typed: unknown): [number, number] | undefined {
 }
 
 /** "12500,5" -> "douăsprezece mii cinci sute de lei și cincizeci de bani" */
-export function priceInWords(typed: unknown): string | undefined {
+export function spellPrice(typed: unknown): string | undefined {
   const parts = split(typed);
   if (!parts) return undefined;
   const [lei, bani] = parts;
-  return counted(lei, 'leu', 'lei') + (bani ? ` și ${counted(bani, 'ban', 'bani')}` : '');
+  return spellCount(lei, 'leu', 'lei') + (bani ? ` și ${spellCount(bani, 'ban', 'bani')}` : '');
 }
 
 /** "12500,5" -> "12.500,50" */
-export function priceInFigures(typed: unknown): string | undefined {
+export function formatPrice(typed: unknown): string | undefined {
   const parts = split(typed);
   if (!parts) return undefined;
   const [lei, bani] = parts;

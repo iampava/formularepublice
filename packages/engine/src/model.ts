@@ -1,8 +1,8 @@
 // Pure logic over a form definition + the user's answers. No DOM, no PDF.
 import type { Data, Field, Form, Step, Value } from './types';
-import * as validators from './validators';
+import { validators } from './validators';
 
-export const allFields = (form: Form) => form.steps.flatMap((s) => s.sections.flatMap((x) => x.fields));
+export const getAllFields = (form: Form) => form.steps.flatMap((s) => s.sections.flatMap((x) => x.fields));
 
 const isMirrored = (field: Field, data: Data) => Boolean(field.mirror?.when(data));
 
@@ -10,10 +10,10 @@ const isMirrored = (field: Field, data: Data) => Boolean(field.mirror?.when(data
 export const isVisible = (field: Field, data: Data): boolean =>
   !isMirrored(field, data) && !field.derive?.when(data) && (!field.show || field.show(data));
 
-export const optionsFor = (field: Field, data: Data) => (field.options ?? []).filter((o) => !o.show || o.show(data));
+export const getOptionsFor = (field: Field, data: Data) => (field.options ?? []).filter((o) => !o.show || o.show(data));
 
 /** Sets an answer and refreshes the suggestions it feeds, unless the user has changed those. Returns new data. */
-export function answer(field: Field, value: Value, data: Data): Data {
+export function applyAnswer(field: Field, value: Value, data: Data): Data {
   const next: Data = { ...data, [field.key]: value };
   if (field.fills) {
     const before = field.fills(String(data[field.key] ?? ''), data);
@@ -29,7 +29,7 @@ export function resolve(form: Form, field: Field, data: Data): Value {
   if (field.mirror?.when(data)) {
     const { key } = field.mirror;
     const from = typeof key === 'function' ? key(data) : key;
-    const source = allFields(form).find((f) => f.key === from);
+    const source = getAllFields(form).find((f) => f.key === from);
     if (!source) throw new Error(`Întrebare necunoscută: ${from}`);
     return resolve(form, source, data);
   }
@@ -37,7 +37,7 @@ export function resolve(form: Form, field: Field, data: Data): Value {
   if (!isVisible(field, data)) return undefined;
   const value = data[field.key];
   if (!Array.isArray(value)) return value;
-  const offered = optionsFor(field, data).map((o) => o.value);
+  const offered = getOptionsFor(field, data).map((o) => o.value);
   return value.filter((v) => offered.includes(v));
 }
 
@@ -54,7 +54,7 @@ export function keepFittingAnswers(
   /** Answers that may come from an older version of the form. */
   savedAnswers: Data,
 ): Data {
-  const fieldsByKey = new Map(allFields(form).map((field) => [field.key, field]));
+  const fieldsByKey = new Map(getAllFields(form).map((field) => [field.key, field]));
   return Object.fromEntries(Object.entries(savedAnswers).filter(([key, savedAnswer]) => {
     const field = fieldsByKey.get(key);
     return field == null || fitsField(field, savedAnswer);
@@ -63,10 +63,10 @@ export function keepFittingAnswers(
 
 export const isRequired = (field: Field, data: Data) => Boolean(typeof field.req === 'function' ? field.req(data) : field.req);
 
-export function errorFor(field: Field, data: Data): string {
+export function getErrorFor(field: Field, data: Data): string {
   if (!isVisible(field, data)) return '';
   let v = data[field.key];
-  if (Array.isArray(v)) v = v.filter((x) => optionsFor(field, data).some((o) => o.value === x));
+  if (Array.isArray(v)) v = v.filter((x) => getOptionsFor(field, data).some((o) => o.value === x));
   if (isEmpty(v)) {
     if (!isRequired(field, data)) return '';
     return field.options || field.groups ? 'Alegeți o variantă.' : 'Completați acest câmp.';
@@ -80,8 +80,8 @@ export function errorFor(field: Field, data: Data): string {
   return '';
 }
 
-export const stepErrors = (step: Step, data: Data) =>
-  step.sections.flatMap((s) => s.fields).map((field) => ({ field, error: errorFor(field, data) })).filter((e) => e.error);
+export const getStepErrors = (step: Step, data: Data) =>
+  step.sections.flatMap((s) => s.fields).map((field) => ({ field, error: getErrorFor(field, data) })).filter((e) => e.error);
 
 /** Whether a saved answer has the type its question gives, for example a list for a question with several choices. */
 function fitsField(

@@ -18,7 +18,7 @@ export function FormFinder({ forms }: { forms: (CardForm & { keywords: string })
     setFilter({ query: url.get(params.query) ?? '', city: url.get(params.city) ?? '', institution: url.get(params.institution) ?? '' });
   }, []);
 
-  const change = (part: Partial<Filter>) => {
+  const changeFilter = (part: Partial<Filter>) => {
     const next = { ...filter, ...part };
     setFilter(next);
     const url = new URL(location.href);
@@ -45,18 +45,18 @@ export function FormFinder({ forms }: { forms: (CardForm & { keywords: string })
           <Input
             type="search"
             value={filter.query}
-            onChange={(e) => change({ query: e.target.value })}
+            onChange={(e) => changeFilter({ query: e.target.value })}
             placeholder="Căutați: alocație, impozit, încălzire…"
             className="h-14 rounded-xl bg-muted pl-12 text-lg shadow-none focus-visible:bg-background md:text-lg"
           />
         </label>
-        <Choice label="Orașul" all="Toate orașele" options={CITIES} value={filter.city} onChange={(city) => change({ city })} />
-        <Choice label="Instituția" all="Toate instituțiile" options={institutions} value={filter.institution} onChange={(institution) => change({ institution })} />
+        <Choice label="Orașul" all="Toate orașele" options={CITIES} value={filter.city} onChange={(city) => changeFilter({ city })} />
+        <Choice label="Instituția" all="Toate instituțiile" options={institutions} value={filter.institution} onChange={(institution) => changeFilter({ institution })} />
       </div>
       <p role="status" className="mt-4 min-h-6 text-muted-foreground">
         {isFiltered && (total === 1 ? 'Un formular găsit.' : `${total} ${total >= 20 ? 'de ' : ''}formulare găsite.`)}
         {onlyNationwide && ` Pentru ${filter.city} avem deocamdată doar formulare valabile în toată țara.`}
-        {isFiltered && <button type="button" className="ml-3 font-medium text-foreground underline underline-offset-4" onClick={() => change(empty)}>Arată tot</button>}
+        {isFiltered && <button type="button" className="ml-3 font-medium text-foreground underline underline-offset-4" onClick={() => changeFilter(empty)}>Arată tot</button>}
       </p>
 
       {found.length > 0 && (

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { stepErrors } from '@formulare/engine/model';
+import { getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
@@ -10,34 +10,34 @@ const typical: Data = {
   name: 'Ana Popescu', cnp: '2900101221142', idNumber: '123456', quality: 'owner', home_county: 'București', home_sector: '6', home_street: 'Strada Florilor', home_number: '10',
   payBy: 'bank', iban: 'RO49AAAA1B31007593840000', bank: 'BCR', papers: ['identity', 'payment', 'mandate'], signingDate: '2026-03-15',
 };
-const textAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const ticks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target);
-const underlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—') && !String(m.target).endsWith('_strike')).map((m) => m.target).sort();
+const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
+const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target);
+const getUnderlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—') && !String(m.target).endsWith('_strike')).map((m) => m.target).sort();
 
 test('nothing is chosen until the user answers, apart from the usual identity card', () => {
-  assert.deepEqual(ticks(form.defaults()), []);
-  assert.deepEqual(underlines(form.defaults()), ['id_ci']);
+  assert.deepEqual(getTicks(form.defaults()), []);
+  assert.deepEqual(getUnderlines(form.defaults()), ['id_ci']);
 });
 
 test('a typical request is complete', () => {
-  assert.deepEqual(form.steps.flatMap((s) => stepErrors(s, typical)), []);
-  assert.deepEqual(ticks(typical), ['pay_bank']);
-  assert.deepEqual(underlines(typical), ['id_ci', 'paid_receipt', 'quality_owner']);
-  assert.equal(textAt(typical, 'reason'), 'AM PLĂTIT DE DOUĂ ORI ACEEAȘI SUMĂ');
-  assert.equal(textAt(typical, 'payment_document'), 'NR. 55 DIN 10.02.2026');
+  assert.deepEqual(form.steps.flatMap((s) => getStepErrors(s, typical)), []);
+  assert.deepEqual(getTicks(typical), ['pay_bank']);
+  assert.deepEqual(getUnderlines(typical), ['id_ci', 'paid_receipt', 'quality_owner']);
+  assert.equal(getTextAt(typical, 'reason'), 'AM PLĂTIT DE DOUĂ ORI ACEEAȘI SUMĂ');
+  assert.equal(getTextAt(typical, 'payment_document'), 'NR. 55 DIN 10.02.2026');
 });
 
 test('a card payment is written in words, as the paper has no word for it', () => {
   const online = { ...typical, paidBy: 'online' };
-  assert.deepEqual(underlines(online), ['id_ci', 'quality_owner']);
-  assert.equal(textAt(online, 'payment_document'), 'PLATĂ ONLINE CU CARDUL NR. 55 DIN 10.02.2026');
+  assert.deepEqual(getUnderlines(online), ['id_ci', 'quality_owner']);
+  assert.equal(getTextAt(online, 'payment_document'), 'PLATĂ ONLINE CU CARDUL NR. 55 DIN 10.02.2026');
 });
 
 test('answers for another way of payment stay off the paper', () => {
   const postal = { ...typical, payBy: 'postal', postalAddress: 'Strada Florilor 10' };
-  assert.equal(textAt(postal, 'iban'), undefined);
-  assert.equal(textAt(typical, 'postal_address'), undefined);
-  assert.equal(textAt(postal, 'postal_address'), 'STRADA FLORILOR 10');
+  assert.equal(getTextAt(postal, 'iban'), undefined);
+  assert.equal(getTextAt(typical, 'postal_address'), undefined);
+  assert.equal(getTextAt(postal, 'postal_address'), 'STRADA FLORILOR 10');
 });
 
 test('one tap copies the home address', () => {

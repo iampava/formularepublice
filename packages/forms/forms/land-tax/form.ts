@@ -3,9 +3,9 @@
 // The 30-day term and the list of papers come from https://taxelocale6.ro/impozite_taxe_primariesector6/persoane-fizice
 // The paper has 5 rows for land; we offer 3. Printed words to choose from are underlined.
 
-import { always, and, has, inBucharest, only, opt } from '@formulare/engine/kit';
+import { isAlwaysTrue, combineConditions, has, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
-import { ID_TYPES, address, dateParts, is, isFilled, joined, today, underline, villageOrSector, written } from './shared';
+import { ID_TYPES, createAddressQuestions, getDateParts, is, isFilled, joinParts, getToday, createUnderlineField, getVillageOrSector, createWrittenField } from './shared';
 
 const isRepresented: When = (d) => Boolean(d.represented);
 const ID_SHORT: Record<string, string> = { CI: 'CI', BI: 'BI', passport: 'PAȘAP.' };
@@ -31,12 +31,12 @@ const RARE_USES: Use[] = [
   { value: 'road', label: 'Drum sau cale ferată', areas: [['road_free', 'Drum, partea liberă (m²)'], ['road_occupied', 'Drum, partea ocupată (m²)']] },
   { value: 'unproductive', label: 'Teren neproductiv', areas: [['unproductive', 'Teren neproductiv (m²)']] },
 ];
-const useOption = ({ value, label, hint }: Use): Option => opt(value, label, undefined, hint);
+const createUseOption = ({ value, label, hint }: Use): Option => createOption(value, label, undefined, hint);
 
 /** The answers about one plot, under short names. */
 const usesPlot = (n: number, use: Use): When => (d) =>
   (RARE_USES.includes(use) ? has(d, `plot${n}_uses`, 'other') && has(d, `plot${n}_rareUses`, use.value) : has(d, `plot${n}_uses`, use.value));
-const areaFields = (n: number): Field[] => [...COMMON_USES, ...RARE_USES].flatMap((use) => use.areas.map(([column, label], i): Field => ({
+const createAreaFields = (n: number): Field[] => [...COMMON_USES, ...RARE_USES].flatMap((use) => use.areas.map(([column, label], i): Field => ({
   key: `plot${n}_area_${column}`, label, w: use.areas.length > 1 ? 3 : 6, check: 'number', numeric: true, pdf: `row${n}_area_${column}`, show: usesPlot(n, use),
   // With two columns for the same use, one of them is enough.
   req: use.areas.length === 1 || (i === 0 && ((d) => !isFilled(`plot${n}_area_${use.areas[1][0]}`)(d))),
@@ -44,120 +44,120 @@ const areaFields = (n: number): Field[] => [...COMMON_USES, ...RARE_USES].flatMa
 
 // ---- One plot: three screens
 
-const plotDate = (pdf: string, answer: string, applies: When): Field[] => {
-  const part = (get: (p: { day: string; month: string; year: string }) => string | undefined) => (d: Data) => {
-    const parts = applies(d) ? dateParts(d[answer]) : undefined;
+const createPlotDateFields = (pdf: string, answer: string, applies: When): Field[] => {
+  const getPart = (get: (p: { day: string; month: string; year: string }) => string | undefined) => (d: Data) => {
+    const parts = applies(d) ? getDateParts(d[answer]) : undefined;
     return parts && get(parts);
   };
   // "20" is printed. For earlier years it is struck through and the whole year is written.
   const isPrinted = (year: string) => year.startsWith('20');
   return [
-    written(`${pdf}_day`, part((p) => p.day)), written(`${pdf}_month`, part((p) => p.month)),
-    written(`${pdf}_year`, part((p) => (isPrinted(p.year) ? p.year.slice(2) : undefined))),
-    written(`${pdf}_strike`, part((p) => (isPrinted(p.year) ? undefined : '—'))),
-    written(`${pdf}_full_year`, part((p) => (isPrinted(p.year) ? undefined : p.year))),
+    createWrittenField(`${pdf}_day`, getPart((p) => p.day)), createWrittenField(`${pdf}_month`, getPart((p) => p.month)),
+    createWrittenField(`${pdf}_year`, getPart((p) => (isPrinted(p.year) ? p.year.slice(2) : undefined))),
+    createWrittenField(`${pdf}_strike`, getPart((p) => (isPrinted(p.year) ? undefined : '—'))),
+    createWrittenField(`${pdf}_full_year`, getPart((p) => (isPrinted(p.year) ? undefined : p.year))),
   ];
 };
 
 /** All plots of one declaration belong to the same tax office, so town and sector are asked once. */
-const plotSector = (d: Data) => (inBucharest('plot1')(d) && d.plot1_sector ? `Sector ${d.plot1_sector}` : undefined);
-const lastYearDigits = (year: string | undefined) => (/^\d{4}$/.test(year ?? '') ? year!.slice(2) : year);
+const getPlotSector = (d: Data) => (isInBucharest('plot1')(d) && d.plot1_sector ? `Sector ${d.plot1_sector}` : undefined);
+const getLastYearDigits = (year: string | undefined) => (/^\d{4}$/.test(year ?? '') ? year!.slice(2) : year);
 
-const plotSteps = (n: number): Step[] => {
-  const key = (name: string) => `plot${n}_${name}`;
-  const shown = hasPlot(n);
-  const isAcquired = and(shown, is(key('how'), 'acquired'));
-  const isShared = and(isAcquired, is(key('ownership'), 'shared'));
-  const hasRegister = and(shown, (d) => Boolean(d[key('register')]));
+const createPlotSteps = (n: number): Step[] => {
+  const getKey = (name: string) => `plot${n}_${name}`;
+  const isShown = hasPlot(n);
+  const isAcquired = combineConditions(isShown, is(getKey('how'), 'acquired'));
+  const isShared = combineConditions(isAcquired, is(getKey('ownership'), 'shared'));
+  const hasRegister = combineConditions(isShown, (d) => Boolean(d[getKey('register')]));
   const group = n === 1 ? 'Terenul' : n === 2 ? 'Al doilea teren' : 'Al treilea teren';
-  const title = (first: string, later: string) => (n === 1 ? first : later);
+  const getTitle = (first: string, later: string) => (n === 1 ? first : later);
   return [
     {
-      group, show: shown, title: title('De când aveți terenul?', `${group}: de când îl aveți?`),
+      group, show: isShown, title: getTitle('De când aveți terenul?', `${group}: de când îl aveți?`),
       sections: [
-        { fields: only(shown, [
-          { key: key('how'), type: 'choice', label: 'Cum îl aveți?', req: true, options: [
-            opt('acquired', 'Este al meu', undefined, 'Cumpărat, primit sau moștenit. Pe formular: „dobândit”'),
-            opt('rented', 'Îl am cu chirie'),
-            opt('concession', 'Îl am în concesiune'),
-            opt('administration', 'Îl am în administrare'),
-            opt('use', 'Îl am în folosință')] },
-          { key: key('documentDate'), label: 'Data actului', type: 'date', w: 3, req: true, hint: 'De exemplu, a contractului sau a certificatului de moștenitor', fills: (v) => ({ [key('since')]: v }) },
-          { key: key('documentNumber'), label: 'Numărul actului', w: 3, req: true, pdf: key('document_number') },
-          { key: key('since'), label: 'De când aveți terenul?', type: 'date', w: 3, req: true, hint: 'Schimbați data doar dacă nu este cea din act.' },
+        { fields: showOnlyWhen(isShown, [
+          { key: getKey('how'), type: 'choice', label: 'Cum îl aveți?', req: true, options: [
+            createOption('acquired', 'Este al meu', undefined, 'Cumpărat, primit sau moștenit. Pe formular: „dobândit”'),
+            createOption('rented', 'Îl am cu chirie'),
+            createOption('concession', 'Îl am în concesiune'),
+            createOption('administration', 'Îl am în administrare'),
+            createOption('use', 'Îl am în folosință')] },
+          { key: getKey('documentDate'), label: 'Data actului', type: 'date', w: 3, req: true, hint: 'De exemplu, a contractului sau a certificatului de moștenitor', fills: (v) => ({ [getKey('since')]: v }) },
+          { key: getKey('documentNumber'), label: 'Numărul actului', w: 3, req: true, pdf: getKey('document_number') },
+          { key: getKey('since'), label: 'De când aveți terenul?', type: 'date', w: 3, req: true, hint: 'Schimbați data doar dacă nu este cea din act.' },
         ]) },
         { fields: [
-          { key: key('ownership'), type: 'choice', label: 'Mai are și alți proprietari?', req: true, show: isAcquired, options: [
-            opt('sole', 'Nu, este doar al meu'), opt('shared', 'Da', undefined, 'De exemplu, soțul sau soția, ori ceilalți moștenitori')] },
-          { key: key('shareText'), label: 'Partea dvs.', w: 2, show: isShared, hint: 'Ex.: 1/2. Lăsați gol dacă actul nu o spune.' },
-          { key: key('coOwners'), label: 'Numele celorlalți proprietari', w: 4, req: true, show: isShared, pdf: key('co_owners') },
-          written(key('share'), (d) => (isShared(d) ? d[key('shareText')] : isAcquired(d) && d[key('ownership')] === 'sole' ? '1/1' : undefined)),
-          underline(key('acquired'), 31.6, isAcquired),
-          underline(key('rented'), 30, and(shown, is(key('how'), 'rented'))),
-          underline(key('concession'), 42.5, and(shown, is(key('how'), 'concession'))),
-          underline(key('administration'), 87.3, and(shown, is(key('how'), 'administration'))),
-          underline(key('use'), 74, and(shown, is(key('how'), 'use'))),
-          ...plotDate(key('since'), key('since'), shown),
-          ...plotDate(key('document'), key('documentDate'), shown),
+          { key: getKey('ownership'), type: 'choice', label: 'Mai are și alți proprietari?', req: true, show: isAcquired, options: [
+            createOption('sole', 'Nu, este doar al meu'), createOption('shared', 'Da', undefined, 'De exemplu, soțul sau soția, ori ceilalți moștenitori')] },
+          { key: getKey('shareText'), label: 'Partea dvs.', w: 2, show: isShared, hint: 'Ex.: 1/2. Lăsați gol dacă actul nu o spune.' },
+          { key: getKey('coOwners'), label: 'Numele celorlalți proprietari', w: 4, req: true, show: isShared, pdf: getKey('co_owners') },
+          createWrittenField(getKey('share'), (d) => (isShared(d) ? d[getKey('shareText')] : isAcquired(d) && d[getKey('ownership')] === 'sole' ? '1/1' : undefined)),
+          createUnderlineField(getKey('acquired'), 31.6, isAcquired),
+          createUnderlineField(getKey('rented'), 30, combineConditions(isShown, is(getKey('how'), 'rented'))),
+          createUnderlineField(getKey('concession'), 42.5, combineConditions(isShown, is(getKey('how'), 'concession'))),
+          createUnderlineField(getKey('administration'), 87.3, combineConditions(isShown, is(getKey('how'), 'administration'))),
+          createUnderlineField(getKey('use'), 74, combineConditions(isShown, is(getKey('how'), 'use'))),
+          ...createPlotDateFields(getKey('since'), getKey('since'), isShown),
+          ...createPlotDateFields(getKey('document'), getKey('documentDate'), isShown),
         ] },
       ],
     },
     {
-      group, show: shown, title: title('Unde este terenul?', `${group}: unde este?`),
+      group, show: isShown, title: getTitle('Unde este terenul?', `${group}: unde este?`),
       intro: n === 1 ? undefined : 'Tot în localitatea primului teren.',
       sections: [
-        { fields: only(shown, [
+        { fields: showOnlyWhen(isShown, [
           ...(n === 1 ? [
             { key: 'plot1_isHome', type: 'quick', label: 'Este la adresa mea', show: isFilled('owner_city'),
               set: (d: Data) => ({
-                plot1_city: inBucharest('owner')(d) ? 'București' : d.owner_city, plot1_sector: d.owner_sector ?? '', plot1_village: d.owner_village ?? '',
+                plot1_city: isInBucharest('owner')(d) ? 'București' : d.owner_city, plot1_sector: d.owner_sector ?? '', plot1_village: d.owner_village ?? '',
                 plot1_street: d.owner_street ?? '', plot1_number: d.owner_number ?? '',
               }) },
             { key: 'plot1_city', label: 'Localitatea', w: 3, req: true, pdf: 'plot1_city', hint: 'Municipiul, orașul sau comuna' },
-            { key: 'plot1_sector', label: 'Sectorul', w: 3, req: true, check: 'sector', numeric: true, show: inBucharest('plot1') },
-          ] satisfies Field[] : [written(key('city'), (d) => (shown(d) ? d.plot1_city : undefined))]),
-          { key: key('village'), label: 'Satul', w: 3, hint: 'Doar la comune', show: (d) => isFilled('plot1_city')(d) && !inBucharest('plot1')(d) },
-          { key: key('street'), label: 'Strada', w: 4, pdf: key('street'), hint: 'Dacă are' },
-          { key: key('number'), label: 'Nr.', w: 2, pdf: key('number') },
-          { key: key('parcel'), label: 'Parcela', hint: 'Dacă terenul nu are stradă și număr. Ex.: tarla 12, parcela 34', show: (d) => !isFilled(key('street'))(d) },
-          { key: key('inside'), type: 'choice', label: 'Este în localitate sau în afara ei?', req: true, options: [
-            opt('I', 'În localitate', undefined, 'În act scrie „intravilan”'), opt('E', 'În afara localității', undefined, 'În act scrie „extravilan”'), opt('unknown', 'Nu știu')] },
-          { key: key('register'), type: 'check', label: 'Am datele din registrul agricol', hint: 'Dacă nu le aveți, treceți mai departe.' },
+            { key: 'plot1_sector', label: 'Sectorul', w: 3, req: true, check: 'sector', numeric: true, show: isInBucharest('plot1') },
+          ] satisfies Field[] : [createWrittenField(getKey('city'), (d) => (isShown(d) ? d.plot1_city : undefined))]),
+          { key: getKey('village'), label: 'Satul', w: 3, hint: 'Doar la comune', show: (d) => isFilled('plot1_city')(d) && !isInBucharest('plot1')(d) },
+          { key: getKey('street'), label: 'Strada', w: 4, pdf: getKey('street'), hint: 'Dacă are' },
+          { key: getKey('number'), label: 'Nr.', w: 2, pdf: getKey('number') },
+          { key: getKey('parcel'), label: 'Parcela', hint: 'Dacă terenul nu are stradă și număr. Ex.: tarla 12, parcela 34', show: (d) => !isFilled(getKey('street'))(d) },
+          { key: getKey('inside'), type: 'choice', label: 'Este în localitate sau în afara ei?', req: true, options: [
+            createOption('I', 'În localitate', undefined, 'În act scrie „intravilan”'), createOption('E', 'În afara localității', undefined, 'În act scrie „extravilan”'), createOption('unknown', 'Nu știu')] },
+          { key: getKey('register'), type: 'check', label: 'Am datele din registrul agricol', hint: 'Dacă nu le aveți, treceți mai departe.' },
         ]) },
-        { title: 'Registrul agricol', fields: only(hasRegister, [
-          { key: key('registerFrom'), label: 'Din anul', w: 3, check: 'number', numeric: true, hint: 'Ex.: 2025' },
-          { key: key('registerTo'), label: 'Până în anul', w: 3, check: 'number', numeric: true, hint: 'Ex.: 2029' },
-          { key: key('registerType'), label: 'Tipul', w: 2, pdf: key('register_type') },
-          { key: key('registerVolume'), label: 'Volumul', w: 2, pdf: key('register_volume') },
-          { key: key('registerPosition'), label: 'Poziția', w: 2, pdf: key('register_position') },
+        { title: 'Registrul agricol', fields: showOnlyWhen(hasRegister, [
+          { key: getKey('registerFrom'), label: 'Din anul', w: 3, check: 'number', numeric: true, hint: 'Ex.: 2025' },
+          { key: getKey('registerTo'), label: 'Până în anul', w: 3, check: 'number', numeric: true, hint: 'Ex.: 2029' },
+          { key: getKey('registerType'), label: 'Tipul', w: 2, pdf: getKey('register_type') },
+          { key: getKey('registerVolume'), label: 'Volumul', w: 2, pdf: getKey('register_volume') },
+          { key: getKey('registerPosition'), label: 'Poziția', w: 2, pdf: getKey('register_position') },
         ]) },
         { fields: [
-          written(key('village_or_sector'), (d) => (shown(d) ? plotSector(d) ?? (inBucharest('plot1')(d) ? undefined : d[key('village')]) : undefined)),
-          written(key('register_from'), (d) => (hasRegister(d) ? lastYearDigits(d[key('registerFrom')]) : undefined)),
-          written(key('register_to'), (d) => (hasRegister(d) ? lastYearDigits(d[key('registerTo')]) : undefined)),
-          written(`row${n}_parcel`, (d) => {
-            if (!shown(d)) return undefined;
-            if (!isFilled(key('street'))(d)) return d[key('parcel')] || d[key('village')] || d.plot1_city;
-            return joined([d[key('street')], d[key('number')] && `nr. ${d[key('number')]}`], ' ');
+          createWrittenField(getKey('village_or_sector'), (d) => (isShown(d) ? getPlotSector(d) ?? (isInBucharest('plot1')(d) ? undefined : d[getKey('village')]) : undefined)),
+          createWrittenField(getKey('register_from'), (d) => (hasRegister(d) ? getLastYearDigits(d[getKey('registerFrom')]) : undefined)),
+          createWrittenField(getKey('register_to'), (d) => (hasRegister(d) ? getLastYearDigits(d[getKey('registerTo')]) : undefined)),
+          createWrittenField(`row${n}_parcel`, (d) => {
+            if (!isShown(d)) return undefined;
+            if (!isFilled(getKey('street'))(d)) return d[getKey('parcel')] || d[getKey('village')] || d.plot1_city;
+            return joinParts([d[getKey('street')], d[getKey('number')] && `nr. ${d[getKey('number')]}`], ' ');
           }),
-          written(`row${n}_inside`, (d) => (shown(d) && ['I', 'E'].includes(d[key('inside')]) ? d[key('inside')] : undefined)),
+          createWrittenField(`row${n}_inside`, (d) => (isShown(d) && ['I', 'E'].includes(d[getKey('inside')]) ? d[getKey('inside')] : undefined)),
         ] },
       ],
     },
     {
-      group, show: shown, title: title('La ce este folosit terenul?', `${group}: la ce este folosit?`),
+      group, show: isShown, title: getTitle('La ce este folosit terenul?', `${group}: la ce este folosit?`),
       sections: [
-        { fields: only(shown, [
-          { key: key('uses'), type: 'multi', label: 'Bifați tot ce se potrivește', req: true, options: [
-            ...COMMON_USES.map(useOption), opt('other', 'Altceva', undefined, 'Ape, drumuri sau teren neproductiv')] },
-          { key: key('rareUses'), type: 'multi', label: 'Ce anume?', req: true, options: RARE_USES.map(useOption), show: (d) => has(d, key('uses'), 'other') },
+        { fields: showOnlyWhen(isShown, [
+          { key: getKey('uses'), type: 'multi', label: 'Bifați tot ce se potrivește', req: true, options: [
+            ...COMMON_USES.map(createUseOption), createOption('other', 'Altceva', undefined, 'Ape, drumuri sau teren neproductiv')] },
+          { key: getKey('rareUses'), type: 'multi', label: 'Ce anume?', req: true, options: RARE_USES.map(createUseOption), show: (d) => has(d, getKey('uses'), 'other') },
         ]) },
         { title: 'Ce suprafață are?', fields: [
-          ...only(and(shown, (d) => Boolean(d[key('uses')]?.length)), [
-            { key: key('unitNote'), type: 'note', label: '1 ar = 100 m². 1 hectar = 10.000 m².' },
-            ...areaFields(n),
+          ...showOnlyWhen(combineConditions(isShown, (d) => Boolean(d[getKey('uses')]?.length)), [
+            { key: getKey('unitNote'), type: 'note', label: '1 ar = 100 m². 1 hectar = 10.000 m².' },
+            ...createAreaFields(n),
           ]),
-          ...(n < PLOTS.length ? only(shown, [{ key: key('more'), type: 'check', label: 'Mai am de declarat un teren în aceeași localitate', hint: 'Pentru terenuri din altă localitate, completați o declarație separată.' }]) : []),
+          ...(n < PLOTS.length ? showOnlyWhen(isShown, [{ key: getKey('more'), type: 'check', label: 'Mai am de declarat un teren în aceeași localitate', hint: 'Pentru terenuri din altă localitate, completați o declarație separată.' }]) : []),
         ] },
       ],
     },
@@ -175,14 +175,14 @@ const PAPERS: [value: string, label: string, attach: string, show?: When][] = [
   ['relief', 'Actele pentru scutire sau reducere', 'Copie după actele pentru scutire sau reducere', hasRelief],
   ['other', 'Altceva', ''],
 ];
-const papers = (d: Data): string[] => PAPERS
+const getPapers = (d: Data): string[] => PAPERS
   .filter(([value, , , show]) => has(d, 'papers', value) && (!show || show(d)))
   .map(([value, , attach]) => (value === 'other' ? d.otherPaper ?? '' : attach)).filter(Boolean);
 
 const form: Form = {
   prepare: ['Buletinul', 'Actul terenului: contractul, certificatul de moștenitor etc.', 'Suprafața terenului în m²', 'Dacă terenul este în registrul agricol: volumul și poziția, dacă le știți'],
   fileName: (d) => `declaratie-teren-${d.owner_name || 'impozit'}`,
-  defaults: () => ({ owner_idType: 'CI', proxy_idType: 'CI', signingDate: today() }),
+  defaults: () => ({ owner_idType: 'CI', proxy_idType: 'CI', signingDate: getToday() }),
   unused: [
     'office_number', 'office_clerk', 'signature', // filled in by the tax office; signed by hand
     'owner_country', 'proxy_fax', // after the printed "ROMANIA /": only for addresses abroad
@@ -202,7 +202,7 @@ const form: Form = {
           { key: 'owner_name', label: 'Numele și prenumele', req: true, pdf: 'owner_name', auto: 'name', hint: 'Ca în buletin' },
           { key: 'owner_cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: 'owner_cnp' },
           { key: 'owner_idType', label: 'Actul de identitate', type: 'select', req: true, options: ID_TYPES },
-          written('owner_id_type', (d) => ID_SHORT[d.owner_idType]),
+          createWrittenField('owner_id_type', (d) => ID_SHORT[d.owner_idType]),
           { key: 'owner_idSeries', label: 'Seria', w: 2, pdf: 'owner_id_series', hint: 'Dacă are' },
           { key: 'owner_idNumber', label: 'Numărul', w: 4, req: true, pdf: 'owner_id_number' },
           { key: 'owner_phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'owner_phone' },
@@ -214,12 +214,12 @@ const form: Form = {
     },
     {
       group: 'Datele dvs.', title: 'Unde locuiți?', intro: 'Adresa din buletin. Dacă ați bifat că sunteți împuternicit, adresa persoanei care are terenul.',
-      sections: [{ fields: [...address('owner', always, true), written('owner_village_or_sector', villageOrSector('owner'))] }],
+      sections: [{ fields: [...createAddressQuestions('owner', isAlwaysTrue, true), createWrittenField('owner_village_or_sector', getVillageOrSector('owner'))] }],
     },
     {
       group: 'Împuternicitul', title: 'Cine este împuternicitul?', show: isRepresented,
       sections: [{ fields: [
-        ...only(isRepresented, [
+        ...showOnlyWhen(isRepresented, [
           { key: 'proxy_name', label: 'Numele și prenumele împuternicitului', req: true, pdf: 'proxy_name' },
           { key: 'proxy_cnp', label: 'CNP-ul împuternicitului', req: true, check: 'cnp', numeric: true, pdf: 'proxy_cnp' },
           { key: 'proxy_idType', label: 'Actul de identitate al împuternicitului', type: 'select', req: true, options: ID_TYPES },
@@ -228,50 +228,50 @@ const form: Form = {
           { key: 'proxy_phone', label: 'Telefonul împuternicitului', w: 3, check: 'phone', tel: true, pdf: 'proxy_phone' },
           { key: 'proxy_email', label: 'E-mailul împuternicitului', w: 3, check: 'email', pdf: 'proxy_email' },
         ]),
-        underline('proxy_id_bi', 13.6, and(isRepresented, is('proxy_idType', 'BI'))),
-        underline('proxy_id_ci', 13.4, and(isRepresented, is('proxy_idType', 'CI'))),
-        underline('proxy_id_other', 13.9, and(isRepresented, is('proxy_idType', 'passport'))),
+        createUnderlineField('proxy_id_bi', 13.6, combineConditions(isRepresented, is('proxy_idType', 'BI'))),
+        createUnderlineField('proxy_id_ci', 13.4, combineConditions(isRepresented, is('proxy_idType', 'CI'))),
+        createUnderlineField('proxy_id_other', 13.9, combineConditions(isRepresented, is('proxy_idType', 'passport'))),
       ] }],
     },
     {
       group: 'Împuternicitul', title: 'Ce adresă are împuternicitul?', show: isRepresented,
       sections: [{ fields: [
         // The paper has a blank for the sector, but none for the village: it goes next to the town.
-        ...address('proxy', isRepresented).map((f): Field => (f.key === 'proxy_sector' ? { ...f, pdf: 'proxy_sector' } : f.key === 'proxy_city' ? { ...f, pdf: undefined } : f)),
-        written('proxy_city', (d) => (!isRepresented(d) ? undefined : inBucharest('proxy')(d) ? 'București' : joined([d.proxy_village, d.proxy_city]))),
+        ...createAddressQuestions('proxy', isRepresented).map((f): Field => (f.key === 'proxy_sector' ? { ...f, pdf: 'proxy_sector' } : f.key === 'proxy_city' ? { ...f, pdf: undefined } : f)),
+        createWrittenField('proxy_city', (d) => (!isRepresented(d) ? undefined : isInBucharest('proxy')(d) ? 'București' : joinParts([d.proxy_village, d.proxy_city]))),
       ] }],
     },
-    ...PLOTS.flatMap(plotSteps),
+    ...PLOTS.flatMap(createPlotSteps),
     {
       group: 'Scutiri și acte', title: 'Aveți dreptul la o scutire sau la o reducere?',
       sections: [{ fields: [
         { key: 'relief', type: 'choice', label: 'La plata impozitului pe acest teren', req: true, options: [
-          opt('none', 'Nu, sau nu știu'), opt('exemption', 'Da, la scutire'), opt('reduction', 'Da, la reducere')] },
-        ...only(hasRelief, [
+          createOption('none', 'Nu, sau nu știu'), createOption('exemption', 'Da, la scutire'), createOption('reduction', 'Da, la reducere')] },
+        ...showOnlyWhen(hasRelief, [
           { key: 'reliefShare', label: 'Cât (%)', w: 2, pdf: 'relief_share', hint: 'Ex.: 50%' },
           { key: 'reliefQuality', label: 'În ce calitate?', w: 4, req: true, pdf: 'relief_quality', hint: 'Motivul pentru care aveți acest drept, pe scurt' },
           { key: 'reliefDocuments', label: 'Cu ce acte dovediți?', req: true, pdf: 'relief_documents' },
         ]),
-        underline('relief_exemption', 26.8, is('relief', 'exemption')),
-        underline('relief_reduction', 28.2, is('relief', 'reduction')),
+        createUnderlineField('relief_exemption', 26.8, is('relief', 'exemption')),
+        createUnderlineField('relief_reduction', 28.2, is('relief', 'reduction')),
       ] }],
     },
     {
       group: 'Scutiri și acte', title: 'Ce acte depuneți cu declarația?', intro: 'Le trecem pe formular. Bifați doar ce depuneți.',
       sections: [{ fields: [
-        { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, , show]) => ({ ...opt(value, label), show })) },
+        { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, , show]) => ({ ...createOption(value, label), show })) },
         { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
-        ...[1, 2, 3, 4, 5, 6].map((n) => written(`paper${n}`, (d) => papers(d)[n - 1])),
+        ...[1, 2, 3, 4, 5, 6].map((n) => createWrittenField(`paper${n}`, (d) => getPapers(d)[n - 1])),
       ] }],
     },
     {
       group: 'Gata', title: 'Descărcați declarația', final: true,
       sections: [{ title: 'Ultimele detalii', fields: [
         { key: 'emailOnly', type: 'choice', label: 'Vreți să primiți actele de la taxe locale doar prin e-mail?', req: true, show: isFilled('owner_email'),
-          options: [opt('yes', 'Da, doar prin e-mail', 'email_only'), opt('no', 'Nu')] },
+          options: [createOption('yes', 'Da, doar prin e-mail', 'email_only'), createOption('no', 'Nu')] },
         { key: 'taxRole', label: 'Numărul de rol', w: 3, pdf: 'tax_role_number', hint: 'Dacă aveți deja unul la această primărie. Puteți lăsa gol.' },
         { key: 'signingDate', label: 'Data semnării', type: 'date', long: true, w: 3, req: true, pdf: 'signing_date' },
-        written('signing_name', (d) => (isRepresented(d) ? d.proxy_name : d.owner_name)),
+        createWrittenField('signing_name', (d) => (isRepresented(d) ? d.proxy_name : d.owner_name)),
       ] }],
     },
   ],
@@ -281,9 +281,9 @@ const form: Form = {
     ...(d.plot1_how === 'acquired' ? ['Declarația se depune în 30 de zile de la data la care ați dobândit terenul.'] : []),
     'Rangul localității și zona au rămas goale în tabel. Dacă nu le știți, întrebați la ghișeu.',
     ...(PLOTS.some((n) => hasPlot(n)(d) && d[`plot${n}_inside`] === 'unknown') ? ['A rămas gol și dacă terenul este intravilan (I) sau extravilan (E). Scrie de obicei în actul terenului.'] : []),
-    ...(inBucharest('plot1')(d) && String(d.plot1_sector) === '6' ? ['Sectorul 6 are pe site-ul taxelocale6.ro propria variantă a acestui formular, din 2026. Întrebați dacă o acceptă și pe aceasta: 021 413 77 90.'] : []),
+    ...(isInBucharest('plot1')(d) && String(d.plot1_sector) === '6' ? ['Sectorul 6 are pe site-ul taxelocale6.ro propria variantă a acestui formular, din 2026. Întrebați dacă o acceptă și pe aceasta: 021 413 77 90.'] : []),
   ],
-  attachments: papers,
+  attachments: getPapers,
 };
 
 export default form;

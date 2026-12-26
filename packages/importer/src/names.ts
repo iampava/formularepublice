@@ -42,7 +42,7 @@ const WORDS: [RegExp, string][] = [
   [/^suma/, 'amount'],
 ];
 
-export function englishName(label: string): string | undefined {
+export function getEnglishName(label: string): string | undefined {
   const plain = label.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^[^a-z(]+/, '').trim();
   return WORDS.find(([pattern]) => pattern.test(plain))?.[1];
 }

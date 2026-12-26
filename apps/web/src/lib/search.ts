@@ -4,12 +4,12 @@ import type { Meta } from '@formulare/engine/types';
 export const CITIES = ['București', 'Cluj-Napoca', 'Iași', 'Constanța', 'Timișoara'];
 
 /** "Încălzire" and "incalzire" are the same to someone typing on a phone. */
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const normalizeText = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Every typed word must appear somewhere in the text. */
 export function matches(query: string, ...texts: string[]): boolean {
-  const text = plain(texts.join(' '));
-  return plain(query).split(/\s+/).every((word) => text.includes(word));
+  const text = normalizeText(texts.join(' '));
+  return normalizeText(query).split(/\s+/).every((word) => text.includes(word));
 }
 
 export interface Filter { query: string; city: string; institution: string }

@@ -2,9 +2,9 @@
 // Source: https://www.spit-ct.ro/documente-declarare-persoane-fizice/ (file published in March 2026), which also lists the papers to
 // bring and has a filled-in example.
 
-import { buildingTaxForm, isBuilt, isExempt, isRepresented, not } from '../bucharest-s5-building-tax/definition';
+import { createBuildingTaxForm, isBuilt, isExempt, isRepresented, negateCondition } from '../bucharest-s5-building-tax/definition';
 
-export default buildingTaxForm({
+export default createBuildingTaxForm({
   name: 'Serviciul Public de Impozite și Taxe (SPIT) Constanța',
   area: 'municipiul Constanța',
   city: 'Constanța',
@@ -14,8 +14,8 @@ export default buildingTaxForm({
   paperLines: 6,
   after: ['Termenul anunțat de SPIT este de 30 de zile de la data actului prin care ați obținut locuința. Pentru o construcție nouă, 30 de zile de la procesul-verbal de recepție finală.'],
   papers: [
-    { value: 'deed', label: 'Actul prin care ați obținut locuința', onPaper: 'Actul de dobândire', show: not(isBuilt) },
-    { value: 'energy', label: 'Certificatul de performanță energetică', onPaper: 'Certificatul energetic', show: not(isBuilt) },
+    { value: 'deed', label: 'Actul prin care ați obținut locuința', onPaper: 'Actul de dobândire', show: negateCondition(isBuilt) },
+    { value: 'energy', label: 'Certificatul de performanță energetică', onPaper: 'Certificatul energetic', show: negateCondition(isBuilt) },
     { value: 'reception', label: 'Autorizația de construire și procesul-verbal de recepție', onPaper: 'Autorizația de construire, PV recepție', show: isBuilt },
     { value: 'building', label: 'Certificatul de urbanism, memoriul justificativ și nota de regularizare a taxei', onPaper: 'Certif. urbanism, memoriu, notă regularizare', hint: 'Nota privind regularizarea taxei la autorizația de construire', show: isBuilt },
     { value: 'plan', label: 'Planurile sau schițele cadastrale', onPaper: 'Planurile/schițele cadastrale' },

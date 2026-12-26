@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { type FieldError as RhfError, useForm, type UseFormRegisterReturn } from 'react-hook-form';
-import { email } from '@formulare/engine/validators';
+import { validateEmail } from '@formulare/engine/validators';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
@@ -49,7 +49,7 @@ export function SuggestForm() {
             />
             <TextField
               label="E-mail" optional type="email" hint="Doar dacă vreți să vă anunțăm când îl adăugăm." error={errors.email}
-              input={register('email', { validate: (v) => (v.trim() && email(v.trim())) || true })}
+              input={register('email', { validate: (v) => (v.trim() && validateEmail(v.trim())) || true })}
             />
             <div className="hidden" aria-hidden><input tabIndex={-1} autoComplete="off" {...register('website')} /></div>
             {errors.root && <p role="alert" className="text-destructive">{errors.root.message}</p>}

@@ -1,7 +1,7 @@
 import { PDFDocument, PDFDict, PDFName, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
-import { allFields, resolve } from './model';
-import { date } from './validators';
+import { getAllFields, resolve } from './model';
+import { validateDate } from './validators';
 import type { Data, Form, Layout, Target } from './types';
 
 export type Mark = { target: Target; text?: string; tick?: boolean };
@@ -12,7 +12,7 @@ const SIZE = 10.5;
 /** What to write where: [{ target, text } | { target, tick: true }]. */
 export function planMarks(form: Form, data: Data): Mark[] {
   const marks: Mark[] = [];
-  for (const field of allFields(form)) {
+  for (const field of getAllFields(form)) {
     const value = resolve(form, field, data);
     if (value === undefined || value === '') continue;
     if (field.options) {
@@ -22,7 +22,7 @@ export function planMarks(form: Form, data: Data): Mark[] {
     if (!field.pdf) continue;
     let text = String(value).normalize('NFC').trim();
     if (field.type === 'date') {
-      if (date(text)) continue; // half-typed
+      if (validateDate(text)) continue; // half-typed
       const [y, m, d] = text.split('-');
       text = field.long ? `${d}.${m}.${y}` : d + m + y.slice(2);
     } else if (field.check === 'iban' || field.check === 'phone') {
@@ -49,7 +49,7 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(fontBytes);
   const known = new Set(font.getCharacterSet());
-  const clean = (s: string) => [...s].map((c) => {
+  const replaceUnknownLetters = (s: string) => [...s].map((c) => {
     if (known.has(c.codePointAt(0)!)) return c;
     const base = c.normalize('NFD')[0];
     return known.has(base.codePointAt(0)!) ? base : '?';
@@ -78,7 +78,7 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
       continue;
     }
     const full = Math.min(spot.size ?? SIZE, SIZE);
-    const str = clean(text ?? '');
+    const str = replaceUnknownLetters(text ?? '');
     const chars = [...str];
     const y = spot.y + 2;
     if (spot.cells && chars.length <= spot.cells) {

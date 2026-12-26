@@ -17,7 +17,7 @@ export const catalog: Entry[] = Object.entries(metas)
   .sort((a, b) => a.title.localeCompare(b.title, 'ro'));
 
 export async function loadForm(id: string) {
-  const at = (file: string) => `./forms/${id}/${file}`;
-  const [form, layout, templateUrl] = await Promise.all([forms[at('form.ts')](), layouts[at('layout.json')](), templates[at('template.pdf')]()]);
+  const getFilePath = (file: string) => `./forms/${id}/${file}`;
+  const [form, layout, templateUrl] = await Promise.all([forms[getFilePath('form.ts')](), layouts[getFilePath('layout.json')](), templates[getFilePath('template.pdf')]()]);
   return { form, layout: layoutSchema.parse(layout), templateUrl };
 }
