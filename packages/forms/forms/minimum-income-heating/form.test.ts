@@ -7,13 +7,13 @@ import type { Data } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
 
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
-const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => String(m.target));
-const isFieldVisible = (data: Data, key: string) => isVisible(getAllFields(form).find((f) => f.key === key)!, { ...form.defaults(), ...data });
+const getTextAt = (data: Data, target: string) => getMarks(data).find((mark) => mark.target === target)?.text;
+const getTicks = (data: Data) => getMarks(data).filter((mark) => mark.tick).map((mark) => String(mark.target));
+const isFieldVisible = (data: Data, key: string) => isVisible(getAllFields(form).find((field) => field.key === key)!, { ...form.defaults(), ...data });
 
 test('an untouched form declares nothing', () => {
-  assert.deepEqual(getTicks({}).filter((t) => !t.endsWith('.citizenRo')), []);
-  assert.ok(!getTicks({ role: 'own' }).some((t) => /^(partner|child|adult|assets|farm|consent|bankSavings)/.test(t)));
+  assert.deepEqual(getTicks({}).filter((tickTarget) => !tickTarget.endsWith('.citizenRo')), []);
+  assert.ok(!getTicks({ role: 'own' }).some((tickTarget) => /^(partner|child|adult|assets|farm|consent|bankSavings)/.test(tickTarget)));
 });
 
 test('the applicant is repeated as beneficiary, unless applying for someone else', () => {
@@ -36,13 +36,13 @@ test('answers about people no longer in the family are not printed', () => {
   assert.equal(getTextAt(family, 'family.children'), '2');
   assert.ok(getTicks(family).includes('child2.disabilityYes') && getTicks(family).includes('partner.disabilityNo') && getTicks(family).includes('adult1.disabilityNo'));
   const alone = { ...family, role: 'own' };
-  assert.ok(!getMarks(alone).some((m) => /^(partner|child|adult|family)/.test(String(m.target))));
-  assert.ok(!getTicks(alone).some((t) => t.includes('disability'))); // the only tick left was about the child
+  assert.ok(!getMarks(alone).some((mark) => /^(partner|child|adult|family)/.test(String(mark.target))));
+  assert.ok(!getTicks(alone).some((tickTarget) => tickTarget.includes('disability'))); // the only tick left was about the child
 });
 
 test('the disability checklist offers only this family', () => {
-  const field = getAllFields(form).find((f) => f.key === 'disability')!;
-  const getOfferedOptions = (d: Data) => getOptionsFor(field, d).map((o) => o.value);
+  const field = getAllFields(form).find((candidate) => candidate.key === 'disability')!;
+  const getOfferedOptions = (answers: Data) => getOptionsFor(field, answers).map((option) => option.value);
   assert.deepEqual(getOfferedOptions({ role: 'own' }), ['none', 'applicant']);
   assert.deepEqual(getOfferedOptions({ role: 'other', members: ['children'], childrenCount: '1' }), ['none', 'beneficiary', 'child1']);
   assert.ok(getTicks({ role: 'own', disability: ['applicant'] }).includes('beneficiary.disabilityYes'));
@@ -72,7 +72,7 @@ test('income is for the month before signing', () => {
 });
 
 test('the assets checklist answers three questions on paper', () => {
-  const getAssetTicks = (d: Data) => getTicks(d).filter((t) => /^(assets|farm|bankSavings)/.test(t)).sort(compareText);
+  const getAssetTicks = (answers: Data) => getTicks(answers).filter((tickTarget) => /^(assets|farm|bankSavings)/.test(tickTarget)).sort(compareText);
   assert.deepEqual(getAssetTicks({ assets: ['none'] }), ['assets.no', 'farm.no']);
   assert.deepEqual(getAssetTicks({ assets: ['savings'] }), ['assets.no', 'bankSavings', 'farm.no']);
   assert.deepEqual(getAssetTicks({ assets: ['land', 'farming'] }), ['assets.land', 'assets.yes', 'farm.yes']);

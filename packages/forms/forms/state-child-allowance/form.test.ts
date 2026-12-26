@@ -5,9 +5,9 @@ import { getAllFields, applyAnswer, getErrorFor, isVisible } from '@formulare/en
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 
-const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
-const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data, prefix = '') => planMarks(form, data).filter((m) => m.tick && String(m.target).startsWith(prefix)).map((m) => m.target);
+const findField = (key: string) => getAllFields(form).find((field) => field.key === key)!;
+const getTextAt = (data: Data, target: string) => planMarks(form, data).find((mark) => mark.target === target)?.text;
+const getTicks = (data: Data, prefix = '') => planMarks(form, data).filter((mark) => mark.tick && String(mark.target).startsWith(prefix)).map((mark) => mark.target);
 
 test('nothing is ticked before the user answers', () => {
   assert.deepEqual(getTicks(form.defaults()), []);
@@ -39,7 +39,7 @@ test('the other parent: address copied, hidden answers dropped', () => {
   assert.equal(getTextAt(data, 'otherParent.street'), 'UNU');
   assert.equal(getTextAt({ ...data, otherParent_sameAddress: false, otherParent_city: 'Vaslui' }, 'otherParent.locality'), 'VASLUI');
   for (const change of [{ otherParent: 'no' }, { role: 'guardian' }]) {
-    assert.ok(!planMarks(form, { ...data, ...change }).some((m) => String(m.target).startsWith('otherParent')));
+    assert.ok(!planMarks(form, { ...data, ...change }).some((mark) => String(mark.target).startsWith('otherParent')));
   }
   assert.ok(getTicks({ ...data, otherParent: 'deceased' }).includes('attached.deathCertificate'));
 });

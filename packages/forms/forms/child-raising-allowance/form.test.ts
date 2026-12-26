@@ -4,19 +4,19 @@ import form from './form';
 import { getAllFields, applyAnswer, getErrorFor, isVisible, resolve } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import { validators as v } from '@formulare/engine/validators';
+import { validators } from '@formulare/engine/validators';
 import { compareText } from '@formulare/engine/sorting';
 
-const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
-const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
+const findField = (key: string) => getAllFields(form).find((field) => field.key === key)!;
+const getTextAt = (data: Data, target: string) => planMarks(form, data).find((mark) => mark.target === target)?.text;
 
 test('validators', () => {
-  assert.equal(v.cnp('1800101221144'), '');
-  assert.notEqual(v.cnp('1800101221145'), '');
-  assert.equal(v.iban('RO49 AAAA 1B31 0075 9384 0000'), '');
-  assert.notEqual(v.iban('RO48AAAA1B31007593840000'), '');
-  assert.equal(v.phone('0722 123 456'), '');
-  assert.notEqual(v.phone('0722'), '');
+  assert.equal(validators.cnp('1800101221144'), '');
+  assert.notEqual(validators.cnp('1800101221145'), '');
+  assert.equal(validators.iban('RO49 AAAA 1B31 0075 9384 0000'), '');
+  assert.notEqual(validators.iban('RO48AAAA1B31007593840000'), '');
+  assert.equal(validators.phone('0722 123 456'), '');
+  assert.notEqual(validators.phone('0722'), '');
 });
 
 test('dates, addresses and hidden answers reach the PDF correctly', () => {
@@ -34,13 +34,13 @@ test('chapter C: empty, copied or filled in', () => {
   const copied = { ...data, applyingAs: 'self', copyToChapterC: true };
   assert.equal(getTextAt(copied, 'Text29'), 'POPESCU');
   assert.equal(getTextAt(copied, 'Text48'), 'UNU');
-  assert.ok(planMarks(form, copied).some((m) => m.target === 'Check Box8'));
+  assert.ok(planMarks(form, copied).some((mark) => mark.target === 'Check Box8'));
   const proxy = { ...data, applyingAs: 'proxy', copyToChapterC: true };
   assert.equal(getTextAt(proxy, 'Text29'), 'IONESCU');
   assert.equal(getTextAt(proxy, 'Text48'), 'DOI');
 });
 
-const addChecksum = (c: string) => [...'0123456789'].map((x) => c + x).find((x) => !v.cnp(x))!;
+const addChecksum = (cnpStart: string) => [...'0123456789'].map((digit) => cnpStart + digit).find((cnp) => !validators.cnp(cnp))!;
 
 test('one tap fills the 12 months before the newest child was born', () => {
   const quick = findField('work_ro_12');
@@ -51,9 +51,9 @@ test('one tap fills the 12 months before the newest child was born', () => {
 });
 
 test('the "rare situations" checklist answers the No/Yes pairs', () => {
-  const getTicks = (data: Data) => planMarks(form, { ...form.defaults(), applyingAs: 'self', ...data }).filter((m) => m.tick).map((m) => String(m.target).replace('Check Box', ''));
+  const getTicks = (data: Data) => planMarks(form, { ...form.defaults(), applyingAs: 'self', ...data }).filter((mark) => mark.tick).map((mark) => String(mark.target).replace('Check Box', ''));
   const pairs = ['3', '4', '29', '30', '89', '90', '91', '92', '93'];
-  const keepPairs = (t: string[]) => t.filter((x) => pairs.includes(x)).sort(compareText);
+  const keepPairs = (tickedBoxes: string[]) => tickedBoxes.filter((boxNumber) => pairs.includes(boxNumber)).sort(compareText);
   assert.deepEqual(keepPairs(getTicks({})), []); // unanswered: nothing is declared
   assert.ok(!getTicks({ rare: ['none'] }).includes('10')); // chapter C stays empty
   assert.ok(getTicks({ rare: ['none'], copyToChapterC: true }).includes('10'));
@@ -82,7 +82,7 @@ test('suggestions follow the source until the user changes them', () => {
 });
 
 test('impossible or half-typed dates are caught and never printed', () => {
-  assert.notEqual(v.date('2024-02-30'), '');
+  assert.notEqual(validators.date('2024-02-30'), '');
   assert.equal(getTextAt({ ...form.defaults(), applicant_issuedOn: '05.03' }, 'Text8'), undefined);
 });
 

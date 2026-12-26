@@ -7,13 +7,6 @@ import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAl
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
 
-const getTextName = (n: number) => `Text${n}`;
-const getCheckBoxName = (n: number) => `Check Box${n}`;
-const createOption = (value: string, label: string, box?: number, hint?: string): Option => kit.createOption(value, label, box ? getCheckBoxName(box) : undefined, hint);
-const createNoYesOptions = (no: number, yes: number) => kit.createNoYesOptions(getCheckBoxName(no), getCheckBoxName(yes));
-const createFieldFromList = (key: string, label: string, list: string, item: string, no: number, yes: number, applies?: When) =>
-  kit.createFieldFromList(key, label, list, item, getCheckBoxName(no), getCheckBoxName(yes), applies);
-
 const ASSIMILATED_PERIODS = [
   'Indemnizație de șomaj sau stagiu de cotizare în concedieri colective',
   'În evidența AJOFM/AMOFM, în vederea acordării șomajului',
@@ -38,142 +31,19 @@ const ASSIMILATED_PERIODS = [
   'Concediu fără plată pentru formare profesională',
   'Între absolvirea medicinei și începerea primului rezidențiat',
   'Indemnizație acordată în contextul COVID-19 (OUG 30/2020, OUG 132/2020)',
-].map((label, i) => {
-  const code = String(i + 1).padStart(2, '0');
+].map((label, periodIndex) => {
+  const code = String(periodIndex + 1).padStart(2, '0');
   return createOption(code, `${code} – ${label}`);
 });
 
-const isSelf: When = (d) => d.applyingAs === 'self';
-const isNotSelf: When = (d) => Boolean(d.applyingAs) && !isSelf(d);
+const isSelf: When = (answers) => answers.applyingAs === 'self';
+const isNotSelf: When = (answers) => Boolean(answers.applyingAs) && !isSelf(answers);
 /**
  * Chapter C is only for applicants acting for someone else, unless the user asks for a copy of A. Page 1 can be read
  * the other way, but DAS (social assistance) confirmed in December 2026 that chapter A is enough.
  */
-const isCopiedToC: When = (d) => isSelf(d) && Boolean(d.copyToChapterC);
-const doesPartnerDeclare: When = (d) => d.partnerDeclares === 'yes';
-const createChapterCFields = (fields: Field[]) => showOnlyWhen(isNotSelf, mirrorFieldsFrom(isCopiedToC, 'applicant', /^beneficiary/, fields));
-
-const suggestSurname = (d: Data, v: string): Record<string, string> =>
-  isSelf(d) ? Object.fromEntries([1, 2, 3, 4].map((i) => [`child${i}_lastName`, v])) : {};
-
-// ---- An adult. Order follows the Romanian identity card. `t` = number of the first PDF text field.
-
-const createIdentityFields = (p: string, t: number, boxes: [number, number], country: Field['pdf']): Field[] => [
-  { key: `${p}_lastName`, label: 'Nume', w: 3, req: true, pdf: getTextName(t), auto: p === 'applicant' ? 'family-name' : undefined, fills: p === 'applicant' ? (v, d) => suggestSurname(d, v) : undefined },
-  { key: `${p}_firstName`, label: 'Prenume', w: 3, req: true, pdf: getTextName(t + 1), auto: p === 'applicant' ? 'given-name' : undefined },
-  { key: `${p}_citizenship`, label: 'Cetățenie', type: 'choice', req: true, options: [createOption('ro', 'Română', boxes[0]), createOption('other', 'Altă țară', boxes[1])] },
-  { key: `${p}_country`, label: 'Țara', req: true, pdf: country, show: (d) => d[`${p}_citizenship`] === 'other' },
-];
-const createIdCardFields = (p: string, t: number): Field[] => [
-  { key: `${p}_cnp`, label: 'CNP', req: (d) => d[`${p}_citizenship`] !== 'other', check: 'cnp', numeric: true, pdf: getTextName(t) },
-  { key: `${p}_idType`, label: 'Tipul actului', type: 'select', req: true, pdf: getTextName(t + 1), groups: [['Cetățeni români', ROMANIAN_IDS], ['Cetățeni străini sau apatrizi', FOREIGN_IDS]] },
-  { key: `${p}_idSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(d[`${p}_idType`]), pdf: getTextName(t + 2), hint: 'Ex.: MZ' },
-  { key: `${p}_idNumber`, label: 'Numărul', w: 4, req: true, pdf: getTextName(t + 3), hint: 'Ex.: 123456' },
-  { key: `${p}_issuedBy`, label: 'Emis de', w: 3, req: true, pdf: getTextName(t + 4), hint: 'Ex.: SPCLEP Iași' },
-  { key: `${p}_issuedOn`, label: 'Data emiterii', type: 'date', w: 3, req: true, pdf: getTextName(t + 5), hint: 'Pe buletin: prima dată de la „Valabilitate”' },
-];
-const createAddressQuestions = (k: string, t: number, [city, county] = [t + 6, t + 7]): Field[] =>
-  createAddressFields(k, { street: getTextName(t), number: getTextName(t + 1), building: getTextName(t + 2), entrance: getTextName(t + 3), apartment: getTextName(t + 4), sector: getTextName(t + 5), city: getTextName(city), county: getTextName(county) }, k === 'applicantId');
-const createContactFields = (p: string, t: number): Field[] => [
-  { key: `${p}_mobile`, label: 'Telefon mobil', req: p === 'applicant', check: 'phone', tel: true, pdf: getTextName(t + 1), auto: p === 'applicant' ? 'tel' : undefined },
-  { key: `${p}_email`, label: 'E-mail', check: 'email', pdf: getTextName(t + 3), auto: p === 'applicant' ? 'email' : undefined },
-];
-/** Landline and fax: on paper, but few people have them. */
-const createMoreContactFields = (p: string, t: number): Field[] => [
-  { key: `${p}_morePhones`, type: 'check', label: 'Am și telefon fix sau fax' },
-  { key: `${p}_landline`, label: 'Telefon fix', w: 3, check: 'phone', tel: true, pdf: getTextName(t), show: (d) => Boolean(d[`${p}_morePhones`]) },
-  { key: `${p}_fax`, label: 'Fax', w: 3, check: 'phone', tel: true, pdf: getTextName(t + 2), show: (d) => Boolean(d[`${p}_morePhones`]) },
-];
-const createAbroadPlaceFields = (p: string, t: number, show: When): Field[] => showOnlyWhen(show, [
-  { key: `${p}_abroadHeading`, type: 'heading', label: 'Locuința din străinătate' },
-  { key: `${p}_abroadCity`, label: 'Localitatea', w: 3, req: true, pdf: getTextName(t) },
-  { key: `${p}_abroadCountry`, label: 'Țara', w: 3, req: true, pdf: getTextName(t + 1) },
-]);
-
-// ---- Work history
-
-const createPeriodFields = (k: string, from: number, to: number, show = isAlwaysTrue): Field[] => [
-  { key: `${k}_from`, label: 'De la', type: 'date', w: 3, req: true, pdf: getTextName(from), show },
-  { key: `${k}_to`, label: 'Până la', type: 'date', w: 3, req: true, pdf: getTextName(to), show, notBefore: `${k}_from` },
-];
-/** Newest birth date (ISO) among the children, read from their CNPs. */
-function getBirthDate(d: Data): string | undefined {
-  const dates = [1, 2, 3, 4].slice(0, Number(d.childCount || 1)).map((i) => String(d[`child${i}_cnp`] ?? ''));
-  if (!dates.every((c) => /^[56]\d{12}$/.test(c) && !validateCnp(c))) return undefined;
-  return dates.map((c) => `20${c.slice(1, 3)}-${c.slice(3, 5)}-${c.slice(5, 7)}`).sort(compareText).at(-1);
-}
-/** The given number of years ending the day before the birth. */
-function getYearsBefore(d: Data, years: number): [string, string] | undefined {
-  const born = getBirthDate(d);
-  if (!born) return undefined;
-  const from = new Date(`${born}T00:00:00Z`);
-  from.setUTCFullYear(from.getUTCFullYear() - years);
-  const to = new Date(`${born}T00:00:00Z`);
-  to.setUTCDate(to.getUTCDate() - 1);
-  return [from.toISOString().slice(0, 10), to.toISOString().slice(0, 10)];
-}
-const formatDate = (iso: string) => iso.split('-').reverse().join('.');
-const createWindowNote = (key: string): Field => ({
-  key, type: 'note', label: '', show: (d) => Boolean(getBirthDate(d)),
-  text: (d) => `Contează doar cei 2 ani dinaintea nașterii: ${getYearsBefore(d, 2)!.map(formatDate).join(' – ')}.`,
-});
-/** A period with a one-tap "last 12 months before the birth". */
-const createYearPeriodFields = (k: string, from: number, to: number, show: When): Field[] => [
-  { key: `${k}_12`, type: 'quick', label: 'Ultimele 12 luni înainte de naștere', show: combineConditions(show, (d) => Boolean(getBirthDate(d))),
-    set: (d) => { const [from, to] = getYearsBefore(d, 1)!; return { [`${k}_from`]: from, [`${k}_to`]: to }; } },
-  { key: `${k}_12n`, type: 'note', label: 'După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.', show: combineConditions(show, (d) => !getBirthDate(d)) },
-  ...createPeriodFields(k, from, to, show),
-];
-
-const createWorkedFields = (p: string, [no, yes, inRomania, inEu]: [number, number, number, number], t: number): Field[] => {
-  const createPlaceFields = (where: string, title: string, from: number): Field[] => {
-    const isHere: When = (d) => d[`${p}_worked`] === 'yes' && hasChosen(d, `${p}_where`, where);
-    return [{ key: `${p}_${where}_h`, type: 'heading', label: title, show: isHere }, ...createYearPeriodFields(`${p}_${where}`, from, from + 1, isHere)];
-  };
-  return [
-    { key: `${p}_worked`, label: `${p === 'work' ? 'Ați' : 'A'} lucrat cel puțin 12 luni la rând în cei 2 ani dinaintea nașterii copilului?`, type: 'choice', req: true, options: createNoYesOptions(no, yes) },
-    { key: `${p}_where`, label: 'Unde?', type: 'multi', req: true, show: (d) => d[`${p}_worked`] === 'yes', options: [createOption('ro', 'În România', inRomania), createOption('eu', 'În UE, SEE sau Elveția', inEu)] },
-    ...createPlaceFields('ro', 'Perioada lucrată în România', t),
-    ...createPlaceFields('eu', 'Perioada lucrată în UE, SEE sau Elveția', t + 2),
-  ];
-};
-const createAssimilatedFields = (p: string, [no, yes]: [number, number], t: number, rows: number): Field[] => [
-  { key: `${p}_assimilated`, label: `${p === 'work' ? 'Ați' : 'A'} avut 12 luni la rând de șomaj, concediu medical, concediu de creștere a copilului, studii la zi sau altă perioadă asimilată?`, type: 'choice', req: true, options: createNoYesOptions(no, yes), hint: 'Tot în cei 2 ani dinaintea nașterii. Formularul le numește „perioade asimilate”.' },
-  ...Array.from({ length: rows }, (_, i): Field[] => {
-    const k = `${p}_assimilated${i + 1}`;
-    const show = (d: Data) => d[`${p}_assimilated`] === 'yes' && (i === 0 || Boolean(d[`${p}_assimilated${i}_code`]));
-    return [
-      { key: `${k}_code`, label: i ? 'Încă o perioadă (opțional)' : 'Ce fel de perioadă?', type: 'select', req: i === 0, groups: [['Conform anexei', ASSIMILATED_PERIODS]], pdf: getTextName(t + i * 3), show },
-      ...(i === 0 ? createYearPeriodFields(k, t + 1, t + 2, show) : createPeriodFields(k, t + i * 3 + 1, t + i * 3 + 2, combineConditions(show, (d) => Boolean(d[`${k}_code`])))),
-    ];
-  }).flat(),
-];
-
-// ---- Children
-
-const createChildStep = (i: number): Step => {
-  const t = 71 + (i - 1) * 6;
-  const c = 49 + (i - 1) * 8;
-  const p = `child${i}`;
-  return {
-    group: 'Copilul', title: i === 1 ? 'Datele copilului' : `Datele copilului ${i}`,
-    intro: 'Le găsiți în certificatul de naștere.',
-    show: (d) => i <= Number(d.childCount || 1),
-    sections: [{ fields: showOnlyWhen((d) => i <= Number(d.childCount || 1), [
-      { key: `${p}_lastName`, label: 'Nume', w: 3, req: true, pdf: getTextName(t) },
-      { key: `${p}_firstName`, label: 'Prenume', w: 3, req: true, pdf: getTextName(t + 1) },
-      { key: `${p}_cnp`, label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: getTextName(t + 2) },
-      { key: `${p}_idType`, label: 'Tipul actului', type: 'select', req: true, pdf: getTextName(t + 3), groups: [['Cel mai des', [BIRTH_CERTIFICATE]], ['Cetățeni români', ROMANIAN_IDS], ['Cetățeni străini sau apatrizi', FOREIGN_IDS]] },
-      { key: `${p}_idSeries`, label: 'Seria', w: 2, pdf: getTextName(t + 4) },
-      { key: `${p}_idNumber`, label: 'Numărul', w: 4, req: true, pdf: getTextName(t + 5) },
-      { key: `${p}_relation`, label: 'Persoana care cere dreptul este', type: 'select', req: true,
-        options: [createOption('parent', 'Părinte', c), createOption('adoptive', 'Părinte adoptiv', c + 4), createOption('guardian', 'Tutore', c + 2),
-          createOption('custody', 'Persoană care are copilul în încredințare', c + 1), createOption('placement', 'Persoană care are copilul în plasament', c + 3),
-          createOption('emergencyPlacement', 'Persoană care are copilul în plasament în regim de urgență', c + 5)] },
-      { key: `${p}_disability`, label: 'Copilul are certificat de handicap?', type: 'choice', req: true, options: createNoYesOptions(c + 6, c + 7) },
-    ]) }],
-  };
-};
+const isCopiedToC: When = (answers) => isSelf(answers) && Boolean(answers.copyToChapterC);
+const doesPartnerDeclare: When = (answers) => answers.partnerDeclares === 'yes';
 
 const PAST_BENEFITS = [
   { k: 'maternity', box: 84, t: 98, label: 'Indemnizație de maternitate' },
@@ -183,18 +53,13 @@ const PAST_BENEFITS = [
   { k: 'support', box: 88, t: 106, label: 'Sprijin lunar' },
 ];
 
-const createEducationField = (key: string, label: string, show: When, boxes?: number[]): Field => ({
-  key, label, type: 'choice', req: true, show,
-  options: ['Fără studii', 'Generale', 'Medii', 'Superioare'].map((l, i) => createOption(l, l, boxes?.[i])),
-});
-
 const form: Form = {
   prepare: ['actul dvs. de identitate', 'certificatul de naștere al copilului', 'IBAN-ul, dacă vreți banii în cont', 'actul de identitate al celuilalt părinte, dacă dă și el declarația'],
-  fileName: (d) => ['cerere-indemnizatie', d.applicant_lastName, d.applicant_firstName].filter(Boolean).join('-'),
+  fileName: (answers) => ['cerere-indemnizatie', answers.applicant_lastName, answers.applicant_firstName].filter(Boolean).join('-'),
   defaults: () => {
     const now = new Date();
     const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-    const children = Object.fromEntries([1, 2, 3, 4].flatMap((i) => [[`child${i}_idType`, 'CN'], [`child${i}_relation`, 'parent']]));
+    const children = Object.fromEntries([1, 2, 3, 4].flatMap((childNumber) => [[`child${childNumber}_idType`, 'CN'], [`child${childNumber}_relation`, 'parent']]));
     return { ...children, applicant_citizenship: 'ro', applicant_idType: 'CI', applicant_same: true, beneficiary_citizenship: 'ro', beneficiary_idType: 'CI', beneficiary_same: true, partner_citizenship: 'ro', partner_idType: 'CI',
       partner_sameAsApplicant: true, partner_same: true, childCount: '1', accountIsMine: true, signedOn: today };
   },
@@ -219,7 +84,7 @@ const form: Form = {
       group: 'Despre dvs.', title: 'Unde locuiți?', intro: 'Adresa din buletin.',
       sections: [
         { fields: [...createAddressQuestions('applicantId', 9), { key: 'applicant_same', type: 'check', label: 'Locuiesc și primesc corespondența la această adresă' }] },
-        { title: 'Adresa la care locuiți sau primiți corespondența', fields: mirrorFieldsFrom((d) => d.applicant_same, 'applicantId', /^applicantHome/, createAddressQuestions('applicantHome', 19, [152, 153])) },
+        { title: 'Adresa la care locuiți sau primiți corespondența', fields: mirrorFieldsFrom((answers) => answers.applicant_same, 'applicantId', /^applicantHome/, createAddressQuestions('applicantHome', 19, [152, 153])) },
       ],
     },
     {
@@ -227,8 +92,8 @@ const form: Form = {
       sections: [{ fields: [...createContactFields('applicant', 25), ...createMoreContactFields('applicant', 25),
         // Applying for yourself: asked in "Situații mai rare".
         { key: 'applicant_abroad', label: 'Locuiți de obicei în afara României?', type: 'choice', req: true, show: isNotSelf, options: createNoYesOptions(3, 4),
-          derive: { when: (d) => !isNotSelf(d), get: (d) => (d.rare?.length ? (hasChosen(d, 'rare', 'livesAbroad') ? 'yes' : 'no') : undefined) } },
-        ...showOnlyWhen(isNotSelf, createAbroadPlaceFields('applicantAway', 17, (d) => d.applicant_abroad === 'yes')).map((f) => ({ ...f, pdf: undefined }))] }],
+          derive: { when: (answers) => !isNotSelf(answers), get: (answers) => (answers.rare?.length ? (hasChosen(answers, 'rare', 'livesAbroad') ? 'yes' : 'no') : undefined) } },
+        ...showOnlyWhen(isNotSelf, createAbroadPlaceFields('applicantAway', 17, (answers) => answers.applicant_abroad === 'yes')).map((field) => ({ ...field, pdf: undefined }))] }],
     },
 
     {
@@ -240,10 +105,10 @@ const form: Form = {
       group: 'Persoana reprezentată', title: 'Unde locuiește?', intro: 'Adresa din actul de identitate.', show: isNotSelf,
       sections: [
         { fields: [...createChapterCFields(createAddressQuestions('beneficiaryId', 38)), { key: 'beneficiary_same', type: 'check', show: isNotSelf, label: 'Locuiește și primește corespondența la această adresă' }] },
-        { title: 'Adresa la care locuiește sau primește corespondența', fields: createAddressQuestions('beneficiaryHome', 48).map((f) => ({ ...f,
-          show: f.show ? combineConditions(isNotSelf, f.show) : isNotSelf,
+        { title: 'Adresa la care locuiește sau primește corespondența', fields: createAddressQuestions('beneficiaryHome', 48).map((field) => ({ ...field,
+          show: field.show ? combineConditions(isNotSelf, field.show) : isNotSelf,
           // Copy of the applicant's A4, or this person's own C2 when both addresses match.
-          mirror: { when: (d: Data) => isCopiedToC(d) || (isNotSelf(d) && d.beneficiary_same), key: (d: Data) => f.key.replace('beneficiaryHome', isCopiedToC(d) ? 'applicantHome' : 'beneficiaryId') } })) },
+          mirror: { when: (answers: Data) => isCopiedToC(answers) || (isNotSelf(answers) && answers.beneficiary_same), key: (answers: Data) => field.key.replace('beneficiaryHome', isCopiedToC(answers) ? 'applicantHome' : 'beneficiaryId') } })) },
       ],
     },
     {
@@ -266,7 +131,7 @@ const form: Form = {
           createOption('reducedHours', 'Indemnizația lunară pentru program de lucru redus', 45),
           createOption('support0to3', 'Sprijinul lunar pentru îngrijire, 0 – 3(2) ani', 46),
           createOption('support3to7', 'Sprijinul lunar pentru îngrijire, 3(2) – 7 ani', 47)] },
-        { key: 'childCount', type: 'choice', label: 'Pentru câți copii?', req: true, options: ['1', '2', '3', '4'].map((n) => createOption(n, n)) }] }],
+        { key: 'childCount', type: 'choice', label: 'Pentru câți copii?', req: true, options: ['1', '2', '3', '4'].map((count) => createOption(count, count)) }] }],
     },
     createChildStep(1), createChildStep(2), createChildStep(3), createChildStep(4),
 
@@ -277,13 +142,13 @@ const form: Form = {
           createOption('employee', 'Salariat', 22), createOption('selfEmployed', 'Independent', 21), createOption('student', 'Student', 19), createOption('pupil', 'Elev', 18),
           createOption('unemployed', 'Șomer', 23), createOption('homemaker', 'Casnic(ă)', 27), createOption('noJob', 'Fără loc de muncă', 26), createOption('farmer', 'Lucrător agricol', 20),
           createOption('casual', 'Lucrător ocazional', 24), createOption('pensioner', 'Pensionar', 25), createOption('other', 'Altceva', 28)] },
-        { key: 'occupationOther', label: 'Ce anume?', req: true, pdf: getTextName(60), show: (d) => hasChosen(d, 'occupation', 'other') }] }],
+        { key: 'occupationOther', label: 'Ce anume?', req: true, pdf: getTextName(60), show: (answers) => hasChosen(answers, 'occupation', 'other') }] }],
     },
     {
       group: 'Munca', title: 'Înainte de nașterea copilului', intro: 'De aceste răspunsuri depinde dreptul la indemnizație.',
       sections: [
         { fields: [createWindowNote('n1'), ...createWorkedFields('work', [31, 32, 33, 34], 61),
-          { key: 'income', type: 'multi', label: 'Ce venituri au fost în cele 12 luni?', req: true, show: (d) => d.work_worked === 'yes', options: [
+          { key: 'income', type: 'multi', label: 'Ce venituri au fost în cele 12 luni?', req: true, show: (answers) => answers.work_worked === 'yes', options: [
             createOption('salary', 'Salariu', 35, 'Sau venituri asimilate salariilor.'), createOption('selfEmployment', 'Activități independente', 36, 'De exemplu PFA.'),
             createOption('farming', 'Agricultură, silvicultură, piscicultură', 37), createOption('assimilated', 'Venituri din perioade asimilate', 38)] }] },
         { fields: createAssimilatedFields('work', [39, 40], 65, 2) },
@@ -301,22 +166,22 @@ const form: Form = {
             createOption('worksAbroad', 'Lucrează în afara României'),
             createOption('personalAssistant', 'Este asistent personal', undefined, 'Al unei persoane cu handicap grav.'),
             createOption('article42', 'Primește indemnizația de la art. 42 din Legea 448/2006', undefined, 'Se acordă în locul unui asistent personal.')] },
-          createFieldFromList('beneficiary_abroad', 'Reședința în străinătate', 'rare', 'livesAbroad', 10, 11, (d) => isNotSelf(d) || isCopiedToC(d)),
+          createFieldFromList('beneficiary_abroad', 'Reședința în străinătate', 'rare', 'livesAbroad', 10, 11, (answers) => isNotSelf(answers) || isCopiedToC(answers)),
           createFieldFromList('worksAbroad', 'Lucrează în străinătate', 'rare', 'worksAbroad', 29, 30),
           createFieldFromList('personalAssistant', 'Asistent personal', 'rare', 'personalAssistant', 91, 90),
           createFieldFromList('article42', 'Indemnizația art. 42', 'rare', 'article42', 93, 92),
-          ...createAbroadPlaceFields('abroadHome', 0, (d) => hasChosen(d, 'rare', 'livesAbroad')).map((f) => ({ ...f, pdf: undefined })),
-          { key: 'pastBenefits', type: 'multi', label: 'Ce a mai primit?', req: true, show: (d) => hasChosen(d, 'rare', 'received'), options: PAST_BENEFITS.map((b) => createOption(b.k, b.label, b.box)) },
-          ...PAST_BENEFITS.flatMap((b) => showOnlyWhen((d) => hasChosen(d, 'rare', 'received') && hasChosen(d, 'pastBenefits', b.k), [
-            { key: `past_${b.k}_t`, type: 'heading', label: b.label }, ...createPeriodFields(`past_${b.k}`, b.t, b.t + 1)])),
+          ...createAbroadPlaceFields('abroadHome', 0, (answers) => hasChosen(answers, 'rare', 'livesAbroad')).map((field) => ({ ...field, pdf: undefined })),
+          { key: 'pastBenefits', type: 'multi', label: 'Ce a mai primit?', req: true, show: (answers) => hasChosen(answers, 'rare', 'received'), options: PAST_BENEFITS.map((benefit) => createOption(benefit.k, benefit.label, benefit.box)) },
+          ...PAST_BENEFITS.flatMap((benefit) => showOnlyWhen((answers) => hasChosen(answers, 'rare', 'received') && hasChosen(answers, 'pastBenefits', benefit.k), [
+            { key: `past_${benefit.k}_t`, type: 'heading', label: benefit.label }, ...createPeriodFields(`past_${benefit.k}`, benefit.t, benefit.t + 1)])),
           { key: 'noPastBenefits', label: 'Fără beneficii anterioare', type: 'choice', options: [createOption('no', 'Nu', 89)],
-            derive: { when: isAlwaysTrue, get: (d) => (d.rare?.length && !hasChosen(d, 'rare', 'received') ? 'no' : undefined) } },
+            derive: { when: isAlwaysTrue, get: (answers) => (answers.rare?.length && !hasChosen(answers, 'rare', 'received') ? 'no' : undefined) } },
           // Where on paper the address abroad goes: A3 for the applicant, C3 for the person they act for.
-          ...(['City', 'Country'] as const).flatMap((part, i): Field[] => [
-            { key: `applicant_abroad${part}`, label: 'Reședința în străinătate (A3)', pdf: getTextName(17 + i), derive: { when: isAlwaysTrue, get: (d) =>
-              (isSelf(d) ? (hasChosen(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) : d.applicant_abroad === 'yes' ? d[`applicantAway_abroad${part}`] : undefined) } },
-            { key: `beneficiary_abroad${part}`, label: 'Reședința în străinătate (C3)', pdf: getTextName(46 + i), derive: { when: isAlwaysTrue, get: (d) =>
-              ((isNotSelf(d) || isCopiedToC(d)) && hasChosen(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : undefined) } }]),
+          ...(['City', 'Country'] as const).flatMap((part, partIndex): Field[] => [
+            { key: `applicant_abroad${part}`, label: 'Reședința în străinătate (A3)', pdf: getTextName(17 + partIndex), derive: { when: isAlwaysTrue, get: (answers) =>
+              (isSelf(answers) ? (hasChosen(answers, 'rare', 'livesAbroad') ? answers[`abroadHome_abroad${part}`] : undefined) : answers.applicant_abroad === 'yes' ? answers[`applicantAway_abroad${part}`] : undefined) } },
+            { key: `beneficiary_abroad${part}`, label: 'Reședința în străinătate (C3)', pdf: getTextName(46 + partIndex), derive: { when: isAlwaysTrue, get: (answers) =>
+              ((isNotSelf(answers) || isCopiedToC(answers)) && hasChosen(answers, 'rare', 'livesAbroad') ? answers[`abroadHome_abroad${part}`] : undefined) } }]),
         ] },
       ],
     },
@@ -325,15 +190,15 @@ const form: Form = {
       group: 'Plata', title: 'Cum doriți să primiți banii?',
       sections: [{ fields: [
         { key: 'paymentMethod', type: 'choice', label: 'Doresc banii', req: true, options: [createOption('account', 'În cont bancar', 82), createOption('post', 'Prin mandat poștal', 81), createOption('other', 'Altfel', 83)] },
-        ...showOnlyWhen((d) => d.paymentMethod === 'account', [
+        ...showOnlyWhen((answers) => answers.paymentMethod === 'account', [
           { key: 'iban', label: 'IBAN', req: true, check: 'iban', pdf: getTextName(96), hint: 'Îl găsiți în aplicația băncii. Începe cu RO.',
-            fills: (v: string) => ({ bank: getBankFromIban(v) }) },
+            fills: (typedIban: string) => ({ bank: getBankFromIban(typedIban) }) },
           { key: 'bank', label: 'Banca', req: true, pdf: getTextName(97) },
           { key: 'accountIsMine', type: 'check', label: 'Contul este pe numele meu' },
           { key: 'accountHolder', label: 'Pe numele cui este contul?', req: true, pdf: getTextName(95),
-            derive: { when: (d: Data) => d.paymentMethod === 'account' && d.accountIsMine, get: (d: Data) => [d.applicant_lastName, d.applicant_firstName].filter(Boolean).join(' ') || undefined } }]),
+            derive: { when: (answers: Data) => answers.paymentMethod === 'account' && answers.accountIsMine, get: (answers: Data) => [answers.applicant_lastName, answers.applicant_firstName].filter(Boolean).join(' ') || undefined } }]),
         // The template has no input for this dotted line, so its position is given directly.
-        { key: 'paymentOther', label: 'Cum anume?', req: true, show: (d) => d.paymentMethod === 'other', pdf: { page: 3, x: 94, y: 719, w: 392 } }] }],
+        { key: 'paymentOther', label: 'Cum anume?', req: true, show: (answers) => answers.paymentMethod === 'other', pdf: { page: 3, x: 94, y: 719, w: 392 } }] }],
     },
 
     {
@@ -349,9 +214,9 @@ const form: Form = {
       sections: [
         { fields: [
           { key: 'partner_sameAsApplicant', type: 'check', show: doesPartnerDeclare, label: 'Are în buletin aceeași adresă ca mine' },
-          ...showOnlyWhen(doesPartnerDeclare, mirrorFieldsFrom((d) => doesPartnerDeclare(d) && d.partner_sameAsApplicant, 'applicantId', /^partnerId/, createAddressQuestions('partnerId', 118))),
+          ...showOnlyWhen(doesPartnerDeclare, mirrorFieldsFrom((answers) => doesPartnerDeclare(answers) && answers.partner_sameAsApplicant, 'applicantId', /^partnerId/, createAddressQuestions('partnerId', 118))),
           { key: 'partner_same', type: 'check', show: doesPartnerDeclare, label: 'Locuiește la adresa din buletin' }] },
-        { title: 'Adresa la care locuiește sau primește corespondența', fields: showOnlyWhen(doesPartnerDeclare, mirrorFieldsFrom((d) => doesPartnerDeclare(d) && d.partner_same, 'partnerId', /^partnerHome/, createAddressQuestions('partnerHome', 126))) },
+        { title: 'Adresa la care locuiește sau primește corespondența', fields: showOnlyWhen(doesPartnerDeclare, mirrorFieldsFrom((answers) => doesPartnerDeclare(answers) && answers.partner_same, 'partnerId', /^partnerHome/, createAddressQuestions('partnerHome', 126))) },
         { fields: showOnlyWhen(doesPartnerDeclare, [...createContactFields('partner', 134), ...createMoreContactFields('partner', 134)]) },
       ],
     },
@@ -381,19 +246,373 @@ const form: Form = {
         { key: 'disability_copy', type: 'choice', label: 'Aveți o dizabilitate?', req: true, show: isCopiedToC, options: [createOption('no', 'Nu'), createOption('yes', 'Da')] }] }],
     },
   ],
-  after: (d) => ['Tipăriți cererea și semnați-o la pagina 4.', ...(doesPartnerDeclare(d) ? ['Celălalt părinte semnează declarația de la pagina 5.'] : []),
+  after: (answers) => ['Tipăriți cererea și semnați-o la pagina 4.', ...(doesPartnerDeclare(answers) ? ['Celălalt părinte semnează declarația de la pagina 5.'] : []),
     'Lăsați liberă caseta „Certificare primar” de pe prima pagină.'],
-  attachments: (d) => {
-    const list = [];
-    const jobs = (d.occupation ?? []).filter((o: string) => ['pupil', 'student', 'employee', 'unemployed', 'pensioner'].includes(o));
-    if (jobs.length) list.push('Adeverință privind situația profesională, de la unitatea școlară, angajator sau organele competente');
-    if (d.work_worked === 'yes') list.push('Adeverință de la angajator pentru cele 12 luni lucrate, cu CUI-ul pentru România');
-    if ((isNotSelf(d) ? d.beneficiary_disability : isCopiedToC(d) && d.disability_copy) === 'yes') list.push('Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință');
-    for (let i = 1; i <= Number(d.childCount || 1); i++) {
-      if (d[`child${i}_disability`] === 'yes') list.push(`Copie după certificatul de încadrare în grad de handicap pentru copilul ${i}`);
+  attachments: (answers) => {
+    const attachmentList = [];
+    const certifiedOccupations = (answers.occupation ?? []).filter((occupation: string) => ['pupil', 'student', 'employee', 'unemployed', 'pensioner'].includes(occupation));
+    if (certifiedOccupations.length) attachmentList.push('Adeverință privind situația profesională, de la unitatea școlară, angajator sau organele competente');
+    if (answers.work_worked === 'yes') attachmentList.push('Adeverință de la angajator pentru cele 12 luni lucrate, cu CUI-ul pentru România');
+    if ((isNotSelf(answers) ? answers.beneficiary_disability : isCopiedToC(answers) && answers.disability_copy) === 'yes') attachmentList.push('Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință');
+    for (let childNumber = 1; childNumber <= Number(answers.childCount || 1); childNumber++) {
+      if (answers[`child${childNumber}_disability`] === 'yes') attachmentList.push(`Copie după certificatul de încadrare în grad de handicap pentru copilul ${childNumber}`);
     }
-    return list;
+    return attachmentList;
   },
 };
 
 export default form;
+
+function getTextName(textNumber: number) {
+  return `Text${textNumber}`;
+}
+
+function getCheckBoxName(boxNumber: number) {
+  return `Check Box${boxNumber}`;
+}
+
+/**
+ * Creates an option that ticks one of this PDF's numbered check boxes.
+ */
+function createOption(
+  /** What the answer stores. */
+  value: string,
+  /** What the user reads. */
+  label: string,
+  /** Number of the check box ticked by this option, if any. */
+  boxNumber?: number,
+  /** Extra explanation shown under the label. */
+  hint?: string,
+): Option {
+  return kit.createOption(value, label, boxNumber ? getCheckBoxName(boxNumber) : undefined, hint);
+}
+
+function createNoYesOptions(noBoxNumber: number, yesBoxNumber: number) {
+  return kit.createNoYesOptions(getCheckBoxName(noBoxNumber), getCheckBoxName(yesBoxNumber));
+}
+
+/**
+ * Creates a hidden No/Yes question answered by whether an item was picked in a checklist.
+ */
+function createFieldFromList(
+  /** Key of the created question. */
+  key: string,
+  /** Label of the created question. */
+  label: string,
+  /** Key of the checklist question. */
+  listKey: string,
+  /** Checklist value that means "yes". */
+  itemValue: string,
+  /** Number of the check box for "no". */
+  noBoxNumber: number,
+  /** Number of the check box for "yes". */
+  yesBoxNumber: number,
+  /** When the question applies at all. */
+  applies?: When,
+) {
+  return kit.createFieldFromList(key, label, listKey, itemValue, getCheckBoxName(noBoxNumber), getCheckBoxName(yesBoxNumber), applies);
+}
+
+function createChapterCFields(fields: Field[]) {
+  return showOnlyWhen(isNotSelf, mirrorFieldsFrom(isCopiedToC, 'applicant', /^beneficiary/, fields));
+}
+
+/**
+ * Suggests the applicant's surname for every child, when applying for yourself.
+ */
+function suggestSurname(
+  /** The user's answers. */
+  answers: Data,
+  /** The surname the applicant typed. */
+  surname: string,
+): Record<string, string> {
+  return isSelf(answers) ? Object.fromEntries([1, 2, 3, 4].map((childNumber) => [`child${childNumber}_lastName`, surname])) : {};
+}
+
+// ---- An adult. Order follows the Romanian identity card.
+
+/**
+ * Creates the name, citizenship and country questions of an adult.
+ */
+function createIdentityFields(
+  /** Prefix of the keys, naming the person (e.g. `applicant`). */
+  person: string,
+  /** Number of the first PDF text field. */
+  firstTextNumber: number,
+  /** Numbers of the check boxes for Romanian and other citizenship. */
+  citizenshipBoxNumbers: [number, number],
+  /** Where the country of citizenship goes in the PDF. */
+  countryPdf: Field['pdf'],
+): Field[] {
+  return [
+    { key: `${person}_lastName`, label: 'Nume', w: 3, req: true, pdf: getTextName(firstTextNumber), auto: person === 'applicant' ? 'family-name' : undefined, fills: person === 'applicant' ? (surname, answers) => suggestSurname(answers, surname) : undefined },
+    { key: `${person}_firstName`, label: 'Prenume', w: 3, req: true, pdf: getTextName(firstTextNumber + 1), auto: person === 'applicant' ? 'given-name' : undefined },
+    { key: `${person}_citizenship`, label: 'Cetățenie', type: 'choice', req: true, options: [createOption('ro', 'Română', citizenshipBoxNumbers[0]), createOption('other', 'Altă țară', citizenshipBoxNumbers[1])] },
+    { key: `${person}_country`, label: 'Țara', req: true, pdf: countryPdf, show: (answers) => answers[`${person}_citizenship`] === 'other' },
+  ];
+}
+
+/**
+ * Creates the identity card questions of an adult.
+ */
+function createIdCardFields(
+  /** Prefix of the keys, naming the person (e.g. `applicant`). */
+  person: string,
+  /** Number of the first PDF text field. */
+  firstTextNumber: number,
+): Field[] {
+  return [
+    { key: `${person}_cnp`, label: 'CNP', req: (answers) => answers[`${person}_citizenship`] !== 'other', check: 'cnp', numeric: true, pdf: getTextName(firstTextNumber) },
+    { key: `${person}_idType`, label: 'Tipul actului', type: 'select', req: true, pdf: getTextName(firstTextNumber + 1), groups: [['Cetățeni români', ROMANIAN_IDS], ['Cetățeni străini sau apatrizi', FOREIGN_IDS]] },
+    { key: `${person}_idSeries`, label: 'Seria', w: 2, req: (answers) => ['CI', 'BI'].includes(answers[`${person}_idType`]), pdf: getTextName(firstTextNumber + 2), hint: 'Ex.: MZ' },
+    { key: `${person}_idNumber`, label: 'Numărul', w: 4, req: true, pdf: getTextName(firstTextNumber + 3), hint: 'Ex.: 123456' },
+    { key: `${person}_issuedBy`, label: 'Emis de', w: 3, req: true, pdf: getTextName(firstTextNumber + 4), hint: 'Ex.: SPCLEP Iași' },
+    { key: `${person}_issuedOn`, label: 'Data emiterii', type: 'date', w: 3, req: true, pdf: getTextName(firstTextNumber + 5), hint: 'Pe buletin: prima dată de la „Valabilitate”' },
+  ];
+}
+
+/**
+ * Creates the address questions, filling eight consecutive PDF text fields unless city and county are elsewhere.
+ */
+function createAddressQuestions(
+  /** Prefix of the keys, naming the address (e.g. `applicantId`). */
+  addressKey: string,
+  /** Number of the first PDF text field (the street). */
+  firstTextNumber: number,
+  /** Numbers of the PDF text fields for the city and the county. */
+  [cityTextNumber, countyTextNumber] = [firstTextNumber + 6, firstTextNumber + 7],
+): Field[] {
+  return createAddressFields(addressKey, { street: getTextName(firstTextNumber), number: getTextName(firstTextNumber + 1), building: getTextName(firstTextNumber + 2), entrance: getTextName(firstTextNumber + 3), apartment: getTextName(firstTextNumber + 4), sector: getTextName(firstTextNumber + 5), city: getTextName(cityTextNumber), county: getTextName(countyTextNumber) }, addressKey === 'applicantId');
+}
+
+/**
+ * Creates the mobile phone and e-mail questions of an adult.
+ */
+function createContactFields(
+  /** Prefix of the keys, naming the person (e.g. `applicant`). */
+  person: string,
+  /** Number of the PDF text field just before the mobile phone. */
+  firstTextNumber: number,
+): Field[] {
+  return [
+    { key: `${person}_mobile`, label: 'Telefon mobil', req: person === 'applicant', check: 'phone', tel: true, pdf: getTextName(firstTextNumber + 1), auto: person === 'applicant' ? 'tel' : undefined },
+    { key: `${person}_email`, label: 'E-mail', check: 'email', pdf: getTextName(firstTextNumber + 3), auto: person === 'applicant' ? 'email' : undefined },
+  ];
+}
+
+/**
+ * Creates the landline and fax questions: on paper, but few people have them.
+ */
+function createMoreContactFields(
+  /** Prefix of the keys, naming the person (e.g. `applicant`). */
+  person: string,
+  /** Number of the PDF text field of the landline. */
+  firstTextNumber: number,
+): Field[] {
+  return [
+    { key: `${person}_morePhones`, type: 'check', label: 'Am și telefon fix sau fax' },
+    { key: `${person}_landline`, label: 'Telefon fix', w: 3, check: 'phone', tel: true, pdf: getTextName(firstTextNumber), show: (answers) => Boolean(answers[`${person}_morePhones`]) },
+    { key: `${person}_fax`, label: 'Fax', w: 3, check: 'phone', tel: true, pdf: getTextName(firstTextNumber + 2), show: (answers) => Boolean(answers[`${person}_morePhones`]) },
+  ];
+}
+
+/**
+ * Creates the city and country questions of a home abroad.
+ */
+function createAbroadPlaceFields(
+  /** Prefix of the keys. */
+  placeKey: string,
+  /** Number of the PDF text field of the city. */
+  firstTextNumber: number,
+  /** When the questions are asked. */
+  show: When,
+): Field[] {
+  return showOnlyWhen(show, [
+    { key: `${placeKey}_abroadHeading`, type: 'heading', label: 'Locuința din străinătate' },
+    { key: `${placeKey}_abroadCity`, label: 'Localitatea', w: 3, req: true, pdf: getTextName(firstTextNumber) },
+    { key: `${placeKey}_abroadCountry`, label: 'Țara', w: 3, req: true, pdf: getTextName(firstTextNumber + 1) },
+  ]);
+}
+
+// ---- Work history
+
+/**
+ * Creates the start and end date questions of a period.
+ */
+function createPeriodFields(
+  /** Prefix of the keys, naming the period. */
+  periodKey: string,
+  /** Number of the PDF text field of the start date. */
+  fromTextNumber: number,
+  /** Number of the PDF text field of the end date. */
+  toTextNumber: number,
+  /** When the questions are asked. */
+  show = isAlwaysTrue,
+): Field[] {
+  return [
+    { key: `${periodKey}_from`, label: 'De la', type: 'date', w: 3, req: true, pdf: getTextName(fromTextNumber), show },
+    { key: `${periodKey}_to`, label: 'Până la', type: 'date', w: 3, req: true, pdf: getTextName(toTextNumber), show, notBefore: `${periodKey}_from` },
+  ];
+}
+
+/**
+ * Reads the newest birth date (ISO) among the children from their CNPs.
+ */
+function getBirthDate(
+  /** The user's answers. */
+  answers: Data,
+): string | undefined {
+  const childCnps = [1, 2, 3, 4].slice(0, Number(answers.childCount || 1)).map((childNumber) => String(answers[`child${childNumber}_cnp`] ?? ''));
+  if (!childCnps.every((cnp) => /^[56]\d{12}$/.test(cnp) && !validateCnp(cnp))) return undefined;
+  return childCnps.map((cnp) => `20${cnp.slice(1, 3)}-${cnp.slice(3, 5)}-${cnp.slice(5, 7)}`).sort(compareText).at(-1);
+}
+
+/**
+ * Gets the given number of years ending the day before the birth.
+ */
+function getYearsBefore(
+  /** The user's answers. */
+  answers: Data,
+  /** How many years the period lasts. */
+  years: number,
+): [string, string] | undefined {
+  const birthDate = getBirthDate(answers);
+  if (!birthDate) return undefined;
+  const periodStart = new Date(`${birthDate}T00:00:00Z`);
+  periodStart.setUTCFullYear(periodStart.getUTCFullYear() - years);
+  const periodEnd = new Date(`${birthDate}T00:00:00Z`);
+  periodEnd.setUTCDate(periodEnd.getUTCDate() - 1);
+  return [periodStart.toISOString().slice(0, 10), periodEnd.toISOString().slice(0, 10)];
+}
+
+function formatDate(isoDate: string) {
+  return isoDate.split('-').reverse().join('.');
+}
+
+function createWindowNote(key: string): Field {
+  return {
+    key, type: 'note', label: '', show: (answers) => Boolean(getBirthDate(answers)),
+    text: (answers) => `Contează doar cei 2 ani dinaintea nașterii: ${getYearsBefore(answers, 2)!.map(formatDate).join(' – ')}.`,
+  };
+}
+
+/**
+ * Creates a period with a one-tap "last 12 months before the birth".
+ */
+function createYearPeriodFields(
+  /** Prefix of the keys, naming the period. */
+  periodKey: string,
+  /** Number of the PDF text field of the start date. */
+  fromTextNumber: number,
+  /** Number of the PDF text field of the end date. */
+  toTextNumber: number,
+  /** When the questions are asked. */
+  show: When,
+): Field[] {
+  return [
+    { key: `${periodKey}_12`, type: 'quick', label: 'Ultimele 12 luni înainte de naștere', show: combineConditions(show, (answers) => Boolean(getBirthDate(answers))),
+      set: (answers) => { const [periodStart, periodEnd] = getYearsBefore(answers, 1)!; return { [`${periodKey}_from`]: periodStart, [`${periodKey}_to`]: periodEnd }; } },
+    { key: `${periodKey}_12n`, type: 'note', label: 'După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.', show: combineConditions(show, (answers) => !getBirthDate(answers)) },
+    ...createPeriodFields(periodKey, fromTextNumber, toTextNumber, show),
+  ];
+}
+
+/**
+ * Creates the questions about 12 months worked before the birth, in Romania or in the EU.
+ */
+function createWorkedFields(
+  /** Prefix of the keys, naming the person (`work` for the applicant). */
+  person: string,
+  /** Numbers of the check boxes for no, yes, in Romania and in the EU. */
+  [noBoxNumber, yesBoxNumber, inRomaniaBoxNumber, inEuBoxNumber]: [number, number, number, number],
+  /** Number of the first PDF text field of the periods. */
+  firstTextNumber: number,
+): Field[] {
+  const createPlaceFields = (where: string, title: string, fromTextNumber: number): Field[] => {
+    const isHere: When = (answers) => answers[`${person}_worked`] === 'yes' && hasChosen(answers, `${person}_where`, where);
+    return [{ key: `${person}_${where}_h`, type: 'heading', label: title, show: isHere }, ...createYearPeriodFields(`${person}_${where}`, fromTextNumber, fromTextNumber + 1, isHere)];
+  };
+  return [
+    { key: `${person}_worked`, label: `${person === 'work' ? 'Ați' : 'A'} lucrat cel puțin 12 luni la rând în cei 2 ani dinaintea nașterii copilului?`, type: 'choice', req: true, options: createNoYesOptions(noBoxNumber, yesBoxNumber) },
+    { key: `${person}_where`, label: 'Unde?', type: 'multi', req: true, show: (answers) => answers[`${person}_worked`] === 'yes', options: [createOption('ro', 'În România', inRomaniaBoxNumber), createOption('eu', 'În UE, SEE sau Elveția', inEuBoxNumber)] },
+    ...createPlaceFields('ro', 'Perioada lucrată în România', firstTextNumber),
+    ...createPlaceFields('eu', 'Perioada lucrată în UE, SEE sau Elveția', firstTextNumber + 2),
+  ];
+}
+
+/**
+ * Creates the questions about assimilated periods (unemployment, sick leave, studies...) before the birth.
+ */
+function createAssimilatedFields(
+  /** Prefix of the keys, naming the person (`work` for the applicant). */
+  person: string,
+  /** Numbers of the check boxes for no and yes. */
+  [noBoxNumber, yesBoxNumber]: [number, number],
+  /** Number of the first PDF text field of the periods. */
+  firstTextNumber: number,
+  /** How many periods the PDF has room for. */
+  rowCount: number,
+): Field[] {
+  return [
+    { key: `${person}_assimilated`, label: `${person === 'work' ? 'Ați' : 'A'} avut 12 luni la rând de șomaj, concediu medical, concediu de creștere a copilului, studii la zi sau altă perioadă asimilată?`, type: 'choice', req: true, options: createNoYesOptions(noBoxNumber, yesBoxNumber), hint: 'Tot în cei 2 ani dinaintea nașterii. Formularul le numește „perioade asimilate”.' },
+    ...Array.from({ length: rowCount }, (_, rowIndex): Field[] => {
+      const rowKey = `${person}_assimilated${rowIndex + 1}`;
+      const show = (answers: Data) => answers[`${person}_assimilated`] === 'yes' && (rowIndex === 0 || Boolean(answers[`${person}_assimilated${rowIndex}_code`]));
+      return [
+        { key: `${rowKey}_code`, label: rowIndex ? 'Încă o perioadă (opțional)' : 'Ce fel de perioadă?', type: 'select', req: rowIndex === 0, groups: [['Conform anexei', ASSIMILATED_PERIODS]], pdf: getTextName(firstTextNumber + rowIndex * 3), show },
+        ...(rowIndex === 0 ? createYearPeriodFields(rowKey, firstTextNumber + 1, firstTextNumber + 2, show) : createPeriodFields(rowKey, firstTextNumber + rowIndex * 3 + 1, firstTextNumber + rowIndex * 3 + 2, combineConditions(show, (answers) => Boolean(answers[`${rowKey}_code`])))),
+      ];
+    }).flat(),
+  ];
+}
+
+// ---- Children
+
+/**
+ * Creates the step asking for one child's details.
+ */
+function createChildStep(
+  /** Which child, from 1 to 4. */
+  childNumber: number,
+): Step {
+  const firstTextNumber = 71 + (childNumber - 1) * 6;
+  const firstBoxNumber = 49 + (childNumber - 1) * 8;
+  const childKey = `child${childNumber}`;
+  return {
+    group: 'Copilul', title: childNumber === 1 ? 'Datele copilului' : `Datele copilului ${childNumber}`,
+    intro: 'Le găsiți în certificatul de naștere.',
+    show: (answers) => childNumber <= Number(answers.childCount || 1),
+    sections: [{ fields: showOnlyWhen((answers) => childNumber <= Number(answers.childCount || 1), [
+      { key: `${childKey}_lastName`, label: 'Nume', w: 3, req: true, pdf: getTextName(firstTextNumber) },
+      { key: `${childKey}_firstName`, label: 'Prenume', w: 3, req: true, pdf: getTextName(firstTextNumber + 1) },
+      { key: `${childKey}_cnp`, label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: getTextName(firstTextNumber + 2) },
+      { key: `${childKey}_idType`, label: 'Tipul actului', type: 'select', req: true, pdf: getTextName(firstTextNumber + 3), groups: [['Cel mai des', [BIRTH_CERTIFICATE]], ['Cetățeni români', ROMANIAN_IDS], ['Cetățeni străini sau apatrizi', FOREIGN_IDS]] },
+      { key: `${childKey}_idSeries`, label: 'Seria', w: 2, pdf: getTextName(firstTextNumber + 4) },
+      { key: `${childKey}_idNumber`, label: 'Numărul', w: 4, req: true, pdf: getTextName(firstTextNumber + 5) },
+      { key: `${childKey}_relation`, label: 'Persoana care cere dreptul este', type: 'select', req: true,
+        options: [createOption('parent', 'Părinte', firstBoxNumber), createOption('adoptive', 'Părinte adoptiv', firstBoxNumber + 4), createOption('guardian', 'Tutore', firstBoxNumber + 2),
+          createOption('custody', 'Persoană care are copilul în încredințare', firstBoxNumber + 1), createOption('placement', 'Persoană care are copilul în plasament', firstBoxNumber + 3),
+          createOption('emergencyPlacement', 'Persoană care are copilul în plasament în regim de urgență', firstBoxNumber + 5)] },
+      { key: `${childKey}_disability`, label: 'Copilul are certificat de handicap?', type: 'choice', req: true, options: createNoYesOptions(firstBoxNumber + 6, firstBoxNumber + 7) },
+    ]) }],
+  };
+}
+
+/**
+ * Creates the question about the last school finished.
+ */
+function createEducationField(
+  /** Key of the question. */
+  key: string,
+  /** Label of the question. */
+  label: string,
+  /** When the question is asked. */
+  show: When,
+  /** Numbers of the check boxes, one per level, if the answer goes to the PDF. */
+  levelBoxNumbers?: number[],
+): Field {
+  return {
+    key, label, type: 'choice', req: true, show,
+    options: ['Fără studii', 'Generale', 'Medii', 'Superioare'].map((level, levelIndex) => createOption(level, level, levelBoxNumbers?.[levelIndex])),
+  };
+}

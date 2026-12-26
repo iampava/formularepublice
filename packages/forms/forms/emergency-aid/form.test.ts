@@ -8,11 +8,11 @@ import form, { getIncomeTotal, describeSituation } from './form';
 import { wrap } from './text';
 import { compareText } from '@formulare/engine/sorting';
 
-const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
+const findField = (key: string) => getAllFields(form).find((field) => field.key === key)!;
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
-const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
-const addChecksum = (c: string) => [...'0123456789'].map((x) => c + x).find((x) => !validators.cnp(x))!;
+const getTextAt = (data: Data, target: string) => getMarks(data).find((mark) => mark.target === target)?.text;
+const getTicks = (data: Data) => getMarks(data).filter((mark) => mark.tick).map((mark) => String(mark.target)).sort(compareText);
+const addChecksum = (cnpStart: string) => [...'0123456789'].map((digit) => cnpStart + digit).find((cnp) => !validators.cnp(cnp))!;
 
 test('nothing is ticked or declared before the user answers', () => {
   assert.deepEqual(getTicks({}), []);
@@ -29,7 +29,7 @@ test('who the aid is for sets the capacity and the household', () => {
 
 test('the description is wrapped over the lines without losing words', () => {
   const data = { aid: ['money', 'funeral'], deceased: 'Ion Pop, tatăl meu', deathDate: '2026-12-03', whatHappened: 'A ars casa', neededFor: 'reparații '.repeat(60) };
-  const written = [1, 2, 3, 4, 5, 6].map((i) => getTextAt(data, `situation_line${i}`)).filter(Boolean).join(' ');
+  const written = [1, 2, 3, 4, 5, 6].map((lineNumber) => getTextAt(data, `situation_line${lineNumber}`)).filter(Boolean).join(' ');
   assert.equal(written, describeSituation(data).replace(/\s+/g, ' ').toLocaleUpperCase('ro'));
   assert.match(describeSituation(data), /Data decesului: 03\.12\.2026\./);
   assert.ok(isVisible(findField('situationLong'), data));
@@ -47,7 +47,7 @@ test('amounts are read the way people write them and added up', () => {
   assert.equal(getIncomeTotal(data), '3700,50');
   assert.equal(getIncomeTotal({ ...data, income_pension_amount: '' }), undefined);
   assert.equal(getIncomeTotal({ incomes: ['none'] }), '0');
-  assert.equal([1, 2].map((i) => getTextAt(data, `income_line${i}`)).join(' '), 'SALARIU 2500 LEI (POP ANA); PENSIE 1200,50 LEI (POP ANA)');
+  assert.equal([1, 2].map((lineNumber) => getTextAt(data, `income_line${lineNumber}`)).join(' '), 'SALARIU 2500 LEI (POP ANA); PENSIE 1200,50 LEI (POP ANA)');
 });
 
 test('family size is suggested, and stays as the user corrects it', () => {
@@ -70,15 +70,15 @@ test('partner and children disappear from the PDF when they do not apply', () =>
   assert.equal(getTextAt(data, 'partner_issuedOn'), '01022020');
   assert.equal(getTextAt(data, 'child1_document'), 'CN NR 123456');
   assert.equal(getTextAt(data, 'child2_surname'), undefined);
-  const single = { ...data, forWhom: 'self' };
-  assert.deepEqual(getMarks(single).filter((m) => /^(partner|child)/.test(String(m.target))), []);
+  const singleAnswers = { ...data, forWhom: 'self' };
+  assert.deepEqual(getMarks(singleAnswers).filter((mark) => /^(partner|child)/.test(String(mark.target))), []);
 });
 
 test('the child document is suggested from the age in the CNP', () => {
-  const year = new Date().getFullYear() % 100;
-  const suggest = (yy: number) => findField('child1_cnp').fills!(addChecksum(`5${String(yy).padStart(2, '0')}010122001`), {}).child1_idType;
-  assert.equal(suggest(year - 5), 'CN');
-  assert.equal(suggest(year - 15), 'CI');
+  const shortYear = new Date().getFullYear() % 100;
+  const suggestDocument = (birthShortYear: number) => findField('child1_cnp').fills!(addChecksum(`5${String(birthShortYear).padStart(2, '0')}010122001`), {}).child1_idType;
+  assert.equal(suggestDocument(shortYear - 5), 'CN');
+  assert.equal(suggestDocument(shortYear - 15), 'CI');
 });
 
 test('the consent page gets only identification data', () => {
