@@ -11,7 +11,7 @@ import { Wizard } from './Wizard';
 type Loaded = Awaited<ReturnType<typeof loadForm>>;
 
 /** Where to start: at the progress saved in this tab if it still fits the form, otherwise at the beginning. */
-function startingProgress(
+function getStartingProgress(
   /** The form's folder name in packages/forms. */
   formId: string,
   /** The form as it is now. */
@@ -53,7 +53,7 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
         key={round}
         entry={entry}
         {...loaded}
-        initial={startingProgress(entry.id, loaded.form)}
+        initial={getStartingProgress(entry.id, loaded.form)}
         onReset={() => {
           clearProgress(entry.id);
           setRound(round + 1);

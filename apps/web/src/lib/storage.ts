@@ -10,7 +10,7 @@ const progressSchema = z.object({
 /** Progress lives only in this tab: gone when it closes, never sent anywhere. */
 export type Progress = z.infer<typeof progressSchema>;
 
-const key = (formId: string) => `form:${formId}`;
+const getStorageKey = (formId: string) => `form:${formId}`;
 
 /** The progress saved in this tab, or null if there is none that can be used. */
 export function loadProgress(
@@ -18,7 +18,7 @@ export function loadProgress(
   formId: string,
 ): Progress | null {
   try {
-    const savedText = sessionStorage.getItem(key(formId));
+    const savedText = sessionStorage.getItem(getStorageKey(formId));
     if (savedText == null) return null;
 
     const savedProgress = progressSchema.safeParse(JSON.parse(savedText));
@@ -32,12 +32,12 @@ export function loadProgress(
 
 export function clearProgress(formId: string) {
   try {
-    sessionStorage.removeItem(key(formId));
+    sessionStorage.removeItem(getStorageKey(formId));
   } catch { /* nothing was saved either */ }
 }
 
 export function saveProgress(formId: string, progress: Progress) {
   try {
-    sessionStorage.setItem(key(formId), JSON.stringify(progress));
+    sessionStorage.setItem(getStorageKey(formId), JSON.stringify(progress));
   } catch { /* the form still works, it just won't survive a refresh */ }
 }
