@@ -5,8 +5,8 @@ import type { Data } from '@formulare/engine/types';
 import street from '../cluj-street-parking-subscription/form';
 import garage from './form';
 
-for (const [name, form] of Object.entries({ garage, street })) describe(name, () => {
-  const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target);
+for (const [formName, form] of Object.entries({ garage, street })) describe(formName, () => {
+  const getTicks = (answers: Data) => planMarks(form, answers).filter((mark) => mark.tick).map((mark) => mark.target);
 
   test('nothing is ticked until the user answers', () => {
     assert.deepEqual(getTicks(form.defaults()), []);

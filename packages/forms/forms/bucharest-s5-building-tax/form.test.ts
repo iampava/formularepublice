@@ -14,8 +14,8 @@ const typical: Data = {
   owner1_idSeries: 'RK', owner1_idNumber: '123456', owner1_idIssuer: 'SPCLEP Sector 5', owner1_idDate: '2020-02-01',
   exempt: 'no', papers: ['deed', 'plan'], signingDate: '2026-12-01',
 };
-const getMarks = (data: Data) => Object.fromEntries(planMarks(form, data).map((m) => [m.target as string, m.text ?? true]));
-const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
+const getMarks = (data: Data) => Object.fromEntries(planMarks(form, data).map((mark) => [mark.target as string, mark.text ?? true]));
+const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((field) => field.key === key)!, data);
 
 test('nothing is ticked until the user answers', () => {
   assert.deepEqual(planMarks(form, form.defaults()), []);
@@ -43,7 +43,7 @@ test('annexes and basement rooms go in columns C to F, only while they are ticke
 });
 
 test('one of the two areas is enough', () => {
-  const usable = getAllFields(form).find((f) => f.key === 'home_usable')!;
+  const usable = getAllFields(form).find((field) => field.key === 'home_usable')!;
   assert.equal(getErrorFor(usable, typical), '');
   assert.notEqual(getErrorFor(usable, { ...typical, home_built: '' }), '');
 });

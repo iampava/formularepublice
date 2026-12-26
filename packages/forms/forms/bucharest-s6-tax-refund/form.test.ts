@@ -11,9 +11,9 @@ const typical: Data = {
   name: 'Ana Popescu', cnp: '2900101221142', idNumber: '123456', quality: 'owner', home_county: 'București', home_sector: '6', home_street: 'Strada Florilor', home_number: '10',
   payBy: 'bank', iban: 'RO49AAAA1B31007593840000', bank: 'BCR', papers: ['identity', 'payment', 'mandate'], signingDate: '2026-03-15',
 };
-const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target);
-const getUnderlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—') && !String(m.target).endsWith('_strike')).map((m) => String(m.target)).sort(compareText);
+const getTextAt = (data: Data, target: string) => planMarks(form, data).find((mark) => mark.target === target)?.text;
+const getTicks = (data: Data) => planMarks(form, data).filter((mark) => mark.tick).map((mark) => mark.target);
+const getUnderlines = (data: Data) => planMarks(form, data).filter((mark) => mark.text?.startsWith('—') && !String(mark.target).endsWith('_strike')).map((mark) => String(mark.target)).sort(compareText);
 
 test('nothing is chosen until the user answers, apart from the usual identity card', () => {
   assert.deepEqual(getTicks(form.defaults()), []);
@@ -21,7 +21,7 @@ test('nothing is chosen until the user answers, apart from the usual identity ca
 });
 
 test('a typical request is complete', () => {
-  assert.deepEqual(form.steps.flatMap((s) => getStepErrors(s, typical)), []);
+  assert.deepEqual(form.steps.flatMap((step) => getStepErrors(step, typical)), []);
   assert.deepEqual(getTicks(typical), ['pay_bank']);
   assert.deepEqual(getUnderlines(typical), ['id_ci', 'paid_receipt', 'quality_owner']);
   assert.equal(getTextAt(typical, 'reason'), 'AM PLĂTIT DE DOUĂ ORI ACEEAȘI SUMĂ');
@@ -42,7 +42,7 @@ test('answers for another way of payment stay off the paper', () => {
 });
 
 test('one tap copies the home address', () => {
-  const quick = form.steps.flatMap((s) => s.sections.flatMap((x) => x.fields)).find((f) => f.key === 'postalIsHome')!;
+  const quick = form.steps.flatMap((step) => step.sections.flatMap((section) => section.fields)).find((field) => field.key === 'postalIsHome')!;
   assert.deepEqual(quick.set!(typical), { postalAddress: 'Strada Florilor nr. 10, sector 6, București' });
   assert.deepEqual(quick.set!({ ...typical, home_county: 'Ilfov', home_city: 'Bragadiru', home_sector: '6' }), { postalAddress: 'Strada Florilor nr. 10, Bragadiru, jud. Ilfov' });
 });

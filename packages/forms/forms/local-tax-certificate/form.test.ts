@@ -10,10 +10,10 @@ const typical: Data = {
   ...form.defaults(), name: 'Ana Popescu', cnp: '2900101221144', idSeries: 'MZ', idNumber: '123456', home_city: 'Iași', home_street: 'Strada Florilor', home_number: '10',
   purpose: 'transfer', assets: ['realEstate'], property1: 'Strada Florilor nr. 10, Iași', quality: 'owner', signingDate: '2026-03-05',
 };
-const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
-const getUnderlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—')).map((m) => m.target);
-const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
+const getTextAt = (data: Data, target: string) => planMarks(form, data).find((mark) => mark.target === target)?.text;
+const getTicks = (data: Data) => planMarks(form, data).filter((mark) => mark.tick).map((mark) => String(mark.target)).sort(compareText);
+const getUnderlines = (data: Data) => planMarks(form, data).filter((mark) => mark.text?.startsWith('—')).map((mark) => mark.target);
+const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((field) => field.key === key)!, data);
 
 test('nothing is ticked until the user answers', () => {
   assert.deepEqual(getTicks(form.defaults()), []);
@@ -55,7 +55,7 @@ test('the document matches the capacity in which the request is made', () => {
 });
 
 test('one tap copies the home address, with the sector in Bucharest', () => {
-  const quick = getAllFields(form).find((f) => f.key === 'propertyIsHome')!;
+  const quick = getAllFields(form).find((field) => field.key === 'propertyIsHome')!;
   const data = { ...typical, home_city: 'București', home_sector: '3', home_apartment: '4' };
   assert.deepEqual(quick.set!(data), { property1: 'Strada Florilor nr. 10, ap. 4, București, sector 3' });
   assert.equal(getTextAt(data, 'city'), 'BUCUREȘTI, SECTOR 3');

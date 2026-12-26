@@ -5,57 +5,37 @@
 import { isAlwaysTrue, combineConditions, hasChosen, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 
-const isPurpose = (purpose: string): When => (d) => d.purpose === purpose;
-const isAboutAssets: When = (d) => isPurpose('transfer')(d) || isPurpose('asset')(d);
-const hasAsset = (asset: string): When => (d) => isAboutAssets(d) && hasChosen(d, 'assets', asset);
-const isOwner: When = (d) => d.quality === 'owner';
-const actsForOthers: When = (d) => ['proxy', 'executor'].includes(d.quality);
-const isFilled = (key: string): When => (d) => Boolean(d[key]?.trim());
+const isAboutAssets: When = (answers) => isPurpose('transfer')(answers) || isPurpose('asset')(answers);
+const isOwner: When = (answers) => answers.quality === 'owner';
+const isActingForOthers: When = (answers) => ['proxy', 'executor'].includes(answers.quality);
 
-/** Written on the PDF but never asked. */
-const createWrittenField = (key: string, pdf: string, get: (d: Data) => string | undefined): Field => ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
+const PROPERTIES = ['property1', 'property2', 'property3'];
 
-/** The paper lists these words in a sentence. The one that applies gets underlined, with a row of long dashes: thicker than underscores, so it survives printing. */
-const createUnderlinedFields = (question: string, words: [value: string, pdf: string, length: number][]): Field[] =>
-  words.map(([value, pdf, length]) => createWrittenField(`${pdf}_line`, pdf, (d) => (d[question] === value ? '—'.repeat(length) : undefined)));
-
-/** Splits a text over printed lines of different lengths (in characters). Lines only get fuller, so smaller, if they have to. */
-export function fillLines(text: string, lengths: number[]): string[] {
+/**
+ * Splits a text over printed lines of different lengths. Lines only get fuller, so smaller, if they have to.
+ */
+export function fillLines(
+  /** The text to split, at spaces. */
+  text: string,
+  /** How many characters fit on each printed line. */
+  lengths: number[],
+): string[] {
   const words = text.split(/\s+/).filter(Boolean);
   for (let scale = 1; ; scale += 0.05) {
     const lines = lengths.map(() => '');
-    let line = 0;
+    let lineIndex = 0;
     for (const word of words) {
-      while (line < lines.length && `${lines[line]} ${word}`.trim().length > lengths[line] * scale) line++;
-      if (line === lines.length) break;
-      lines[line] = `${lines[line]} ${word}`.trim();
+      while (lineIndex < lines.length && `${lines[lineIndex]} ${word}`.trim().length > lengths[lineIndex] * scale) lineIndex++;
+      if (lineIndex === lines.length) break;
+      lines[lineIndex] = `${lines[lineIndex]} ${word}`.trim();
     }
-    if (line < lines.length) return lines;
+    if (lineIndex < lines.length) return lines;
   }
 }
-const createWrittenLines = (pdf: string, when: When, get: (d: Data) => string, lengths: number[]): Field[] =>
-  lengths.map((_, i) => createWrittenField(`${pdf}_text${i + 1}`, `${pdf}_line${i + 1}`, (d) => (when(d) ? fillLines(get(d), lengths)[i] : undefined)));
-
-const joinParts = (parts: (string | undefined | false)[], separator: string) => parts.filter((part) => typeof part === 'string').map((part) => part.trim()).filter(Boolean).join(separator);
-const getCityLine = (d: Data) => joinParts([d.home_city, isInBucharest('home')(d) && d.home_sector && `sector ${d.home_sector}`], ', ');
-const getHomeAddress = (d: Data) => joinParts([
-  joinParts([d.home_street, d.home_number && `nr. ${d.home_number}`], ' '), d.home_building && `bl. ${d.home_building}`,
-  d.home_entrance && `sc. ${d.home_entrance}`, d.home_floor && `et. ${d.home_floor}`, d.home_apartment && `ap. ${d.home_apartment}`, getCityLine(d),
-], ', ');
-
-const PROPERTIES = ['property1', 'property2', 'property3'];
-const getProperties = (d: Data) => PROPERTIES.filter((_, i) => PROPERTIES.slice(0, i).every((k) => isFilled(k)(d))).map((key) => d[key]);
-const getPropertyText = (d: Data) => joinParts(getProperties(d), '; ');
-const getVehicleText = (d: Data) => d.vehicleAddress ?? '';
-
-const createTickField = (key: string, purpose: string, asset: string, pdf: string): Field => ({
-  key, label: key, type: 'choice', options: [createOption('yes', 'Da', pdf)],
-  derive: { when: isAlwaysTrue, get: (d) => (d.purpose === purpose && hasChosen(d, 'assets', asset) ? 'yes' : undefined) },
-});
 
 const form: Form = {
   prepare: ['Buletinul sau pașaportul', 'Adresa imobilului sau adresa la care este înregistrată mașina', 'Numărul de rol de la taxe locale, dacă îl știți'],
-  fileName: (d) => `certificat-fiscal-local-${d.name || 'cerere'}`,
+  fileName: (answers) => `certificat-fiscal-local-${answers.name || 'cerere'}`,
   defaults: () => {
     const now = new Date();
     return { idType: 'CI', signingDate: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) };
@@ -99,7 +79,7 @@ const form: Form = {
             createOption('other', 'Altceva, fără legătură cu un anumit bun')] },
           { key: 'assetPurpose', label: 'Pentru ce anume?', req: true, show: isPurpose('asset'), pdf: 'asset_purpose', hint: 'În 1–2 cuvinte: locul de pe formular este mic.' },
           { key: 'otherPurpose', label: 'Pentru ce anume?', req: true, show: isPurpose('other') },
-          ...createWrittenLines('other_purpose', isPurpose('other'), (d) => d.otherPurpose ?? '', [62, 57, 62]),
+          ...createWrittenLines('other_purpose', isPurpose('other'), (answers) => answers.otherPurpose ?? '', [62, 57, 62]),
         ] },
         { fields: [{ key: 'taxRole', label: 'Numărul de rol', pdf: 'tax_role_number', hint: 'Pe formular: „rolul nominal unic” de la taxe locale. Puteți lăsa gol.' }] },
       ],
@@ -111,13 +91,13 @@ const form: Form = {
           { key: 'assets', type: 'multi', label: 'Bifați ce se potrivește', req: true, options: [
             createOption('realEstate', 'Casă, apartament sau teren'), createOption('vehicles', 'Mașină sau alt mijloc de transport')] }]) },
         { title: 'Casa, apartamentul sau terenul', fields: showOnlyWhen(hasAsset('realEstate'), [
-          { key: 'propertyIsHome', type: 'quick', label: 'Este la adresa mea de domiciliu', show: isFilled('home_street'), set: (d) => ({ property1: getHomeAddress(d) }) },
+          { key: 'propertyIsHome', type: 'quick', label: 'Este la adresa mea de domiciliu', show: isFilled('home_street'), set: (answers) => ({ property1: getHomeAddress(answers) }) },
           { key: 'property1', label: 'Adresa', req: true, hint: 'Strada, numărul, blocul, apartamentul și localitatea' },
           { key: 'property2', label: 'Adresa altui imobil', show: isFilled('property1') },
           { key: 'property3', label: 'Adresa altui imobil', show: combineConditions(isFilled('property1'), isFilled('property2')) },
         ]) },
         { title: 'Mașina', fields: showOnlyWhen(hasAsset('vehicles'), [
-          { key: 'vehicleIsHome', type: 'quick', label: 'Este înregistrată la adresa mea de domiciliu', show: isFilled('home_street'), set: (d) => ({ vehicleAddress: getHomeAddress(d) }) },
+          { key: 'vehicleIsHome', type: 'quick', label: 'Este înregistrată la adresa mea de domiciliu', show: isFilled('home_street'), set: (answers) => ({ vehicleAddress: getHomeAddress(answers) }) },
           { key: 'vehicleAddress', label: 'Adresa la care este înregistrată', req: true, hint: 'Strada, numărul, blocul, apartamentul și localitatea' },
         ]) },
         { fields: [
@@ -142,13 +122,13 @@ const form: Form = {
           createOption('proxy', 'Mandatat', undefined, 'Cer certificatul în numele altcuiva'),
           createOption('executor', 'Executor', undefined, 'Fiscal, judecătoresc sau bancar')] },
         ...createUnderlinedFields('quality', [['owner', 'quality_owner', 5], ['coOwner', 'quality_co_owner', 6], ['proxy', 'quality_proxy', 4], ['executor', 'quality_executor', 4], ['heir', 'quality_heir', 5]]),
-        { key: 'ownershipDocument', label: 'Actul de proprietate sau de moștenire', show: (d) => isFilled('quality')(d) && !actsForOthers(d), hint: 'Pe scurt, felul actului și numărul. Ex.: contract 123/2015' },
-        { key: 'mandateDocument', label: 'Actul care vă dă acest drept', req: true, show: actsForOthers, hint: 'Pe scurt, felul actului și numărul. Ex.: procură 123/2026' },
-        createWrittenField('proofDocument', 'proof_document', (d) => (actsForOthers(d) ? d.mandateDocument : isFilled('quality')(d) ? d.ownershipDocument : undefined)),
-        { key: 'share', type: 'choice', label: 'Dacă bunul are mai mulți proprietari, ce să scrie pe certificat?', req: true, show: (d) => isFilled('quality')(d) && !isOwner(d), options: [
+        { key: 'ownershipDocument', label: 'Actul de proprietate sau de moștenire', show: (answers) => isFilled('quality')(answers) && !isActingForOthers(answers), hint: 'Pe scurt, felul actului și numărul. Ex.: contract 123/2015' },
+        { key: 'mandateDocument', label: 'Actul care vă dă acest drept', req: true, show: isActingForOthers, hint: 'Pe scurt, felul actului și numărul. Ex.: procură 123/2026' },
+        createWrittenField('proofDocument', 'proof_document', (answers) => (isActingForOthers(answers) ? answers.mandateDocument : isFilled('quality')(answers) ? answers.ownershipDocument : undefined)),
+        { key: 'share', type: 'choice', label: 'Dacă bunul are mai mulți proprietari, ce să scrie pe certificat?', req: true, show: (answers) => isFilled('quality')(answers) && !isOwner(answers), options: [
           createOption('own', 'Doar cota mea de proprietate', 'share_only', 'Sau a persoanei pe care o reprezentați'),
           createOption('all', 'Tot bunul', 'share_all', 'Toți coproprietarii și toate sumele de plată pentru bun'),
-          { ...createOption('single', 'Nu are mai mulți proprietari'), show: (d) => d.quality !== 'coOwner' }] },
+          { ...createOption('single', 'Nu are mai mulți proprietari'), show: (answers) => answers.quality !== 'coOwner' }] },
       ] }],
     },
     {
@@ -156,12 +136,168 @@ const form: Form = {
       sections: [{ title: 'Ultimul detaliu', fields: [{ key: 'signingDate', label: 'Data semnării', type: 'date', long: true, req: true, pdf: 'signing_date' }] }],
     },
   ],
-  after: (d) => [
+  after: (answers) => [
     'Tipăriți cererea și semnați-o pe prima pagină. A doua pagină conține doar notele formularului.',
     'Depuneți-o la biroul de taxe și impozite locale al primăriei.',
-    ...(d.quality === 'proxy' ? ['Formularul nu are rând pentru numele persoanei pe care o reprezentați. Spuneți-l când depuneți cererea.'] : []),
+    ...(answers.quality === 'proxy' ? ['Formularul nu are rând pentru numele persoanei pe care o reprezentați. Spuneți-l când depuneți cererea.'] : []),
   ],
-  attachments: (d) => (d.quality === 'heir' ? ['Copia actului de deces al titularului'] : []),
+  attachments: (answers) => (answers.quality === 'heir' ? ['Copia actului de deces al titularului'] : []),
 };
 
 export default form;
+
+/**
+ * Creates the condition that the certificate is asked for a given purpose.
+ */
+function isPurpose(
+  /** The purpose, such as `transfer`. */
+  purpose: string,
+): When {
+  return (answers) => answers.purpose === purpose;
+}
+
+/**
+ * Creates the condition that the certificate is about assets and one of them is of the given kind.
+ */
+function hasAsset(
+  /** The kind of asset, such as `realEstate`. */
+  asset: string,
+): When {
+  return (answers) => isAboutAssets(answers) && hasChosen(answers, 'assets', asset);
+}
+
+/**
+ * Creates the condition that a question has an answer that is not only spaces.
+ */
+function isFilled(
+  /** The key of the question. */
+  key: string,
+): When {
+  return (answers) => Boolean(answers[key]?.trim());
+}
+
+/**
+ * Creates a field that is written on the PDF but never asked.
+ */
+function createWrittenField(
+  /** The key of the field. */
+  key: string,
+  /** The name of the PDF box the text goes into. */
+  pdf: string,
+  /** Works out the text from the answers; undefined leaves the box empty. */
+  get: (answers: Data) => string | undefined,
+): Field {
+  return { key, label: key, pdf, derive: { when: isAlwaysTrue, get } };
+}
+
+/**
+ * Creates the fields that underline the word that applies, out of words the paper lists in a sentence. The line is a row of long dashes: thicker than underscores, so it survives printing.
+ */
+function createUnderlinedFields(
+  /** The key of the question whose answer picks the word. */
+  question: string,
+  /** For each word: the answer that picks it, its PDF box and how many dashes cover it. */
+  words: [value: string, pdf: string, length: number][],
+): Field[] {
+  return words.map(([value, pdf, length]) => createWrittenField(`${pdf}_line`, pdf, (answers) => (answers[question] === value ? '—'.repeat(length) : undefined)));
+}
+
+/**
+ * Creates the fields that write a text over several printed lines.
+ */
+function createWrittenLines(
+  /** The prefix of the PDF boxes, one per line. */
+  pdf: string,
+  /** When the text is written. */
+  when: When,
+  /** Works out the text from the answers. */
+  get: (answers: Data) => string,
+  /** How many characters fit on each printed line. */
+  lengths: number[],
+): Field[] {
+  return lengths.map((_, lineIndex) => createWrittenField(`${pdf}_text${lineIndex + 1}`, `${pdf}_line${lineIndex + 1}`, (answers) => (when(answers) ? fillLines(get(answers), lengths)[lineIndex] : undefined)));
+}
+
+/**
+ * Joins the parts that are filled in, trimmed, and skips the empty ones.
+ */
+function joinParts(
+  /** The parts, where empty, undefined or false ones are left out. */
+  parts: (string | undefined | false)[],
+  /** What goes between two parts. */
+  separator: string,
+) {
+  return parts.filter((part) => typeof part === 'string').map((part) => part.trim()).filter(Boolean).join(separator);
+}
+
+/**
+ * Gets the user's town, with the sector in Bucharest.
+ */
+function getCityLine(
+  /** The user's answers. */
+  answers: Data,
+) {
+  return joinParts([answers.home_city, isInBucharest('home')(answers) && answers.home_sector && `sector ${answers.home_sector}`], ', ');
+}
+
+/**
+ * Gets the user's full home address on one line.
+ */
+function getHomeAddress(
+  /** The user's answers. */
+  answers: Data,
+) {
+  return joinParts([
+    joinParts([answers.home_street, answers.home_number && `nr. ${answers.home_number}`], ' '), answers.home_building && `bl. ${answers.home_building}`,
+    answers.home_entrance && `sc. ${answers.home_entrance}`, answers.home_floor && `et. ${answers.home_floor}`, answers.home_apartment && `ap. ${answers.home_apartment}`, getCityLine(answers),
+  ], ', ');
+}
+
+/**
+ * Gets the addresses of the properties, up to the first one left empty.
+ */
+function getProperties(
+  /** The user's answers. */
+  answers: Data,
+) {
+  return PROPERTIES.filter((_, propertyIndex) => PROPERTIES.slice(0, propertyIndex).every((earlierProperty) => isFilled(earlierProperty)(answers))).map((key) => answers[key]);
+}
+
+/**
+ * Gets the addresses of the properties as one text.
+ */
+function getPropertyText(
+  /** The user's answers. */
+  answers: Data,
+) {
+  return joinParts(getProperties(answers), '; ');
+}
+
+/**
+ * Gets the address where the vehicle is registered.
+ */
+function getVehicleText(
+  /** The user's answers. */
+  answers: Data,
+) {
+  return answers.vehicleAddress ?? '';
+}
+
+/**
+ * Creates a box that is ticked when the purpose and the kind of asset both match.
+ */
+function createTickField(
+  /** The key of the field. */
+  key: string,
+  /** The purpose that ticks it. */
+  purpose: string,
+  /** The kind of asset that ticks it. */
+  asset: string,
+  /** The name of the PDF box. */
+  pdf: string,
+): Field {
+  return {
+    key, label: key, type: 'choice', options: [createOption('yes', 'Da', pdf)],
+    derive: { when: isAlwaysTrue, get: (answers) => (answers.purpose === purpose && hasChosen(answers, 'assets', asset) ? 'yes' : undefined) },
+  };
+}

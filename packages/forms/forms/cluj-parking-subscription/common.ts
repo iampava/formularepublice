@@ -2,9 +2,9 @@
 import { createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
 
-const wantsEmail: When = (d) => d.reply === 'email';
+const wantsEmail: When = (answers) => answers.reply === 'email';
 
-export const applicant: Step = {
+export const applicantStep: Step = {
   group: 'Datele dvs.', title: 'Cine sunteți?',
   intro: 'Cererea se face pe numele celui trecut în certificatul de înmatriculare (talon) ca proprietar, coproprietar sau utilizator. Altfel nu este valabilă.',
   sections: [{ fields: [
@@ -14,7 +14,7 @@ export const applicant: Step = {
   ] }],
 };
 
-export const home: Step = {
+export const homeStep: Step = {
   group: 'Datele dvs.', title: 'Unde locuiți în Cluj-Napoca?', intro: 'Domiciliul sau reședința lângă care cereți locul de parcare.',
   sections: [{ fields: [
     { key: 'street', label: 'Strada', w: 4, req: true, pdf: 'street', auto: 'address-line1' },
@@ -24,12 +24,12 @@ export const home: Step = {
   ] }],
 };
 
-export const car: Field[] = [
+export const carFields: Field[] = [
   { key: 'plate', label: 'Numărul de înmatriculare', req: true, pdf: 'plate', hint: 'Ex.: CJ 01 ABC' },
   { key: 'vin', label: 'Seria de șasiu', req: true, pdf: 'vin', hint: 'Este în talon, la litera E. De obicei are 17 caractere.' },
 ];
 
-export const reply: Step = {
+export const replyStep: Step = {
   group: 'Răspunsul', title: 'Vreți răspunsul pe e-mail?',
   sections: [{ fields: [
     { key: 'reply', type: 'choice', label: 'Răspunsul primăriei', req: true, options: [createOption('email', 'Da, pe e-mail', 'email_reply'), createOption('no', 'Nu')] },
@@ -41,12 +41,12 @@ export const reply: Step = {
   ] }],
 };
 
-export const finish: Step = {
+export const finishStep: Step = {
   group: 'Gata', title: 'Descărcați cererea', final: true,
   sections: [{ title: 'Ultimul detaliu', fields: [{ key: 'signingDate', label: 'Data semnării', type: 'date', long: true, req: true, pdf: 'signing_date' }] }],
 };
 
-export const common = {
+export const commonFormParts = {
   prepare: ['Buletinul', 'Certificatul de înmatriculare al mașinii (talonul)'],
   defaults: (): Data => {
     const now = new Date();
@@ -61,4 +61,4 @@ export const common = {
   ],
 } satisfies Partial<Form>;
 
-export const submit = 'Depuneți-o la registratura primăriei, pe str. Moților, sau la o primărie de cartier. Cererea se poate face și online, pe site-ul primăriei.';
+export const submitInstructions = 'Depuneți-o la registratura primăriei, pe str. Moților, sau la o primărie de cartier. Cererea se poate face și online, pe site-ul primăriei.';

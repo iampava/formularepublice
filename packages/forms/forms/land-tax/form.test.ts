@@ -12,15 +12,15 @@ const typical: Data = {
   plot1_city: 'Iași', plot1_street: 'Strada Florilor', plot1_number: '10', plot1_inside: 'I', plot1_uses: ['buildings'], plot1_area_buildings: '450',
   relief: 'none', papers: ['identity', 'document'], signingDate: '2026-03-15',
 };
-const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const getTargets = (data: Data) => planMarks(form, data).map((m) => String(m.target));
-const getUnderlines = (data: Data) => planMarks(form, data).filter((m) => m.text?.startsWith('—') && !String(m.target).endsWith('_strike')).map((m) => m.target);
-const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
-const getErrors = (data: Data) => form.steps.filter((s) => !s.show || s.show(data)).flatMap((s) => getStepErrors(s, data)).map((e) => e.field.key);
+const getTextAt = (data: Data, target: string) => planMarks(form, data).find((mark) => mark.target === target)?.text;
+const getTargets = (data: Data) => planMarks(form, data).map((mark) => String(mark.target));
+const getUnderlines = (data: Data) => planMarks(form, data).filter((mark) => mark.text?.startsWith('—') && !String(mark.target).endsWith('_strike')).map((mark) => mark.target);
+const isFieldVisible = (key: string, data: Data) => isVisible(getAllFields(form).find((field) => field.key === key)!, data);
+const getErrors = (data: Data) => form.steps.filter((step) => !step.show || step.show(data)).flatMap((step) => getStepErrors(step, data)).map((error) => error.field.key);
 
 test('nothing is declared before the user answers', () => {
   assert.deepEqual(getUnderlines(form.defaults()), []);
-  assert.deepEqual(planMarks(form, form.defaults()).filter((m) => m.tick), []);
+  assert.deepEqual(planMarks(form, form.defaults()).filter((mark) => mark.tick), []);
 });
 
 test('a typical declaration is complete and fills only the first row', () => {
@@ -30,13 +30,13 @@ test('a typical declaration is complete and fills only the first row', () => {
   assert.equal(getTextAt(typical, 'row1_inside'), 'I');
   assert.equal(getTextAt(typical, 'plot1_share'), '1/1');
   assert.deepEqual(getUnderlines(typical), ['plot1_acquired']);
-  assert.deepEqual(getTargets(typical).filter((t) => /^(plot|row)[2-5]/.test(t)), []);
+  assert.deepEqual(getTargets(typical).filter((target) => /^(plot|row)[2-5]/.test(target)), []);
 });
 
 test('dates go in the printed 20.. blanks, older years are written in full', () => {
-  assert.deepEqual(['day', 'month', 'year', 'full_year'].map((p) => getTextAt(typical, `plot1_document_${p}`)), ['05', '03', '26', undefined]);
+  assert.deepEqual(['day', 'month', 'year', 'full_year'].map((part) => getTextAt(typical, `plot1_document_${part}`)), ['05', '03', '26', undefined]);
   const old = { ...typical, plot1_documentDate: '1998-07-01' };
-  assert.deepEqual(['day', 'month', 'year', 'full_year'].map((p) => getTextAt(old, `plot1_document_${p}`)), ['01', '07', undefined, '1998']);
+  assert.deepEqual(['day', 'month', 'year', 'full_year'].map((part) => getTextAt(old, `plot1_document_${part}`)), ['01', '07', undefined, '1998']);
   assert.ok(getTextAt(old, 'plot1_document_strike'));
   assert.equal(getTextAt({ ...typical, plot1_since: '2026-0' }, 'plot1_since_day'), undefined);
 });
@@ -67,7 +67,7 @@ test('a second plot shares the town, and disappears when it is no longer declare
   assert.equal(getTextAt(two, 'plot2_city'), 'IAȘI');
   assert.equal(getTextAt(two, 'row2_parcel'), 'TARLA 1');
   assert.ok(getUnderlines(two).includes('plot3_use'));
-  assert.deepEqual(getTargets({ ...two, plot1_more: false }).filter((t) => /^(plot|row)[23]/.test(t)), []);
+  assert.deepEqual(getTargets({ ...two, plot1_more: false }).filter((target) => /^(plot|row)[23]/.test(target)), []);
 });
 
 test('the sector replaces the village in Bucharest', () => {
@@ -75,8 +75,8 @@ test('the sector replaces the village in Bucharest', () => {
   assert.equal(getTextAt(data, 'owner_city'), 'BUCUREȘTI');
   assert.equal(getTextAt(data, 'owner_village_or_sector'), 'SECTOR 5');
   assert.equal(getTextAt(data, 'plot1_village_or_sector'), 'SECTOR 6');
-  assert.ok(form.after(data).some((t) => t.includes('taxelocale6.ro')));
-  assert.ok(!form.after(typical).some((t) => t.includes('taxelocale6.ro')));
+  assert.ok(form.after(data).some((afterLine) => afterLine.includes('taxelocale6.ro')));
+  assert.ok(!form.after(typical).some((afterLine) => afterLine.includes('taxelocale6.ro')));
 });
 
 test('the proxy signs, and is only written if there is one', () => {

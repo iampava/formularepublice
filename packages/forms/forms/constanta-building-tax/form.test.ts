@@ -5,7 +5,7 @@ import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
 
-const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
+const getTextAt = (data: Data, target: string) => planMarks(form, data).find((mark) => mark.target === target)?.text;
 
 test('even the longest list of papers fits on the six lines', () => {
   const papers = ['reception', 'building', 'plan', 'ids', 'mandate', 'exemption'];

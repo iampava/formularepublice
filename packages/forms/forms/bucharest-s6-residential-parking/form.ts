@@ -4,29 +4,24 @@
 
 import { isAlwaysTrue, hasChosen, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
-import { ID_TYPES, getDateParts, is, isFilled, joinParts, getToday, createWrittenField } from '../land-tax/shared';
+import { ID_TYPES, getDateParts, hasAnswer, isFilled, joinParts, getToday, createWrittenField } from '../land-tax/shared';
 
 const ID_SHORT: Record<string, string> = { CI: 'CI', BI: 'BI', passport: 'PAȘAP.' };
-const isOwnCar = is('carMode', 'owned');
-const isOthersCar: When = (d) => ['leased', 'borrowed'].includes(d.carMode);
+const isOwnCar = hasAnswer('carMode', 'owned');
+const isOthersCar: When = (answers) => ['leased', 'borrowed'].includes(answers.carMode);
 
 const PAPERS: [value: string, label: string, hint: string | undefined, attach: string, show?: When][] = [
   ['identity', 'Buletinul sau pașaportul', undefined, 'Actul de identitate'],
   ['contract', 'Contractul pentru locul de parcare', 'Încheiat cu Administrația Comercială Sector 6', 'Contractul pentru locul de parcare'],
   ['registration', 'Talonul mașinii', 'Certificatul de înmatriculare', 'Certificatul de înmatriculare'],
-  ['loan', 'Contractul de comodat', undefined, 'Contractul de comodat', is('carMode', 'borrowed')],
+  ['loan', 'Contractul de comodat', undefined, 'Contractul de comodat', hasAnswer('carMode', 'borrowed')],
   ['mandate', 'Împuternicirea', 'Dacă declarația este depusă de altcineva în numele dvs.', 'Împuternicirea'],
   ['other', 'Altceva', undefined, ''],
 ];
-const getPapers = (d: Data): string[] => PAPERS
-  .filter(([value, , , , show]) => hasChosen(d, 'papers', value) && (!show || show(d)))
-  .map(([value, , , attach]) => (value === 'other' ? d.otherPaper ?? '' : attach)).filter(Boolean);
-
-const getFullName = (d: Data) => joinParts([d.lastName, d.firstName], ' ');
 
 const form: Form = {
   prepare: ['Buletinul', 'Contractul pentru locul de parcare, încheiat cu Administrația Comercială Sector 6', 'Talonul mașinii'],
-  fileName: (d) => `declaratie-parcare-sector-6-${getFullName(d) || 'resedinta'}`,
+  fileName: (answers) => `declaratie-parcare-sector-6-${getFullName(answers) || 'resedinta'}`,
   defaults: () => ({ idType: 'CI', signingDate: getToday() }),
   unused: ['office_number', 'office_date', 'home_street_continued', 'signature'], // filled in by the office; a second line for the street; signed by hand
   steps: [
@@ -37,7 +32,7 @@ const form: Form = {
         { key: 'firstName', label: 'Prenumele', w: 3, req: true, pdf: 'first_name', auto: 'given-name' },
         { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: 'cnp' },
         { key: 'idType', label: 'Actul de identitate', type: 'select', req: true, options: ID_TYPES },
-        createWrittenField('id_type', (d) => ID_SHORT[d.idType]),
+        createWrittenField('id_type', (answers) => ID_SHORT[answers.idType]),
         { key: 'idSeries', label: 'Seria', w: 2, pdf: 'id_series', hint: 'Dacă are' },
         { key: 'idNumber', label: 'Numărul', w: 4, req: true, pdf: 'id_number' },
         { key: 'phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'phone' },
@@ -62,8 +57,8 @@ const form: Form = {
     {
       group: 'Parcarea', title: 'Ce loc de parcare aveți?', intro: 'Găsiți datele în contractul pentru locul de parcare.',
       sections: [{ fields: [
-        { key: 'spaceIsHome', type: 'quick', label: 'Este la blocul meu', show: isFilled('home_street'), set: (d) => ({
-          spaceAddress: joinParts([joinParts([d.home_street, d.home_number && `nr. ${d.home_number}`], ' '), d.home_building && `bl. ${d.home_building}`]) }) },
+        { key: 'spaceIsHome', type: 'quick', label: 'Este la blocul meu', show: isFilled('home_street'), set: (answers) => ({
+          spaceAddress: joinParts([joinParts([answers.home_street, answers.home_number && `nr. ${answers.home_number}`], ' '), answers.home_building && `bl. ${answers.home_building}`]) }) },
         { key: 'spaceAddress', label: 'Unde este?', req: true, pdf: 'space_address', hint: 'Strada, numărul și blocul' },
         { key: 'spaceLot', label: 'Numărul parcajului', w: 3, pdf: 'space_lot' },
         { key: 'spaceNumber', label: 'Numărul locului', w: 3, req: true, pdf: 'space_number' },
@@ -87,8 +82,8 @@ const form: Form = {
             { key: 'carOwnerName', label: 'Numele proprietarului', req: true, hint: 'Persoana sau firma, de exemplu firma de leasing' },
             { key: 'carOwnerCode', label: 'CNP-ul sau CUI-ul proprietarului', req: true, hint: 'CNP pentru o persoană, CUI pentru o firmă' },
           ]),
-          createWrittenField('car_owner_name', (d) => (isOwnCar(d) ? getFullName(d) : isOthersCar(d) ? d.carOwnerName : undefined)),
-          createWrittenField('car_owner_code', (d) => (isOwnCar(d) ? d.cnp : isOthersCar(d) ? d.carOwnerCode : undefined)),
+          createWrittenField('car_owner_name', (answers) => (isOwnCar(answers) ? getFullName(answers) : isOthersCar(answers) ? answers.carOwnerName : undefined)),
+          createWrittenField('car_owner_code', (answers) => (isOwnCar(answers) ? answers.cnp : isOthersCar(answers) ? answers.carOwnerCode : undefined)),
         ] },
       ],
     },
@@ -96,9 +91,9 @@ const form: Form = {
       group: 'Actele', title: 'Ce acte depuneți cu declarația?', intro: 'Le trecem pe formular. Bifați doar ce depuneți.',
       sections: [{ fields: [
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...createOption(value, label, undefined, hint), show })) },
-        { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => hasChosen(d, 'papers', 'other') },
+        { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (answers) => hasChosen(answers, 'papers', 'other') },
         { key: 'papersNote', type: 'note', label: 'Contractul de parcare și talonul le poate obține și DGITL Sector 6, dar atunci răspunsul poate dura mai mult.' },
-        ...[1, 2, 3, 4, 5, 6].map((n): Field => createWrittenField(`paper${n}`, (d) => getPapers(d)[n - 1])),
+        ...[1, 2, 3, 4, 5, 6].map((paperNumber): Field => createWrittenField(`paper${paperNumber}`, (answers) => getPapers(answers)[paperNumber - 1])),
       ] }],
     },
     {
@@ -107,9 +102,9 @@ const form: Form = {
         { key: 'electronicOnly', type: 'choice', label: 'Vreți să primiți actele de la taxe locale doar prin e-mail sau pe platforma online?', req: true,
           options: [createOption('yes', 'Da, doar așa', 'electronic_only'), createOption('no', 'Nu')] },
         { key: 'signingDate', label: 'Data semnării', type: 'date', req: true, show: isAlwaysTrue },
-        createWrittenField('signing_day', (d) => getDateParts(d.signingDate)?.day),
-        createWrittenField('signing_month', (d) => getDateParts(d.signingDate)?.month),
-        createWrittenField('signing_year', (d) => getDateParts(d.signingDate)?.year.slice(2)),
+        createWrittenField('signing_day', (answers) => getDateParts(answers.signingDate)?.day),
+        createWrittenField('signing_month', (answers) => getDateParts(answers.signingDate)?.month),
+        createWrittenField('signing_year', (answers) => getDateParts(answers.signingDate)?.year.slice(2)),
         createWrittenField('signing_name', getFullName),
       ] }],
     },
@@ -123,3 +118,25 @@ const form: Form = {
 };
 
 export default form;
+
+/**
+ * Gets the papers the user attaches, as they are written on the form.
+ */
+function getPapers(
+  /** The user's answers. */
+  answers: Data,
+): string[] {
+  return PAPERS
+    .filter(([value, , , , show]) => hasChosen(answers, 'papers', value) && (!show || show(answers)))
+    .map(([value, , , attach]) => (value === 'other' ? answers.otherPaper ?? '' : attach)).filter(Boolean);
+}
+
+/**
+ * Gets the user's full name, last name first, as the form asks.
+ */
+function getFullName(
+  /** The user's answers. */
+  answers: Data,
+) {
+  return joinParts([answers.lastName, answers.firstName], ' ');
+}
