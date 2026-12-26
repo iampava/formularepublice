@@ -52,12 +52,12 @@ test('two organisations fill in the annex and never exceed 3.5%', () => {
   const splitOptions = findField('percentSplit').options;
   assert.ok(splitOptions);
   for (const { value } of splitOptions) {
-    const shares = ['orgPercent', 'org2Percent'].map((t) => {
-      const percentText = getTextAt({ ...data, percentSplit: value }, t);
-      assert.ok(percentText != null, `Nothing written at ${t}`);
+    const getShare = (target: string) => {
+      const percentText = getTextAt({ ...data, percentSplit: value }, target);
+      assert.ok(percentText != null, `Nothing written at ${target}`);
       return Number(percentText.replace(',', '.'));
-    });
-    assert.equal(shares[0] + shares[1], 3.5);
+    };
+    assert.equal(getShare('orgPercent') + getShare('org2Percent'), 3.5);
   }
   assert.equal(getTextAt(data, 'orgPercent'), undefined); // the single-organisation answer is dropped
   assert.equal(getTextAt(data, 'annexTaxId'), '1800101221144');
@@ -88,6 +88,7 @@ test("a proxy's tax ID is aligned to the right", () => {
   const data = { special: ['proxy'], proxyTaxIdInput: 'RO14399840' };
   const [mark, ...rest] = planMarks(form, data).filter((m) => m.text === '14399840');
   assert.equal(rest.length, 0);
+  assert.ok(mark != null);
   assert.ok(typeof mark.target === 'object');
   assert.equal(mark.target.cells, 8);
   assert.ok(Math.abs(mark.target.x + mark.target.w - 572.3) < 0.5);

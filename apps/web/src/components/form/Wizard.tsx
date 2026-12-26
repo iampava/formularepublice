@@ -6,6 +6,7 @@ import type { Data, Form, Layout, Step } from '@formulare/engine/types';
 import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
+import { getStepAt } from '@/lib/steps';
 import { type Progress, saveProgress } from '@/lib/storage';
 import { Question } from './Question';
 import { Review } from './Review';
@@ -31,7 +32,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
   const heading = useRef<HTMLHeadingElement>(null);
   const focusOnArrival = useRef<string>(undefined);
 
-  const step = form.steps[current];
+  const step = getStepAt(form.steps, current);
   const rhf = useForm<Data>({
     defaultValues: initial.data,
     mode: 'onTouched',

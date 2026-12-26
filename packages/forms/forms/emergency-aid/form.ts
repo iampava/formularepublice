@@ -67,7 +67,8 @@ function getAddressLine(d: Data, k: string): string | null {
   const street = get('street');
   if (!street) return null;
   const named = /^(str|b-?dul|bd|bulevard|al\.|alee|calea|șos|sos|piața|piata|splai|fund)/i.test(street) ? street : `str. ${street}`;
-  const parts = [['nr.', 'number'], ['bl.', 'building'], ['sc.', 'entrance'], ['et.', 'floor'], ['ap.', 'apartment']]
+  const addressParts: [short: string, part: string][] = [['nr.', 'number'], ['bl.', 'building'], ['sc.', 'entrance'], ['et.', 'floor'], ['ap.', 'apartment']];
+  const parts = addressParts
     .filter(([, part]) => get(part)).map(([short, part]) => `${short} ${get(part)}`);
   return [get('locality'), named, ...parts, get('county') && `jud. ${get('county')}`].filter(Boolean).join(', ');
 }
@@ -79,7 +80,7 @@ function suggestChildDocument(value: string): string {
   const code = value.trim();
   if (validateCnp(code) || !/^[1256]/.test(code)) return '';
   const now = new Date();
-  const year = (Number(code[0]) > 2 ? 2000 : 1900) + Number(code.slice(1, 3));
+  const year = (Number(code.at(0)) > 2 ? 2000 : 1900) + Number(code.slice(1, 3));
   const birthdayPassed = (now.getMonth() + 1) * 100 + now.getDate() >= Number(code.slice(3, 7));
   return now.getFullYear() - year - (birthdayPassed ? 0 : 1) < 14 ? 'CN' : 'CI';
 }
@@ -216,7 +217,7 @@ const form: Form = {
           { key: 'situationPreview', type: 'note', label: '', show: (d) => Boolean(describeSituation(d)), text: describeSituation },
           { key: 'situationLong', type: 'note', label: 'Textul este lung și va fi scris foarte mic. Încercați să îl scurtați puțin.',
             show: (d) => getSituationLines(d).some((line) => line.length > SITUATION_MAX_WIDTH) },
-          ...Array.from({ length: SITUATION_LINES }, (_, i) => createWrittenField(`situationLine${i + 1}`, `situation_line${i + 1}`, (d) => getSituationLines(d)[i]))] },
+          ...Array.from({ length: SITUATION_LINES }, (_, i) => createWrittenField(`situationLine${i + 1}`, `situation_line${i + 1}`, (d) => getSituationLines(d).at(i) ?? null))] },
       ],
     },
 
@@ -310,8 +311,8 @@ const form: Form = {
               const total = getIncomeTotal(d);
               return total ? `Total, calculat de noi: ${total} lei.` : 'Calculăm totalul după ce scrieți toate sumele.';
             } },
-          createWrittenField('incomeLine1', 'income_line1', (d) => wrap(getIncomeText(d), 2, 46)[0]),
-          createWrittenField('incomeLine2', 'income_line2', (d) => wrap(getIncomeText(d), 2, 46)[1]),
+          createWrittenField('incomeLine1', 'income_line1', (d) => wrap(getIncomeText(d), 2, 46).at(0) ?? null),
+          createWrittenField('incomeLine2', 'income_line2', (d) => wrap(getIncomeText(d), 2, 46).at(1) ?? null),
           createWrittenField('incomeTotal', 'income_total', getIncomeTotal)] },
         { title: 'Beneficii de asistență socială', fields: [
           { key: 'benefits', type: 'multi', label: 'Dvs., care semnați cererea, primiți deja vreun beneficiu social?', req: true, options: [

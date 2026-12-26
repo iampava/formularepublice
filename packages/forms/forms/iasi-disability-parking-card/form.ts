@@ -31,9 +31,9 @@ const createContactFields = (who: string, show: When): Field[] => showOnlyWhen(s
   { key: `${who}_email`, label: 'E-mail', w: 3, check: 'email', auto: who === 'person' ? undefined : 'email' },
 ]);
 
-const createPersonSteps = (who: 'self' | 'person', group: string, titles: [string, string, string], show: When): Step[] => [
+const createPersonSteps = (who: 'self' | 'person', group: string, [identityTitle, addressTitle, certificateTitle]: [string, string, string], show: When): Step[] => [
   {
-    group, title: titles[0], show,
+    group, title: identityTitle, show,
     sections: [{ fields: [
       ...showOnlyWhen(show, [
         { key: `${who}_name`, label: 'Numele și prenumele', req: true, hint: 'Ca în buletin sau în certificatul de naștere', auto: who === 'self' ? 'name' : undefined },
@@ -42,9 +42,9 @@ const createPersonSteps = (who: 'self' | 'person', group: string, titles: [strin
       ...createContactFields(who, show),
     ] }],
   },
-  { group, title: titles[1], show, intro: 'Adresa din buletin.', sections: [{ fields: createAddressQuestions(who, show) }] },
+  { group, title: addressTitle, show, intro: 'Adresa din buletin.', sections: [{ fields: createAddressQuestions(who, show) }] },
   {
-    group, title: titles[2], show, intro: 'Certificatul de încadrare în grad de handicap.',
+    group, title: certificateTitle, show, intro: 'Certificatul de încadrare în grad de handicap.',
     sections: [{ fields: showOnlyWhen(show, [
       { key: `${who}_certificateNumber`, label: 'Numărul', w: 3, req: true },
       { key: `${who}_certificateSeries`, label: 'Seria', w: 3, hint: 'Dacă are' },

@@ -21,7 +21,9 @@ interface Region { x0: number; x1: number; top: number; bottom: number; fill: nu
 const DARK = 110; // black lines; ignores the 50% grey drop shadows Word likes to draw
 const PALE = 205; // also light grey boxes, but not tinted backgrounds
 const MAX_LINE = 1.8; // thicker strokes are frames and decoration
-const CELL = [7, 26] as const; // width of one letter box
+// The width of one letter box.
+const MIN_CELL_WIDTH = 7;
+const MAX_CELL_WIDTH = 26;
 
 const createRange = (n: number) => Array.from({ length: n }, (_, i) => i);
 const getOverlap = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0);
@@ -34,7 +36,7 @@ type Run = { from: number; to: number; first: number; last: number };
 
 function flip({ bits, rows, cols }: Mask): Mask {
   const out = new Uint8Array(bits.length);
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out[c * rows + r] = bits[r * cols + c];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) out[c * rows + r] = readPixel(bits, r * cols + c);
   return { bits: out, rows: cols, cols: rows };
 }
 
@@ -89,8 +91,19 @@ function findDashedLines({ bits, rows, cols }: Mask, scale: number): Run[] {
 function findRegions({ bits, rows, cols }: Mask, scale: number): Region[] {
   const parent: number[] = [];
   const area: { x0: number; x1: number; top: number; bottom: number; n: number }[] = [];
-  const findRoot = (i: number) => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
-  let above: [number, number, number][] = [];
+  const getParent = (i: number) => {
+    const parentId = parent[i];
+    if (parentId == null) throw new Error(`Region ${i} was never created`);
+    return parentId;
+  };
+  const getArea = (i: number) => {
+    const regionArea = area[i];
+    if (regionArea == null) throw new Error(`Region ${i} was never created`);
+    return regionArea;
+  };
+  const findRoot = (i: number) => { while (getParent(i) !== i) i = parent[i] = getParent(getParent(i)); return i; };
+  // The runs without ink on the row above: from and to are columns, `id` the region each started.
+  let above: { from: number; to: number; id: number }[] = [];
   for (let r = 0; r < rows; r++) {
     const row: typeof above = [];
     let k = 0;
@@ -101,15 +114,17 @@ function findRegions({ bits, rows, cols }: Mask, scale: number): Region[] {
       const id = parent.length;
       parent.push(id);
       area.push({ x0: from, x1: c, top: r, bottom: r + 1, n: c - from });
-      while (k < above.length && above[k][1] <= from) k++;
-      for (let j = k; j < above.length && above[j][0] < c; j++) {
-        const [a, b] = [findRoot(id), findRoot(above[j][2])];
+      for (let spanAbove = above.at(k); spanAbove != null && spanAbove.to <= from; spanAbove = above.at(k)) k++;
+      for (let j = k; ; j++) {
+        const spanAbove = above.at(j);
+        if (spanAbove == null || spanAbove.from >= c) break;
+        const [a, b] = [findRoot(id), findRoot(spanAbove.id)];
         if (a === b) continue;
         parent[a] = b;
-        const [p, q] = [area[a], area[b]];
+        const [p, q] = [getArea(a), getArea(b)];
         area[b] = { x0: Math.min(p.x0, q.x0), x1: Math.max(p.x1, q.x1), top: Math.min(p.top, q.top), bottom: Math.max(p.bottom, q.bottom), n: p.n + q.n };
       }
-      row.push([from, c, id]);
+      row.push({ from, to: c, id });
     }
     above = row;
   }
@@ -147,7 +162,7 @@ function findDrawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place
   const horizontal: Stroke[] = [];
   const vertical: Stroke[] = [];
   for (const dark of picture ? [true] : [true, false]) { // in a scan, pale ink is mostly noise
-    const ink = dark ? strict : { ...faint, bits: faint.bits.map((v, i) => v & ~strict.bits[i]) };
+    const ink = dark ? strict : { ...faint, bits: faint.bits.map((v, i) => v & ~readPixel(strict.bits, i)) };
     const across = [...findStrokes(ink, 7 * scale, MAX_LINE * scale), ...(dark ? [] : findDashedLines(ink, scale))]
       .map((s): Stroke => ({ x0: convertToPageX(s.from), x1: convertToPageX(s.to), top: convertToPageY(s.first), bottom: convertToPageY(s.last + 1), dark }));
     const down = findStrokes(flip(ink), 2.2 * scale, MAX_LINE * scale)
@@ -163,8 +178,17 @@ function findDrawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place
   const isBlank = (x0: number, x1: number, y0: number, y1: number) => {
     if (getTextIn(x0, x1, y0, y1).length) return false;
     let n = 0;
-    const [c0, c1, r0, r1] = [(x0 + 1 - left) * scale, (x1 - 1 - left) * scale, (top - y1) * scale, (top - y0 - 1) * scale].map(Math.round);
-    for (let r = Math.max(r0, 0); r < r1; r++) for (let c = Math.max(c0, 0); c < c1; c++) n += strict.bits[r * width + c];
+    const c0 = Math.round((x0 + 1 - left) * scale);
+    const c1 = Math.round((x1 - 1 - left) * scale);
+    const r0 = Math.round((top - y1) * scale);
+    const r1 = Math.round((top - y0 - 1) * scale);
+    for (let r = Math.max(r0, 0); r < r1; r++) {
+      for (let c = Math.max(c0, 0); c < c1; c++) {
+        const pixel = strict.bits[r * width + c];
+        if (pixel == null) return false; // part of it is outside the image, so it is not known to be blank
+        n += pixel;
+      }
+    }
     return n <= 0.01 * (c1 - c0) * (r1 - r0);
   };
 
@@ -177,44 +201,50 @@ function findDrawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place
       .map((v) => ({ x: (v.x0 + v.x1) / 2, h: v.top - base.top, dark: v.dark }))
       .sort((a, b) => a.x - b.x);
     let i = 0;
-    while (i < ticks.length - 1) {
-      let best = [ticks[i]];
+    for (let startTick = ticks.at(i); startTick != null && i < ticks.length - 1; startTick = ticks.at(i)) {
+      let best = [startTick];
       for (const second of ticks.slice(i + 1)) {
-        const pitch = second.x - ticks[i].x;
-        if (pitch > CELL[1]) break;
-        if (pitch < CELL[0]) continue;
-        const chain = [ticks[i], second];
+        const pitch = second.x - startTick.x;
+        if (pitch > MAX_CELL_WIDTH) break;
+        if (pitch < MIN_CELL_WIDTH) continue;
+        const chain = [startTick, second];
+        let lastTick = second;
         for (let mean = pitch; ;) {
-          const from = chain[chain.length - 1].x;
+          const from = lastTick.x;
           const next = ticks.find((t) => Math.abs(t.x - from - mean) < 0.12 * mean) // one tick may be hidden
             ?? ticks.find((t) => chain.length > 2 && Math.abs(t.x - from - 2 * mean) < 0.12 * mean && isBlank(from, t.x, base.top, base.top + 10));
           if (!next) break;
           chain.push(next);
-          mean = (next.x - chain[0].x) / Math.round((next.x - chain[0].x) / mean);
+          lastTick = next;
+          mean = (next.x - startTick.x) / Math.round((next.x - startTick.x) / mean);
         }
         if (chain.length > best.length) best = chain;
       }
-      const only = best.length === 2 && ticks.length === 2 && base.x1 - base.x0 - (best[1].x - best[0].x) < 2;
+      // `best` starts with `startTick`.
+      const [, secondTick] = best;
+      const endTick = best.at(-1);
+      if (secondTick == null || endTick == null) { i++; continue; }
+      const only = best.length === 2 && ticks.length === 2 && base.x1 - base.x0 - (secondTick.x - startTick.x) < 2;
       if (best.length < 3 && !only) { i++; continue; }
-      let [x0, x1] = [best[0].x, best[best.length - 1].x];
+      let [x0, x1] = [startTick.x, endTick.x];
       let cells = best.length - 1;
       if (!only) {
-        const pitch = (best[1].x - x0);
+        const pitch = (secondTick.x - x0);
         cells = Math.round((x1 - x0) / pitch);
         const exact = (x1 - x0) / cells;
         // The outermost tick can be hidden: the line still shows how far the boxes go.
-        const fitsOneMore = (room: number) => best[1].dark === base.dark && Math.abs(room / exact - 1) < 0.2;
+        const fitsOneMore = (room: number) => secondTick.dark === base.dark && Math.abs(room / exact - 1) < 0.2;
         if (fitsOneMore(x0 - base.x0) && isBlank(x0 - exact, x0, base.top, base.top + 10)) { x0 -= exact; cells++; }
         if (fitsOneMore(base.x1 - x1) && isBlank(x1, x1 + exact, base.top, base.top + 10)) { x1 += exact; cells++; }
       }
-      const h = Math.min(best[1].h, 20);
+      const h = Math.min(secondTick.h, 20);
       used.add(base);
       const filled = createRange(cells).map((n) => x0 + (n * (x1 - x0)) / cells).filter((x) => {
         const end = x + (x1 - x0) / cells;
         return getTextIn(x, end, base.top, base.top + Math.max(h, 8)).length || !isBlank(x, end, base.top, base.top + h - 2);
       }).length;
       if (filled <= cells / 2) boxes.push({ kind: 'boxes', x: x0, y: base.top, w: x1 - x0, h, cells });
-      i = ticks.indexOf(best[best.length - 1]);
+      i = ticks.indexOf(endTick);
     }
   }
 
@@ -263,7 +293,10 @@ function findDrawnPlaces(raster: Raster, chars: Char[], picture: boolean): Place
 export function getTextRows(chars: Char[]): Char[][] {
   const rows: Char[][] = [];
   for (const c of [...chars].sort((a, b) => b.y - a.y || a.x - b.x)) {
-    const row = rows.findLast((r) => Math.abs(r[0].y - c.y) < 2.5);
+    const row = rows.findLast((r) => {
+      const firstChar = r.at(0);
+      return firstChar != null && Math.abs(firstChar.y - c.y) < 2.5;
+    });
     if (row) row.push(c); else rows.push([c]);
   }
   return rows.map((r) => r.sort((a, b) => a.x - b.x));
@@ -284,34 +317,46 @@ function findTypedPlaces(chars: Char[]): { places: Place[]; rest: Char[] } {
   for (const row of rows) {
     if (typedTable && /^[|_]*_{15}[|_]*$/.test(getRowText(row))) { for (const c of row) consumed.add(c); continue; }
     // Overlapping duplicates (fake bold) would double every box; blanks between "_" carry no meaning.
-    const line = row.filter((c, i) => !(i && c.c === row[i - 1].c && c.x - row[i - 1].x < 0.25 * c.w));
+    const line = row.filter((c, i) => {
+      const previousChar = i > 0 ? row.at(i - 1) : null;
+      return !(previousChar != null && c.c === previousChar.c && c.x - previousChar.x < 0.25 * c.w);
+    });
     // One UTF-16 unit per character, so that match positions are indexes in `line`.
     const text = line.map((c) => (c.c.length === 1 ? (c.c === '\u00a0' ? ' ' : c.c) : '?')).join('');
     for (const m of text.matchAll(TYPED)) {
+      const [typed] = m;
       // In "str. ....." the first dot belongs to the abbreviation.
-      const skip = /^\. /.test(m[0]) && /\p{L}/u.test(text[m.index - 1] ?? '') ? 2 : 0;
-      const run = line.slice(m.index + skip, m.index + m[0].trimEnd().length);
-      const { size, y } = run[0];
-      const [x0, x1] = [run[0].x, run[run.length - 1].x + run[run.length - 1].w];
+      const skip = /^\. /.test(typed) && /\p{L}/u.test(text.charAt(m.index - 1)) ? 2 : 0;
+      const run = line.slice(m.index + skip, m.index + typed.trimEnd().length);
+      const firstChar = run.at(0);
+      const lastChar = run.at(-1);
+      if (firstChar == null || lastChar == null) continue;
+      const { size, y } = firstChar;
+      const [x0, x1] = [firstChar.x, lastChar.x + lastChar.w];
       const add = (p: Omit<Place, 'y' | 'h'> & { y?: number }) => places.push({ y, h: size, ...p });
-      const boxed = m[0].includes('|');
-      if (!boxed && /[.·…‥]/.test(m[0])) {
+      const boxed = typed.includes('|');
+      if (!boxed && /[.·…‥]/.test(typed)) {
         if (x1 - x0 < 12 && run.length < 4 && !skip) continue; // an ellipsis
         add({ kind: 'line', x: x0, w: x1 - x0 });
-      } else if (m[0].startsWith('_') && !boxed) {
+      } else if (typed.startsWith('_') && !boxed) {
         add({ kind: 'line', x: x0, y: y - 0.1 * size, w: x1 - x0 });
       } else if (!boxed) {
         const side = Math.min(x1 - x0, size);
         add({ kind: 'tick', x: (x0 + x1 - side) / 2, y: y - 0.2 * size, w: side });
       } else {
         const bars = run.filter((c) => c.c === '|').map((c) => c.x + c.w / 2);
-        const edges = [...(m[0][0] === '|' ? [] : [bars.length > 1 ? 2 * bars[0] - bars[1] : x0]), ...bars, ...(m[0].endsWith('|') ? [] : [x1])];
-        const widths = edges.slice(1).map((e, i) => e - edges[i]);
-        const small = widths.every((w) => w <= 18);
+        const [firstBar, secondBar] = bars;
+        // A box left open on the left is as wide as the next one.
+        const leftEdge = firstBar != null && secondBar != null ? 2 * firstBar - secondBar : x0;
+        const edges = [...(typed.startsWith('|') ? [] : [leftEdge]), ...bars, ...(typed.endsWith('|') ? [] : [x1])];
+        const cellSpans = getSpansBetween(edges);
+        const firstSpan = cellSpans.at(0);
+        const lastSpan = cellSpans.at(-1);
+        const small = cellSpans.every(({ start, end }) => end - start <= 18);
         const bottom = y - 0.1 * size;
-        if (small && widths.length > 1) add({ kind: 'boxes', x: edges[0], y: bottom, w: edges[edges.length - 1] - edges[0], cells: widths.length });
-        else if (small && /^\|.+\|$/.test(m[0])) add({ kind: 'tick', x: edges[0], y: y - 0.2 * size, w: widths[0] });
-        else widths.forEach((w, i) => { if (w > 5) add({ kind: 'line', x: edges[i], y: bottom, w }); });
+        if (small && cellSpans.length > 1 && firstSpan != null && lastSpan != null) add({ kind: 'boxes', x: firstSpan.start, y: bottom, w: lastSpan.end - firstSpan.start, cells: cellSpans.length });
+        else if (small && firstSpan != null && /^\|.+\|$/.test(typed)) add({ kind: 'tick', x: firstSpan.start, y: y - 0.2 * size, w: firstSpan.end - firstSpan.start });
+        else for (const { start, end } of cellSpans) if (end - start > 5) add({ kind: 'line', x: start, y: bottom, w: end - start });
       }
       for (const c of run) consumed.add(c);
     }
@@ -326,4 +371,28 @@ export function detectPlaces(raster: Raster, chars: Char[], picture: boolean): {
     // An "empty cell" that holds typed boxes or dots is just their frame.
     .filter((d) => !typed.places.some((t) => getOverlap(d.x, d.x + d.w, t.x, t.x + t.w) > 2 && getOverlap(d.y - 1, d.y + d.h, t.y, t.y + t.h) > 2));
   return { places: [...drawn, ...typed.places], text: typed.rest };
+}
+
+/** Whether a pixel of a mask is ink (1) or not (0). Outside the image there is no ink. */
+function readPixel(
+  /** The pixels of the mask, row after row. */
+  maskBits: Uint8Array,
+  /** Where the pixel is in `maskBits`. */
+  pixelIndex: number,
+): number {
+  return maskBits[pixelIndex] ?? 0;
+}
+
+/** The stretches between each two neighbouring positions, left to right. */
+function getSpansBetween(
+  /** Positions sorted from left to right. */
+  edges: number[],
+): { start: number; end: number }[] {
+  const spans: { start: number; end: number }[] = [];
+  let previousEdge: number | null = null;
+  for (const edge of edges) {
+    if (previousEdge != null) spans.push({ start: previousEdge, end: edge });
+    previousEdge = edge;
+  }
+  return spans;
 }

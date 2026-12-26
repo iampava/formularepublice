@@ -13,8 +13,8 @@ export const getToday = () => {
  */
 export const getDateParts = (isoDate: string | undefined) => {
   if (!isoDate || validateDate(isoDate)) return null;
-  const [year = '', month = '', day = ''] = isoDate.split('-');
-  return { day, month, year };
+  // validateDate passed, so the text is YYYY-MM-DD.
+  return { day: isoDate.slice(8, 10), month: isoDate.slice(5, 7), year: isoDate.slice(0, 4) };
 };
 
 /**

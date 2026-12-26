@@ -6,7 +6,7 @@ export function validateCnp(v: string): string {
   if (!/^\d{13}$/.test(v)) return 'CNP-ul are exact 13 cifre.';
   const key = '279146358279';
   const sum = [...key].reduce((s, k, i) => s + Number(k) * Number(v[i]), 0) % 11;
-  return (sum === 10 ? 1 : sum) === Number(v[12]) ? '' : 'CNP-ul nu este valid. Verificați cifrele.';
+  return (sum === 10 ? 1 : sum) === Number(v.at(12)) ? '' : 'CNP-ul nu este valid. Verificați cifrele.';
 }
 
 export function validateIban(v: string): string {

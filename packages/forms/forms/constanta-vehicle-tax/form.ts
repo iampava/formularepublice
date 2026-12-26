@@ -31,7 +31,9 @@ const getTableFor = (d: Data, n: number): string | null => {
   if (kind !== 'car') return kind;
   if (isPower(n, 'electric')(d)) return 'car1600'; // no engine capacity, so within "up to 1600 cm³"
   const capacity = parseAmount(String(d[`vehicle${n}_capacity`] ?? ''));
-  return capacity == null ? null : requireValue(CAR_TABLES.find(([, max]) => capacity <= max), `a car table for ${capacity} cm³`)[0];
+  if (capacity == null) return null;
+  const [carTableName] = requireValue(CAR_TABLES.find(([, max]) => capacity <= max), `a car table for ${capacity} cm³`);
+  return carTableName;
 };
 /** The vehicle on a row of a table, if any. */
 const getVehicleAt = (d: Data, table: string, row: number): number | null => VEHICLES.filter((n) => getTableFor(d, n) === table).at(row - 1) ?? null;

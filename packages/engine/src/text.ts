@@ -33,8 +33,12 @@ export function fillLines(text: string, lineLengths: number[]): string[] {
     const lines = lineLengths.map(() => '');
     let lineIndex = 0;
     for (const word of words) {
-      while (lineIndex < lines.length && `${lines[lineIndex]} ${word}`.trim().length > lineLengths[lineIndex] * scale) lineIndex++;
-      if (lineIndex === lines.length) break;
+      let lineLength = lineLengths.at(lineIndex);
+      while (lineLength != null && `${lines[lineIndex]} ${word}`.trim().length > lineLength * scale) {
+        lineIndex++;
+        lineLength = lineLengths.at(lineIndex);
+      }
+      if (lineLength == null) break;
       lines[lineIndex] = `${lines[lineIndex]} ${word}`.trim();
     }
     if (lineIndex < lines.length) return lines;

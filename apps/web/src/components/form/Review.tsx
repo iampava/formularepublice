@@ -6,6 +6,7 @@ import { removeDiacritics } from '@formulare/engine/text';
 import type { Data, Form, Layout } from '@formulare/engine/types';
 import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
+import { getStepAt } from '@/lib/steps';
 
 /** "Data emiterii" reads as "data emiterii" inside a list; CNP and IBAN stay as they are. */
 const formatForSentence = (label: string) => (label === label.toUpperCase() ? label : label.charAt(0).toLocaleLowerCase('ro') + label.slice(1));
@@ -24,7 +25,12 @@ interface ReviewProps {
 
 export function Review({ path, onFix, children, ...props }: ReviewProps) {
   const { form, data } = props;
-  const problems = path.map((i) => ({ i, step: form.steps[i], errors: getStepErrors(form.steps[i], data) })).filter((p) => !p.step.final && p.errors.length);
+  const problems = path.flatMap((i) => {
+    const step = getStepAt(form.steps, i);
+    const errors = getStepErrors(step, data);
+    const [firstError] = errors;
+    return step.final || firstError == null ? [] : [{ i, step, errors, firstError }];
+  });
   const attachments = form.attachments(data);
   return (
     <>
@@ -33,9 +39,9 @@ export function Review({ path, onFix, children, ...props }: ReviewProps) {
           <h2 className="text-2xl font-semibold">Mai lipsește ceva</h2>
           <p className="mt-1">Puteți descărca documentul și așa și completa restul de mână.</p>
           <ul className="mt-4 grid gap-3">
-            {problems.map(({ i, step, errors }) => (
+            {problems.map(({ i, step, errors, firstError }) => (
               <li key={i}>
-                <button type="button" className="min-h-11 text-left font-semibold underline underline-offset-4" onClick={() => onFix(i, errors[0].field.key)}>{step.title}</button>
+                <button type="button" className="min-h-11 text-left font-semibold underline underline-offset-4" onClick={() => onFix(i, firstError.field.key)}>{step.title}</button>
                 <span className="block text-sm text-muted-foreground">{errors.map((e) => formatForSentence(e.field.label)).join(', ')}</span>
               </li>
             ))}

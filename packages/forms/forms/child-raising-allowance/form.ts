@@ -61,10 +61,10 @@ const suggestSurname = (d: Data, v: string): Record<string, string> =>
 
 // ---- An adult. Order follows the Romanian identity card. `t` = number of the first PDF text field.
 
-const createIdentityFields = (p: string, t: number, boxes: [number, number], country: Field['pdf']): Field[] => [
+const createIdentityFields = (p: string, t: number, [romanianBox, otherCountryBox]: [number, number], country: Field['pdf']): Field[] => [
   { key: `${p}_lastName`, label: 'Nume', w: 3, req: true, pdf: getTextName(t), auto: p === 'applicant' ? 'family-name' : undefined, fills: p === 'applicant' ? (v, d) => suggestSurname(d, v) : undefined },
   { key: `${p}_firstName`, label: 'Prenume', w: 3, req: true, pdf: getTextName(t + 1), auto: p === 'applicant' ? 'given-name' : undefined },
-  { key: `${p}_citizenship`, label: 'Cetățenie', type: 'choice', req: true, options: [createOption('ro', 'Română', boxes[0]), createOption('other', 'Altă țară', boxes[1])] },
+  { key: `${p}_citizenship`, label: 'Cetățenie', type: 'choice', req: true, options: [createOption('ro', 'Română', romanianBox), createOption('other', 'Altă țară', otherCountryBox)] },
   { key: `${p}_country`, label: 'Țara', req: true, pdf: country, show: (d) => d[`${p}_citizenship`] === 'other' },
 ];
 const createIdCardFields = (p: string, t: number): Field[] => [

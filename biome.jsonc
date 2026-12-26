@@ -27,33 +27,10 @@
   // Each list of "!" paths and each override below holds the files that broke a rule when it was turned on.
   // New files are checked. Take a file off its list once it is fixed, and never add one.
   "plugins": [
-    // Files that still index arrays with numbers. Fix them together with turning on `noUncheckedIndexedAccess`.
+    // Arrays are read with `.at()`, and `noUncheckedIndexedAccess` makes every read handle a missing element.
     {
       "path": "./biome-plugins/use-at-for-literal-index.grit",
-      "includes": [
-        "**",
-        "!apps/web/src/components/form/Review.tsx",
-        "!apps/web/src/components/form/Steps.tsx",
-        "!apps/web/src/lib/dates.ts",
-        "!packages/engine/src/pdf.ts",
-        "!packages/engine/src/validators.ts",
-        "!packages/forms/forms/anaf-form-230/form.test.ts",
-        "!packages/forms/forms/anaf-form-230/form.ts",
-        "!packages/forms/forms/child-raising-allowance/form.ts",
-        "!packages/forms/forms/constanta-vehicle-tax/form.ts",
-        "!packages/forms/forms/emergency-aid/form.ts",
-        "!packages/forms/forms/iasi-disability-parking-card/form.ts",
-        "!packages/forms/forms/iasi-social-housing/housing.ts",
-        "!packages/forms/forms/land-tax/form.ts",
-        "!packages/forms/forms/minimum-income-heating/form.ts",
-        "!packages/importer/src/analyze.ts",
-        "!packages/importer/src/detect.ts",
-        "!packages/importer/src/import-form.ts",
-        "!packages/importer/src/pdf.ts",
-        "!packages/importer/src/preview-form.ts",
-        "!packages/importer/src/render-pdf.ts",
-        "!packages/importer/test/analyze.test.ts"
-      ]
+      "includes": ["**"]
     },
     {
       "path": "./biome-plugins/no-logic-in-index.grit",
@@ -67,14 +44,6 @@
         "packages/engine/src/types.ts"
       ],
       "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
-    },
-    // Files that still index arrays with numbers. Fix them together with turning on `noUncheckedIndexedAccess`.
-    {
-      "includes": [
-        "packages/importer/src/analyze.ts",
-        "packages/importer/src/detect.ts"
-      ],
-      "linter": { "rules": { "style": { "useAtIndex": "off" } } }
     }
   ]
 }

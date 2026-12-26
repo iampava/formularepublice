@@ -61,7 +61,7 @@ const form: Form = {
       sections: [{ fields: [
         { key: 'amount', label: 'Suma (lei)', w: 3, req: true, check: 'amount', pdf: 'amount', hint: 'Ex.: 250' },
         { key: 'tax', label: 'Ce ați plătit?', req: true, hint: 'Ex.: impozit pe clădire pentru anul 2026' },
-        ...TAX_LINES.map((_, i) => createWrittenPlaceField(`tax_line${i + 1}`, (d) => fillLines(d.tax ?? '', TAX_LINES)[i])),
+        ...TAX_LINES.map((_, i) => createWrittenPlaceField(`tax_line${i + 1}`, (d) => fillLines(d.tax ?? '', TAX_LINES).at(i) ?? null)),
         { key: 'reason', type: 'choice', label: 'De ce vi se cuvin înapoi?', req: true, options: [
           createOption('twice', 'Am plătit de două ori'), createOption('tooMuch', 'Am plătit mai mult decât datoram'), createOption('mistake', 'Am plătit din greșeală'), createOption('other', 'Alt motiv')] },
         { key: 'otherReason', label: 'Care este motivul?', req: true, show: is('reason', 'other'), hint: 'Pe scurt: pe formular are un singur rând.' },
@@ -121,7 +121,7 @@ const form: Form = {
       sections: [{ fields: [
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...createOption(value, label, undefined, hint), show })) },
         { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
-        ...PAPER_LINES.map((_, i) => createWrittenPlaceField(`papers_line${i + 1}`, (d) => fillLines(getPapers(d).join('; '), PAPER_LINES)[i])),
+        ...PAPER_LINES.map((_, i) => createWrittenPlaceField(`papers_line${i + 1}`, (d) => fillLines(getPapers(d).join('; '), PAPER_LINES).at(i) ?? null)),
       ] }],
     },
     {

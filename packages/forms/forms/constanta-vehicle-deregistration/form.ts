@@ -5,7 +5,7 @@
 // The paper has printed words to choose from instead of tick boxes: the chosen one is underlined.
 
 import { createAddressFields, isAlwaysTrue, combineConditions, isInBucharest, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
-import type { Field, Form, When } from '@formulare/engine/types';
+import type { Data, Field, Form, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
 
 const isRepresented: When = (d) => Boolean(d.represented);
@@ -94,7 +94,10 @@ const form: Form = {
     {
       group: 'Ce s-a întâmplat', title: 'Cu ce act dovediți?',
       sections: [{ fields: [
-        { key: 'proof', type: 'note', label: '', show: (d) => Boolean(PROOF[d.reason]), text: (d) => `SPIT cere: ${PROOF[d.reason].charAt(0).toLowerCase()}${PROOF[d.reason].slice(1)}.` },
+        { key: 'proof', type: 'note', label: '', show: (d) => getProof(d) != null, text: (d) => {
+          const proof = getProof(d) ?? '';
+          return `SPIT cere: ${proof.charAt(0).toLowerCase()}${proof.slice(1)}.`;
+        } },
         { key: 'documentNumber', label: 'Numărul actului', w: 3, pdf: 'document_number', hint: 'Lăsați gol dacă nu are număr.' },
         { key: 'documentDate', label: 'Data actului', type: 'date', long: true, w: 3, req: true, pdf: 'document_date' },
         { key: 'deregistered', type: 'check', label: 'Am și certificat de radiere' },
@@ -180,7 +183,7 @@ const form: Form = {
     ...(d.reason === 'scrapped' ? ['Nu mai aveți dovada dezmembrării? SPIT cere atunci o declarație pe propria răspundere despre cum s-a pierdut documentul. În acest caz mașina se scoate din evidență de la 1 ianuarie al anului următor și numai dacă impozitul pe ea este plătit integral.'] : []),
   ],
   attachments: (d) => [
-    ...(PROOF[d.reason] ? [PROOF[d.reason]] : ['Actul trecut în declarație']),
+    getProof(d) ?? 'Actul trecut în declarație',
     ...(isSold(d) ? [
       'Certificatul de atestare fiscală eliberat pentru vânzare, în copie. Nu este necesar dacă ați folosit contractul tipizat ITL-054',
       'Certificatul de atestare fiscală al cumpărătorului, de la primăria localității în care are domiciliul',
@@ -195,3 +198,11 @@ const form: Form = {
 };
 
 export default form;
+
+/** The document SPIT asks for as proof of the chosen reason, or null while no reason with one is chosen. */
+function getProof(
+  /** The answers given so far. */
+  d: Data,
+): string | null {
+  return PROOF[d.reason] ?? null;
+}

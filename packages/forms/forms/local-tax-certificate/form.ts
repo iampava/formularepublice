@@ -19,7 +19,7 @@ const createUnderlinedFields = (question: string, words: [value: string, pdf: st
   words.map(([value, pdf, length]) => createWrittenField(`${pdf}_line`, pdf, (d) => (d[question] === value ? '—'.repeat(length) : null)));
 
 const createWrittenLines = (pdf: string, when: When, get: (d: Data) => string, lengths: number[]): Field[] =>
-  lengths.map((_, i) => createWrittenField(`${pdf}_text${i + 1}`, `${pdf}_line${i + 1}`, (d) => (when(d) ? fillLines(get(d), lengths)[i] : null)));
+  lengths.map((_, i) => createWrittenField(`${pdf}_text${i + 1}`, `${pdf}_line${i + 1}`, (d) => (when(d) ? fillLines(get(d), lengths).at(i) ?? null : null)));
 
 const getCityLine = (d: Data) => joinParts([d.home_city, isInBucharest('home')(d) && d.home_sector && `sector ${d.home_sector}`], ', ');
 const getHomeAddress = (d: Data) => joinParts([getStreetLine('home', d), getCityLine(d)]);

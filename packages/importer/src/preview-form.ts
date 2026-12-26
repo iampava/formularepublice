@@ -12,7 +12,7 @@ import { renderPages } from './analyze.ts';
 import { ROOT, fail, getFormDir, getWorkDir } from './paths.ts';
 import { openPdf, renderPage } from './pdf.ts';
 
-const id = process.argv[2];
+const id = process.argv.at(2);
 if (!id || !existsSync(join(getFormDir(id), 'layout.json'))) fail('Usage: pnpm preview-form <id>, where packages/forms/forms/<id>/layout.json exists');
 const read = (name: string) => readFileSync(join(getFormDir(id), name));
 
