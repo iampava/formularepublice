@@ -47,7 +47,6 @@
         "!packages/forms/forms/iasi-social-housing/housing.ts",
         "!packages/forms/forms/land-tax/form.ts",
         "!packages/forms/forms/minimum-income-heating/form.ts",
-        "!packages/forms/index.ts",
         "!packages/importer/src/analyze.ts",
         "!packages/importer/src/detect.ts",
         "!packages/importer/src/import-form.ts",
@@ -57,14 +56,9 @@
         "!packages/importer/test/analyze.test.ts"
       ]
     },
-    // packages/forms/index.ts still holds the catalog and the form loader.
     {
       "path": "./biome-plugins/no-logic-in-index.grit",
-      "includes": [
-        "**/index.ts",
-        "**/index.tsx",
-        "!packages/forms/index.ts"
-      ]
+      "includes": ["**/index.ts", "**/index.tsx"]
     }
   ],
   "overrides": [
@@ -116,7 +110,6 @@
       "includes": [
         "apps/web/src/components/FormFinder.tsx",
         "apps/web/src/components/form/Review.tsx",
-        "apps/web/src/pages/formulare/\\[slug\\].astro",
         "packages/engine/src/kit.ts",
         "packages/forms/forms/bucharest-s5-building-tax/form.test.ts",
         "packages/forms/forms/constanta-vehicle-tax/form.ts",

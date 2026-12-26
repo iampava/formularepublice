@@ -1,7 +1,7 @@
 // Pictures for shared links: the form's first page on blue. No text, so no fonts are needed to build them.
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { APIRoute } from 'astro';
+import type { APIRoute, InferGetStaticPropsType } from 'astro';
 import sharp from 'sharp';
 import { catalog } from '@formulare/forms';
 
@@ -14,7 +14,9 @@ export const getStaticPaths = () => [
   ...catalog.map((f) => ({ params: { slug: f.slug }, props: { id: f.id } })),
 ];
 
-export const GET: APIRoute = async ({ props }) => {
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+export const GET: APIRoute<Props> = async ({ props }) => {
   const page = await sharp(await readFile(join(forms, props.id, 'preview.webp'))).resize({ width: 760 }).png().toBuffer();
   const paper = await sharp(page).rotate(-3, { background: '#0000' }).png().toBuffer();
   const { width: w = 0, height: h = 0 } = await sharp(paper).metadata();
