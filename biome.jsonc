@@ -65,63 +65,9 @@
     // Files that read answers through `Data`, which is still `Record<string, any>`.
     {
       "includes": [
-        "packages/engine/src/types.ts",
-        "packages/importer/test/analyze.test.ts"
+        "packages/engine/src/types.ts"
       ],
       "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } }
-    },
-    // Files that still assert with `!` instead of narrowing.
-    {
-      "includes": [
-        "apps/web/src/components/form/Question.tsx",
-        "packages/engine/src/pdf.ts",
-        "packages/forms/forms/anaf-form-230/form.test.ts",
-        "packages/forms/forms/anaf-form-230/form.ts",
-        "packages/forms/forms/bucharest-s5-building-tax/form.test.ts",
-        "packages/forms/forms/bucharest-s6-residential-parking/form.test.ts",
-        "packages/forms/forms/bucharest-s6-tax-refund/form.test.ts",
-        "packages/forms/forms/car-sale-contract/form.test.ts",
-        "packages/forms/forms/child-raising-allowance/form.test.ts",
-        "packages/forms/forms/child-raising-allowance/form.ts",
-        "packages/forms/forms/constanta-sanitation-tax/form.test.ts",
-        "packages/forms/forms/constanta-sanitation-tax/form.ts",
-        "packages/forms/forms/constanta-vehicle-deregistration/form.test.ts",
-        "packages/forms/forms/constanta-vehicle-deregistration/form.ts",
-        "packages/forms/forms/constanta-vehicle-tax/form.ts",
-        "packages/forms/forms/emergency-aid/form.test.ts",
-        "packages/forms/forms/emergency-aid/form.ts",
-        "packages/forms/forms/iasi-disability-parking-card/form.test.ts",
-        "packages/forms/forms/iasi-social-housing/housing.ts",
-        "packages/forms/forms/land-tax/form.test.ts",
-        "packages/forms/forms/land-tax/form.ts",
-        "packages/forms/forms/local-tax-certificate/form.test.ts",
-        "packages/forms/forms/minimum-income-heating/form.test.ts",
-        "packages/forms/forms/minimum-income-heating/form.ts",
-        "packages/forms/forms/state-child-allowance/form.test.ts",
-        "packages/forms/forms/tax-clearance-certificate/form.test.ts",
-        "packages/forms/forms/tax-clearance-certificate/form.ts",
-        "packages/importer/src/analyze.ts",
-        "packages/importer/src/detect.ts"
-      ],
-      "linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
-    },
-    // Files that still cast with `as` instead of narrowing, `satisfies` or zod.
-    {
-      "includes": [
-        "apps/web/src/components/FormFinder.tsx",
-        "apps/web/src/components/form/Review.tsx",
-        "packages/engine/src/kit.ts",
-        "packages/forms/forms/bucharest-s5-building-tax/form.test.ts",
-        "packages/forms/forms/constanta-vehicle-tax/form.ts",
-        "packages/forms/forms/emergency-aid/form.ts",
-        "packages/forms/forms/iasi-disability-parking-space/form.ts",
-        "packages/importer/src/analyze.ts",
-        "packages/importer/src/import-form.ts",
-        "packages/importer/src/pdf.ts",
-        "packages/importer/src/preview-form.ts",
-        "packages/importer/test/analyze.test.ts"
-      ],
-      "linter": { "rules": { "nursery": { "noUnsafeTypeAssertion": "off" } } }
     },
     // Files that still index arrays with numbers. Fix them together with turning on `noUncheckedIndexedAccess`.
     {

@@ -2,6 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SKRSContext2D } from '@napi-rs/canvas';
+import { z } from 'zod';
 import type { Layout } from '@formulare/engine/types';
 import { detectPlaces, getTextRows } from './detect.ts';
 import type { Place } from './detect.ts';
@@ -20,6 +21,9 @@ export interface Analysis { pages: number; items: Item[]; warnings: string[] }
 
 /** A single box after one of these labels is for a character, not a tick. */
 const ONE_LETTER = new Set(['sector', 'initial', 'building', 'entrance', 'floor', 'apartment']);
+
+/** The parts of the PDF's info dictionary we look at. pdf.js types it only as `object`. */
+const pdfInfoSchema = z.object({ IsXFAPresent: z.boolean().optional(), EncryptFilterName: z.string().nullish() });
 
 const round = (n: number) => Math.round(n * 10) / 10;
 const getOverlap = (a0: number, a1: number, b0: number, b1: number) => Math.min(a1, b1) - Math.max(a0, b0);
@@ -105,7 +109,7 @@ export async function analyze(path: string): Promise<Analysis> {
     if (e.name === 'PasswordException') throw new UnusablePdf('This PDF needs a password. Save an unlocked copy and import that.');
     throw new UnusablePdf(`This is not a readable PDF (${e.message}).`);
   });
-  const info = (await doc.getMetadata()).info as { IsXFAPresent?: boolean; EncryptFilterName?: string };
+  const info = pdfInfoSchema.parse((await doc.getMetadata()).info);
   if (info.EncryptFilterName) throw new UnusablePdf('This PDF is protected, so the site could not write on it. Remove the protection (`qpdf --decrypt in.pdf out.pdf`) and import the copy.');
 
   const items: Item[] = [];
@@ -165,7 +169,7 @@ function createInventory({ pages, items, warnings }: Analysis): string {
     if (!here.length) continue;
     out.push(`## Page ${page + 1}`, '', '| # | name | kind | x, y, width | label | notes |', '| --- | --- | --- | --- | --- | --- |');
     for (const p of here) {
-      const kind = p.kind === 'boxes' ? `${p.cells} box${p.cells === 1 ? '' : 'es'}${p.w / p.cells! < 9 ? ' (narrow)' : ''}` : p.kind;
+      const kind = p.kind === 'boxes' ? `${p.cells} box${p.cells === 1 ? '' : 'es'}${p.cells != null && p.w / p.cells < 9 ? ' (narrow)' : ''}` : p.kind;
       out.push(`| ${p.n} | ${p.name} | ${kind} | ${round(p.x)}, ${round(p.y)}, ${round(p.w)} | ${escapeCell(p.label)} | ${escapeCell([p.field && `field "${p.field}"`, p.note].filter(Boolean).join('; '))} |`);
     }
     out.push('');
@@ -189,10 +193,11 @@ export async function writeAnalysis(path: string, dir: string): Promise<Analysis
       g.strokeStyle = g.fillStyle = COLORS[p.kind];
       g.lineWidth = 0.6;
       g.strokeRect(p.x, -p.y - p.h, p.w, p.h);
-      for (let c = 1; c < (p.cells ?? 1); c++) {
+      const cellCount = p.cells ?? 1;
+      for (let c = 1; c < cellCount; c++) {
         g.beginPath();
-        g.moveTo(p.x + (p.w * c) / p.cells!, -p.y);
-        g.lineTo(p.x + (p.w * c) / p.cells!, -p.y - 4);
+        g.moveTo(p.x + (p.w * c) / cellCount, -p.y);
+        g.lineTo(p.x + (p.w * c) / cellCount, -p.y - 4);
         g.stroke();
       }
       g.font = '6px sans-serif';

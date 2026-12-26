@@ -31,7 +31,8 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
 
   if (field.type === 'heading') return <h3 className="col-span-6 mt-2 -mb-2 text-xl font-semibold">{field.label}</h3>;
   if (field.type === 'note') return <p className="col-span-6 flex gap-3 rounded-2xl bg-secondary px-4 py-3.5"><Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{field.text?.(data) ?? field.label}</p>;
-  if (field.type === 'quick') return <Quick field={field} data={data} />;
+  // A quick button without answers to fill in has nothing to do. The forms' tests make sure there is none.
+  if (field.type === 'quick') return field.set == null ? null : <Quick label={field.label} getAnswers={field.set} data={data} />;
 
   const id = `f-${field.key}`;
   const describedBy = `${id}-info`;
@@ -221,9 +222,9 @@ function SingleCheck({ field, id, input, onAnswer }: ControlProps) {
 }
 
 /** One tap that fills in several answers. */
-function Quick({ field, data }: { field: FieldDefinition; data: Data }) {
+function Quick({ label, getAnswers, data }: { label: string; getAnswers: (data: Data) => Record<string, string>; data: Data }) {
   const { setValue } = useFormContext<Data>();
-  const values = field.set!(data);
+  const values = getAnswers(data);
   const chosen = Object.entries(values).every(([key, value]) => data[key] === value);
   return (
     <div className="col-span-6">
@@ -236,7 +237,7 @@ function Quick({ field, data }: { field: FieldDefinition; data: Data }) {
           for (const [key, value] of Object.entries(values)) setValue(key, value, { shouldValidate: true });
         }}
       >
-        {chosen ? <Check className="size-5" /> : <CalendarCheck className="size-5" />}{field.label}
+        {chosen ? <Check className="size-5" /> : <CalendarCheck className="size-5" />}{label}
       </Button>
     </div>
   );

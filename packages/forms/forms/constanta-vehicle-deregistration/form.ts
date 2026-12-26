@@ -6,6 +6,7 @@
 
 import { createAddressFields, isAlwaysTrue, combineConditions, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
+import { requireValue } from '@formulare/engine/required';
 
 const isRepresented: When = (d) => Boolean(d.represented);
 const isSold: When = (d) => d.reason === 'sold';
@@ -32,7 +33,7 @@ const createAddressQuestions = (who: string, applies: When, autofill = false): F
     if (f.key === getPlaceKey('street')) return { ...f, req: false, hint: 'Lăsați gol dacă localitatea nu are străzi.' };
     return f;
   });
-  const apartment = fields.pop()!;
+  const apartment = requireValue(fields.pop(), 'the apartment, last of the address fields');
   const street = fields.findIndex((f) => f.key === getPlaceKey('street'));
   fields.splice(street, 0, { key: getPlaceKey('village'), label: 'Satul', hint: 'Doar dacă locuiți într-o comună', show: (d) => Boolean(d[getPlaceKey('city')]) && !isInBucharest(who)(d) });
   return [

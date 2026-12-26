@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { getAllFields, isVisible } from '@formulare/engine/model';
+import { isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
 import { compareText } from '@formulare/engine/sorting';
+import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
   ...form.defaults(), name: 'Ana Popescu', cnp: '2900101221144', taxpayer_county: 'Iași', taxpayer_city: 'Iași',
@@ -46,7 +47,7 @@ test('the person who submits the request signs it', () => {
 
 test('in Bucharest only the sector is asked', () => {
   const data = { ...typical, taxpayer_county: 'București', taxpayer_city: '' };
-  const isFieldVisible = (key: string) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
+  const isFieldVisible = (key: string) => isVisible(getFieldByKey(form, key), data);
   assert.equal(isFieldVisible('taxpayer_city'), false);
   assert.equal(isFieldVisible('taxpayer_sector'), true);
   assert.equal(getTextAt(data, 'taxpayer_city'), 'BUCUREȘTI');

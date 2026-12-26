@@ -27,7 +27,7 @@ const getToday = () => {
 
 /** The papers about the car depend on whose it is. When that is unknown, the conditions are spelled out as on the form. */
 const getCarPapers = (d: Data): string[] => {
-  const car = d.car as string | undefined;
+  const car = typeof d.car === 'string' ? d.car : undefined;
   const known = car && car !== 'unknown';
   return [
     'Copii după certificatul de înmatriculare, ITP și RCA. Mașina trebuie să aibă sub 3,5 tone și sub 5,2 m lungime',

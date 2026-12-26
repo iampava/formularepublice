@@ -149,7 +149,8 @@ function getEarners(d: Data, key: string): string {
 export function getIncomeTotal(d: Data): string | null {
   if (has(d, 'incomes', 'none')) return '0';
   const amounts = getChosenIncomes(d).map((x) => parseAmount(d[`income_${x.key}_amount`]));
-  return amounts.length && !amounts.includes(null) ? formatAmount(amounts.reduce<number>((sum, a) => sum + a!, 0)) : null;
+  const readAmounts = amounts.filter((a) => a != null);
+  return amounts.length && readAmounts.length === amounts.length ? formatAmount(readAmounts.reduce((sum, a) => sum + a, 0)) : null;
 }
 function getIncomeText(d: Data): string {
   if (has(d, 'incomes', 'none')) return 'Fără venituri';
@@ -244,7 +245,7 @@ const form: Form = {
       group: 'Despre dvs.', title: 'Cum vă numiți?', intro: 'Dvs., cel sau cea care semnează cererea. Exact ca în buletin.',
       sections: [{ fields: [
         { key: 'applicant_surname', label: 'Nume', w: 3, req: true, pdf: 'applicant_surname', auto: 'family-name',
-          fills: (v, d) => (d.forWhom === 'family' ? Object.fromEntries(Array.from({ length: MAX_CHILDREN }, (_, i) => [`child${i + 1}_surname`, v])) : {}) as Record<string, string> },
+          fills: (v, d) => (d.forWhom === 'family' ? Object.fromEntries(Array.from({ length: MAX_CHILDREN }, (_, i): [string, string] => [`child${i + 1}_surname`, v])) : {}) },
         { key: 'applicant_givenName', label: 'Prenume', w: 3, req: true, pdf: 'applicant_givenName', auto: 'given-name' }] }],
     },
     { group: 'Despre dvs.', title: 'Datele din buletin', sections: [{ fields: [...createIdCardFields('applicant'), createIssuedOnBoxes('applicant')] }] },

@@ -10,10 +10,10 @@
   "dependencies": {
     "@formulare/engine": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "pdf-lib": "^1.17.1",
-    "zod": "^4.6.7"
+    "pdf-lib": "^1.17.1"
   }
 }

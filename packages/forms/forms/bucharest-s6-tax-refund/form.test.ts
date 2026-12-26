@@ -5,6 +5,7 @@ import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
 import { compareText } from '@formulare/engine/sorting';
+import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
   ...form.defaults(), amount: '250', tax: 'Impozit pe clădire 2026', reason: 'twice', paidBy: 'receipt', paymentNumber: '55', paymentDate: '2026-02-10',
@@ -42,9 +43,10 @@ test('answers for another way of payment stay off the paper', () => {
 });
 
 test('one tap copies the home address', () => {
-  const quick = form.steps.flatMap((s) => s.sections.flatMap((x) => x.fields)).find((f) => f.key === 'postalIsHome')!;
-  assert.deepEqual(quick.set!(typical), { postalAddress: 'Strada Florilor nr. 10, sector 6, București' });
-  assert.deepEqual(quick.set!({ ...typical, home_county: 'Ilfov', home_city: 'Bragadiru', home_sector: '6' }), { postalAddress: 'Strada Florilor nr. 10, Bragadiru, jud. Ilfov' });
+  const quick = getFieldByKey(form, 'postalIsHome');
+  assert.ok(quick.set);
+  assert.deepEqual(quick.set(typical), { postalAddress: 'Strada Florilor nr. 10, sector 6, București' });
+  assert.deepEqual(quick.set({ ...typical, home_county: 'Ilfov', home_city: 'Bragadiru', home_sector: '6' }), { postalAddress: 'Strada Florilor nr. 10, Bragadiru, jud. Ilfov' });
 });
 
 test('the mandate is a paper only for someone acting for another person', () => {

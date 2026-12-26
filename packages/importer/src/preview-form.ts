@@ -4,6 +4,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createServer } from 'vite';
+import { z } from 'zod';
+import type { fillPdf as fillPdfFunction } from '@formulare/engine/pdf';
 import { layoutSchema } from '@formulare/engine/schemas';
 import type { Field, Form } from '@formulare/engine/types';
 import { renderPages } from './analyze.ts';
@@ -23,7 +25,11 @@ const form: Form = { prepare: [], fileName: () => '', defaults: () => ({}), atta
 
 // The engine's imports have no file extensions, so it needs Vite to load.
 const vite = await createServer({ root: join(ROOT, 'packages/importer'), configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, ws: false } });
-const { fillPdf } = await vite.ssrLoadModule('@formulare/engine/pdf') as typeof import('@formulare/engine/pdf');
+// Vite cannot type what it loads. This checks that the module has a fillPdf function; its signature is trusted to be the engine's.
+const enginePdfModuleSchema = z.object({
+  fillPdf: z.custom<typeof fillPdfFunction>((value) => typeof value === 'function', 'The engine has no fillPdf function'),
+});
+const { fillPdf } = enginePdfModuleSchema.parse(await vite.ssrLoadModule('@formulare/engine/pdf'));
 const pdf = await fillPdf({ form, title: 'preview', data, layout, template: read('template.pdf'), fontBytes: readFileSync(join(ROOT, 'packages/engine/assets/FormulareSans-Bold.ttf')) });
 await vite.close();
 

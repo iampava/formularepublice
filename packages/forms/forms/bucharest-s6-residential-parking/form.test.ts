@@ -4,6 +4,7 @@ import { getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
   ...form.defaults(), lastName: 'Popescu', firstName: 'Ana', cnp: '2900101221142', idNumber: '123456', home_city: 'București', home_sector: '6',
@@ -38,6 +39,7 @@ test('the signing date fits the printed ___/___/20___', () => {
 });
 
 test('one tap copies the address of the building', () => {
-  const quick = form.steps.flatMap((s) => s.sections.flatMap((x) => x.fields)).find((f) => f.key === 'spaceIsHome')!;
-  assert.deepEqual(quick.set!(typical), { spaceAddress: 'Strada Florilor nr. 10, bl. A1' });
+  const quick = getFieldByKey(form, 'spaceIsHome');
+  assert.ok(quick.set);
+  assert.deepEqual(quick.set(typical), { spaceAddress: 'Strada Florilor nr. 10, bl. A1' });
 });

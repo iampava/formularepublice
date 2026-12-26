@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { getAllFields, applyAnswer, isVisible, getStepErrors } from '@formulare/engine/model';
+import { applyAnswer, isVisible, getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
 import { compareText } from '@formulare/engine/sorting';
+import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
   reason: 'sold', since: '2026-03-01', documentDate: '2026-03-01', kind: 'motor', make: 'Dacia Logan', acquiredOn: '2015-05-20',
@@ -13,7 +14,7 @@ const typical: Data = {
   owner_name: 'Ana Popescu', owner_cnp: '2900101221142', owner_idSeries: 'KZ', owner_idNumber: '123456', capacity: 'owner',
   owner_county: 'Constanța', owner_city: 'Constanța', owner_street: 'Mircea cel Bătrân',
 };
-const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
+const findField = (key: string) => getFieldByKey(form, key);
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
 const getUnderlined = (data: Data) => planMarks(form, data).map((m) => String(m.target)).filter((t) => t.startsWith('underline_')).sort(compareText);
 

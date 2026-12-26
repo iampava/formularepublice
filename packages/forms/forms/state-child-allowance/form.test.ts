@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import form from './form';
-import { getAllFields, applyAnswer, getErrorFor, isVisible } from '@formulare/engine/model';
+import { applyAnswer, getErrorFor, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
+import { getFieldByKey } from '../../test/fields';
 
-const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
+const findField = (key: string) => getFieldByKey(form, key);
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
 const getTicks = (data: Data, prefix = '') => planMarks(form, data).filter((m) => m.tick && String(m.target).startsWith(prefix)).map((m) => m.target);
 

@@ -61,7 +61,7 @@ const createPlotDateFields = (pdf: string, answer: string, applies: When): Field
 
 /** All plots of one declaration belong to the same tax office, so town and sector are asked once. */
 const getPlotSector = (d: Data) => (isInBucharest('plot1')(d) && d.plot1_sector ? `Sector ${d.plot1_sector}` : null);
-const getLastYearDigits = (year: string | undefined) => (/^\d{4}$/.test(year ?? '') ? year!.slice(2) : year ?? null);
+const getLastYearDigits = (year: string | undefined) => (year != null && /^\d{4}$/.test(year) ? year.slice(2) : year ?? null);
 
 const createPlotSteps = (n: number): Step[] => {
   const getKey = (name: string) => `plot${n}_${name}`;

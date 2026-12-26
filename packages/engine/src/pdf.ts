@@ -44,15 +44,19 @@ export interface FillInput {
   fontBytes: ArrayBuffer | Uint8Array;
 }
 
-export async function fillPdf({ form, title, data, template, layout, fontBytes }: FillInput): Promise<Uint8Array> {
+export async function fillPdf({ form, title, data, template, layout, fontBytes }: FillInput): Promise<Uint8Array<ArrayBuffer>> {
   const doc = await PDFDocument.load(template);
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(fontBytes);
   const known = new Set(font.getCharacterSet());
+  const isKnownLetter = (letter: string) => {
+    const codePoint = letter.codePointAt(0);
+    return codePoint != null && known.has(codePoint);
+  };
   const replaceUnknownLetters = (s: string) => [...s].map((c) => {
-    if (known.has(c.codePointAt(0)!)) return c;
+    if (isKnownLetter(c)) return c;
     const base = c.normalize('NFD')[0];
-    return known.has(base.codePointAt(0)!) ? base : '?';
+    return isKnownLetter(base) ? base : '?';
   }).join('');
 
   const pages = doc.getPages();
@@ -101,5 +105,6 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
     for (let i = pages.length - 1; i >= 0; i--) if (!keep.includes(i)) doc.removePage(i);
   }
   doc.setTitle(title);
-  return doc.save();
+  // pdf-lib types its bytes as backed by any buffer. A copy is backed by a plain ArrayBuffer, which is what `Blob` takes.
+  return new Uint8Array(await doc.save());
 }

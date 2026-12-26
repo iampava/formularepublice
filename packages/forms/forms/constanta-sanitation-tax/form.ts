@@ -4,6 +4,7 @@
 
 import { createAddressFields, isAlwaysTrue, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
+import { requireValue } from '@formulare/engine/required';
 
 const ROWS = 4; // in the printed table
 
@@ -51,7 +52,7 @@ const createAddressQuestions = (who: string, autofill = false): Field[] => {
     ...createAddressFields(who, Object.fromEntries(PARTS.filter((p) => p !== 'floor').map((p) => [p, getPlaceKey(p)])), autofill),
     { key: getPlaceKey('floor'), label: 'Etaj', w: 2, pdf: getPlaceKey('floor') },
   ];
-  return PARTS.map((part) => fields.find((f) => f.key === getPlaceKey(part))!);
+  return PARTS.map((part) => requireValue(fields.find((f) => f.key === getPlaceKey(part)), `the ${part} of the address`));
 };
 
 const getToday = () => {

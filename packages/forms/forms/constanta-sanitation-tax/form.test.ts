@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { getAllFields, isVisible, getStepErrors } from '@formulare/engine/model';
+import { isVisible, getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
+import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
   property_street: 'Mircea cel Bătrân', property_number: '10', property_floor: '3', sameAddress: 'yes',
@@ -11,7 +12,7 @@ const typical: Data = {
   person1_name: 'Ion Popescu', person1_cnp: '1900101221140', person1_relation: 'Soț', signingDate: '2026-03-05',
 };
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
-const isFieldVisible = (data: Data, key: string) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
+const isFieldVisible = (data: Data, key: string) => isVisible(getFieldByKey(form, key), data);
 
 test('nothing is written until the user answers', () => {
   assert.deepEqual(planMarks(form, form.defaults()), []);
@@ -43,7 +44,9 @@ test('nobody living there leaves the table empty', () => {
   const data = { ...typical, count: '0' };
   assert.equal(getTextAt(data, 'person_count'), '0');
   assert.equal(getTextAt(data, 'person1_name'), undefined);
-  assert.equal(form.steps[4].show!(data), false);
+  const fifthStep = form.steps.at(4);
+  assert.ok(fifthStep?.show);
+  assert.equal(fifthStep.show(data), false);
 });
 
 test('more people than rows: the exact number is written and all rows are used', () => {

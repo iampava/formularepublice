@@ -6,7 +6,7 @@ import { delimiter, dirname, join } from 'node:path';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { afterAll, describe, test } from 'vitest';
 import { z } from 'zod';
-import { layoutSchema } from '@formulare/engine/schemas';
+import { checkSpotSchema, layoutSchema, textSpotSchema } from '@formulare/engine/schemas';
 import type { CheckSpot, TextSpot } from '@formulare/engine/types';
 import { UnusablePdf, analyze, convertToLayout } from '../src/analyze.ts';
 import { ROOT, getFormDir } from '../src/paths.ts';
@@ -71,15 +71,17 @@ test('flat PDF with drawn and typed places', { timeout: 30_000 }, async () => {
   const file = join(tmp, 'flat.pdf');
   writeFileSync(file, await doc.save());
 
-  const layout = convertToLayout((await analyze(file)).items) as Record<string, any>;
+  const layout = convertToLayout((await analyze(file)).items);
   assert.deepEqual(Object.keys(layout), ['p1_lastName', 'p1_yes', 'p1_street', 'p1_building', 'p1_cnp', 'p1_no', 'p1_phone']);
-  assert.equal(layout.p1_lastName.cells, 10);
-  assertNear(layout.p1_lastName.x, 80, 0.3, 'boxes x');
-  assertNear(layout.p1_lastName.w, 140, 0.5, 'boxes width');
-  assertNear(layout.p1_yes.check[0], 26, 0.3, 'tick x');
-  assertNear(layout.p1_yes.check[1], 326, 0.3, 'tick y');
-  assertNear(layout.p1_street.w, 120, 2, 'dashed line width');
-  assert.equal(layout.p1_cnp.cells, 4);
+  const lastNameSpot = textSpotSchema.parse(layout.p1_lastName);
+  assert.equal(lastNameSpot.cells, 10);
+  assertNear(lastNameSpot.x, 80, 0.3, 'boxes x');
+  assertNear(lastNameSpot.w, 140, 0.5, 'boxes width');
+  const yesSpot = checkSpotSchema.parse(layout.p1_yes);
+  assertNear(yesSpot.check[0], 26, 0.3, 'tick x');
+  assertNear(yesSpot.check[1], 326, 0.3, 'tick y');
+  assertNear(textSpotSchema.parse(layout.p1_street).w, 120, 2, 'dashed line width');
+  assert.equal(textSpotSchema.parse(layout.p1_cnp).cells, 4);
 });
 
 test('explains what to do when there is nothing to write on', async () => {

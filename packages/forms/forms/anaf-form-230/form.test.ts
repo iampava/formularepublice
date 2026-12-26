@@ -1,12 +1,13 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import form, { isValidOrgTaxId, getSuggestedYear } from './form';
-import { getAllFields, applyAnswer, isVisible } from '@formulare/engine/model';
+import { applyAnswer, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
+import { getFieldByKey } from '../../test/fields';
 
-const findField = (key: string) => getAllFields(form).find((f) => f.key === key)!;
+const findField = (key: string) => getFieldByKey(form, key);
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
 const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
 const countShownSteps = (data: Data) => form.steps.filter((s) => !s.show || s.show(data)).length;
@@ -39,8 +40,14 @@ test('one organisation: page 1 only', () => {
 
 test('two organisations fill in the annex and never exceed 3.5%', () => {
   const data: Data = { ...typical, special: ['split'], org2Name: 'Parohia Exemplu', org2TaxIdInput: '14399840' };
-  for (const { value } of findField('percentSplit').options!) {
-    const shares = ['orgPercent', 'org2Percent'].map((t) => Number(getTextAt({ ...data, percentSplit: value }, t)!.replace(',', '.')));
+  const splitOptions = findField('percentSplit').options;
+  assert.ok(splitOptions);
+  for (const { value } of splitOptions) {
+    const shares = ['orgPercent', 'org2Percent'].map((t) => {
+      const percentText = getTextAt({ ...data, percentSplit: value }, t);
+      assert.ok(percentText != null, `Nothing written at ${t}`);
+      return Number(percentText.replace(',', '.'));
+    });
     assert.equal(shares[0] + shares[1], 3.5);
   }
   assert.equal(getTextAt(data, 'orgPercent'), undefined); // the single-organisation answer is dropped

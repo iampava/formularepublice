@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { getAllFields, isVisible } from '@formulare/engine/model';
+import { isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
 import { spellNumber, formatPrice, spellPrice } from './price';
+import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
   ...form.defaults(),
@@ -14,7 +15,7 @@ const typical: Data = {
 };
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
 const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map((m) => m.target);
-const isFieldVisible = (data: Data, key: string) => isVisible(getAllFields(form).find((f) => f.key === key)!, data);
+const isFieldVisible = (data: Data, key: string) => isVisible(getFieldByKey(form, key), data);
 
 test('whole numbers in words', () => {
   const expected: [number, string][] = [
