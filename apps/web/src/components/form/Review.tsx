@@ -74,12 +74,15 @@ const fetchBytes = async (url: string) => {
 };
 const convertToFileName = (name: string) => `${name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').toLowerCase()}.pdf`;
 
+/** Where the download is: not started, making the PDF, failed, or done with a link to the PDF. */
+type DownloadState = { status: 'idle' | 'working' | 'failed' } | { status: 'done'; url: string };
+
 type DownloadProps = Omit<ReviewProps, 'path' | 'onFix' | 'children'> & { complete: boolean };
 
 function Download({ entry, form, layout, templateUrl, data, complete }: DownloadProps) {
-  const [state, setState] = useState<{ status: 'idle' | 'working' | 'failed' } | { status: 'done'; url: string }>({ status: 'idle' });
+  const [downloadState, setDownloadState] = useState<DownloadState>({ status: 'idle' });
   const run = async () => {
-    setState({ status: 'working' });
+    setDownloadState({ status: 'working' });
     try {
       const [{ fillPdf }, template, fontBytes] = await Promise.all([import('@formulare/engine/pdf'), fetchBytes(templateUrl), fetchBytes(fontUrl)]);
       const pdf = await fillPdf({ form, title: entry.title, data, layout, template, fontBytes });
@@ -88,10 +91,10 @@ function Download({ entry, form, layout, templateUrl, data, complete }: Download
       link.href = url;
       link.download = convertToFileName(form.fileName(data));
       link.click();
-      setState({ status: 'done', url });
+      setDownloadState({ status: 'done', url });
     } catch (e) {
       console.error(e);
-      setState({ status: 'failed' });
+      setDownloadState({ status: 'failed' });
     }
   };
   return (
@@ -100,14 +103,33 @@ function Download({ entry, form, layout, templateUrl, data, complete }: Download
       <div className="relative sm:max-w-[60%]">
         <h2 className="text-3xl font-bold">{complete ? 'Documentul e gata' : 'Documentul, cât ați completat'}</h2>
         <p className="mt-2 text-lg">Formularul oficial, cu răspunsurile dvs.</p>
-        <Button type="button" variant="secondary" className="mt-6 h-14 rounded-full bg-white text-lg has-[>svg]:px-7 font-semibold text-primary hover:bg-secondary" disabled={state.status === 'working'} onClick={run}>
-          {state.status === 'working' ? <LoaderCircle className="size-5 animate-spin" /> : <DownloadIcon className="size-5" />}Descarcă PDF-ul
+        <Button type="button" variant="secondary" className="mt-6 h-14 rounded-full bg-white text-lg has-[>svg]:px-7 font-semibold text-primary hover:bg-secondary" disabled={downloadState.status === 'working'} onClick={run}>
+          {downloadState.status === 'working' ? <LoaderCircle className="size-5 animate-spin" /> : <DownloadIcon className="size-5" />}Descarcă PDF-ul
         </Button>
         <p role="status" className="mt-4 empty:hidden">
-          {state.status === 'done' && <>PDF-ul a fost descărcat. <a className="font-semibold underline underline-offset-4" href={state.url} target="_blank" rel="noreferrer">Deschideți-l într-o filă nouă</a></>}
-          {state.status === 'failed' && 'PDF-ul nu a putut fi generat. Verificați conexiunea la internet și încercați din nou.'}
+          {renderDownloadStatus(downloadState)}
         </p>
       </div>
     </section>
   );
+}
+
+/**
+ * Tells how the download went. Nothing while it has not finished.
+ */
+function renderDownloadStatus(
+  /** Where the download is. */
+  downloadState: DownloadState,
+) {
+  switch (downloadState.status) {
+    case 'idle':
+    case 'working': return null;
+    case 'done': return <>PDF-ul a fost descărcat. <a className="font-semibold underline underline-offset-4" href={downloadState.url} target="_blank" rel="noreferrer">Deschideți-l într-o filă nouă</a></>;
+    case 'failed': return 'PDF-ul nu a putut fi generat. Verificați conexiunea la internet și încercați din nou.';
+    default: {
+      const unhandledState = downloadState satisfies never;
+      console.error({ state: unhandledState }, 'Forgot to render a download state');
+      return null;
+    }
+  }
 }
