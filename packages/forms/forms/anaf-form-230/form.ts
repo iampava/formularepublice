@@ -29,8 +29,6 @@ const createTickedField = (key: string, label: string, box: string, when: When):
 
 // ---- Year
 
-/** Requests for a year are filed until 25 May of the next one, so after that the current year is suggested. */
-export const getSuggestedYear = (now: Date) => String(now.getFullYear() - (now.getMonth() * 100 + now.getDate() > 425 ? 0 : 1));
 const thisYear = new Date().getFullYear();
 const createYearOption = (year: number) => createOption(String(year), String(year), undefined, `Se depune până la 25 mai ${year + 1} inclusiv.`);
 
@@ -38,13 +36,6 @@ const createYearOption = (year: number) => createOption(String(year), String(yea
 
 /** "RO 123456" -> "123456" */
 const getBareTaxId = (v?: string) => (v ?? '').replace(/^\s*RO/i, '').replace(/\s/g, '');
-/** Check digit of a Romanian organisation's tax ID (CUI/CIF). */
-export function isValidOrgTaxId(v: string): boolean {
-  const id = getBareTaxId(v);
-  if (!/^\d{2,10}$/.test(id)) return false;
-  const sum = [...id.slice(0, -1).padStart(9, '0')].reduce((s, c, i) => s + Number(c) * Number('753217532'[i]), 0);
-  return ((sum * 10) % 11) % 10 === Number(id.at(-1));
-}
 
 const createOrganisationFields = (k: 'org' | 'org2', when: When): Field[] => [
   ...showOnlyWhen(when, [
@@ -243,3 +234,24 @@ const form: Form = {
 };
 
 export default form;
+
+/** Requests for a year are filed until 25 May of the next one, so after that the current year is suggested. */
+function getSuggestedYear(
+  /** The moment the form is opened. */
+  now: Date,
+): string {
+  return String(now.getFullYear() - (now.getMonth() * 100 + now.getDate() > 425 ? 0 : 1));
+}
+
+/** Checks the check digit of a Romanian organisation's tax ID (CUI/CIF). */
+function isValidOrgTaxId(
+  /** The tax ID as typed, with or without "RO" and spaces. */
+  typedTaxId: string,
+): boolean {
+  const bareTaxId = getBareTaxId(typedTaxId);
+  if (!/^\d{2,10}$/.test(bareTaxId)) return false;
+  const weights = '753217532';
+  const weightedSum = [...bareTaxId.slice(0, -1).padStart(9, '0')]
+    .reduce((sum, digit, digitIndex) => sum + Number(digit) * Number(weights.charAt(digitIndex)), 0);
+  return ((weightedSum * 10) % 11) % 10 === Number(bareTaxId.at(-1));
+}

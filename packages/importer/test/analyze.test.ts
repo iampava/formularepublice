@@ -7,21 +7,30 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { afterAll, describe, test } from 'vitest';
 import { z } from 'zod';
 import { checkSpotSchema, layoutSchema, textSpotSchema } from '@formulare/engine/schemas';
-import type { CheckSpot, TextSpot } from '@formulare/engine/types';
-import { UnusablePdf, analyze, convertToLayout } from '../src/analyze.ts';
+import type { CheckSpot, Layout, TextSpot } from '@formulare/engine/types';
+import { UnusablePdf, analyze, writeAnalysis } from '../src/analyze.ts';
 import { ROOT, getFormDir } from '../src/paths.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'importer-'));
 afterAll(() => rmSync(tmp, { recursive: true }));
 
 const getMiddle = (s: TextSpot | CheckSpot) => ('check' in s ? s.check : [s.x + s.w / 2, s.y]);
+/** Runs the analysis the way `pnpm import-form` does and reads back the layout.json it writes. */
+async function measureLayout(
+  /** The blank PDF to measure. */
+  pdfPath: string,
+): Promise<Layout> {
+  const analysisDir = mkdtempSync(join(tmp, 'analysis-'));
+  await writeAnalysis(pdfPath, analysisDir);
+  return layoutSchema.parse(JSON.parse(readFileSync(join(analysisDir, 'layout.json'), 'utf8')));
+}
 const assertNear = (actual: number, expected: number, tolerance: number, what: string) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${what}: ${actual} instead of ${expected}`);
 
 /** Compares with a layout checked by hand: every place found, right kind, right number of boxes, right position. */
 async function compare(form: string, sameCells: (name: string) => boolean = () => true) {
   const truth = layoutSchema.parse(JSON.parse(readFileSync(join(getFormDir(form), 'layout.json'), 'utf8')));
-  const found = Object.values(convertToLayout((await analyze(join(getFormDir(form), 'template.pdf'))).items));
+  const found = Object.values(await measureLayout(join(getFormDir(form), 'template.pdf')));
   for (const [name, spot] of Object.entries(truth)) {
     const [x, y] = getMiddle(spot);
     const getDistance = (f: TextSpot | CheckSpot) => Math.hypot((getMiddle(f)[0] - x) / 3, getMiddle(f)[1] - y);
@@ -71,7 +80,7 @@ test('flat PDF with drawn and typed places', { timeout: 30_000 }, async () => {
   const file = join(tmp, 'flat.pdf');
   writeFileSync(file, await doc.save());
 
-  const layout = convertToLayout((await analyze(file)).items);
+  const layout = await measureLayout(file);
   assert.deepEqual(Object.keys(layout), ['p1_lastName', 'p1_yes', 'p1_street', 'p1_building', 'p1_cnp', 'p1_no', 'p1_phone']);
   const lastNameSpot = textSpotSchema.parse(layout.p1_lastName);
   assert.equal(lastNameSpot.cells, 10);

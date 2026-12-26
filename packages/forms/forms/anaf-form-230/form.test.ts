@@ -1,6 +1,6 @@
-import { test } from 'vitest';
+import { afterEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import form, { isValidOrgTaxId, getSuggestedYear } from './form';
+import form from './form';
 import { applyAnswer, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
@@ -15,10 +15,19 @@ const countShownSteps = (data: Data) => form.steps.filter((s) => !s.show || s.sh
 const org = { orgName: 'Asociația Exemplu', orgTaxIdInput: 'RO 14399840', orgIban: 'RO49 AAAA 1B31 0075 9384 0000' };
 const typical: Data = { ...form.defaults(), special: ['none'], ...org, percent: 'max', cnp: '1800101221144' };
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 test('suggests the year whose deadline has not passed', () => {
-  assert.equal(getSuggestedYear(new Date(2026, 0, 10)), '2025');
-  assert.equal(getSuggestedYear(new Date(2026, 4, 25)), '2025');
-  assert.equal(getSuggestedYear(new Date(2026, 4, 26)), '2026');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const getSuggestedYearOn = (today: Date) => {
+    vi.setSystemTime(today);
+    return form.defaults().year;
+  };
+  assert.equal(getSuggestedYearOn(new Date(2026, 0, 10)), '2025');
+  assert.equal(getSuggestedYearOn(new Date(2026, 4, 25)), '2025');
+  assert.equal(getSuggestedYearOn(new Date(2026, 4, 26)), '2026');
 });
 
 test('nothing is declared or chosen before the user answers', () => {
@@ -87,8 +96,8 @@ test("a proxy's tax ID is aligned to the right", () => {
 });
 
 test('a mistyped organisation tax ID is pointed out', () => {
-  assert.ok(isValidOrgTaxId('RO 14399840'));
-  assert.ok(!isValidOrgTaxId('14399841'));
-  assert.ok(isVisible(findField('orgTaxIdWarning'), { ...typical, orgTaxIdInput: '14399841' }));
+  const isWarningShownFor = (orgTaxIdInput: string) => isVisible(findField('orgTaxIdWarning'), { ...typical, orgTaxIdInput });
+  assert.ok(!isWarningShownFor('RO 14399840'));
+  assert.ok(isWarningShownFor('14399841'));
   assert.ok(!isVisible(findField('orgTaxIdWarning'), typical));
 });

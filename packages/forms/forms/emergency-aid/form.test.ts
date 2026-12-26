@@ -4,7 +4,7 @@ import { applyAnswer, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { validators } from '@formulare/engine/validators';
-import form, { getIncomeTotal, describeSituation } from './form';
+import form from './form';
 import { wrap } from './text';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
@@ -13,6 +13,11 @@ const findField = (key: string) => getFieldByKey(form, key);
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
 const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;
 const getTicks = (data: Data) => getMarks(data).filter((m) => m.tick).map((m) => String(m.target)).sort(compareText);
+/** What the preview under the situation questions shows: the text written on the lines of page 2. */
+const getSituationPreview = (data: Data) => {
+  const preview = findField('situationPreview');
+  return isVisible(preview, data) && preview.text != null ? preview.text(data) : '';
+};
 const addChecksum = (c: string) => {
   const cnp = [...'0123456789'].map((x) => c + x).find((x) => !validators.cnp(x));
   assert.ok(cnp, `No check digit makes ${c} a valid CNP`);
@@ -35,23 +40,25 @@ test('who the aid is for sets the capacity and the household', () => {
 test('the description is wrapped over the lines without losing words', () => {
   const data = { aid: ['money', 'funeral'], deceased: 'Ion Pop, tatăl meu', deathDate: '2026-12-03', whatHappened: 'A ars casa', neededFor: 'reparații '.repeat(60) };
   const written = [1, 2, 3, 4, 5, 6].map((i) => getTextAt(data, `situation_line${i}`)).filter(Boolean).join(' ');
-  assert.equal(written, describeSituation(data).replace(/\s+/g, ' ').toLocaleUpperCase('ro'));
-  assert.match(describeSituation(data), /Data decesului: 03\.12\.2026\./);
+  assert.equal(written, getSituationPreview(data).replace(/\s+/g, ' ').toLocaleUpperCase('ro'));
+  assert.match(getSituationPreview(data), /Data decesului: 03\.12\.2026\./);
   assert.ok(isVisible(findField('situationLong'), data));
-  assert.ok(!describeSituation({ ...data, aid: ['money'] }).includes('Ion Pop')); // hidden answers stay out
+  assert.ok(!getSituationPreview({ ...data, aid: ['money'] }).includes('Ion Pop')); // hidden answers stay out
   assert.deepEqual(wrap('', 6, 66), []);
 });
 
 test('a represented person is named in the description', () => {
-  assert.equal(describeSituation({ forWhom: 'other', representedName: 'Maria Pop' }), 'Cererea este pentru: Maria Pop.');
-  assert.equal(describeSituation({ forWhom: 'self', representedName: 'Maria Pop' }), '');
+  assert.equal(getSituationPreview({ forWhom: 'other', representedName: 'Maria Pop' }), 'Cererea este pentru: Maria Pop.');
+  assert.equal(getTextAt({ forWhom: 'other', representedName: 'Maria Pop' }, 'situation_line1'), 'CEREREA ESTE PENTRU: MARIA POP.');
+  assert.equal(getSituationPreview({ forWhom: 'self', representedName: 'Maria Pop' }), '');
+  assert.equal(getTextAt({ forWhom: 'self', representedName: 'Maria Pop' }, 'situation_line1'), undefined);
 });
 
 test('amounts are read the way people write them and added up', () => {
   const data = { forWhom: 'self', applicant_surname: 'Pop', applicant_givenName: 'Ana', incomes: ['salary', 'pension'], income_salary_amount: '2.500', income_pension_amount: '1200,50' };
-  assert.equal(getIncomeTotal(data), '3700,50');
-  assert.equal(getIncomeTotal({ ...data, income_pension_amount: '' }), null);
-  assert.equal(getIncomeTotal({ incomes: ['none'] }), '0');
+  assert.equal(getTextAt(data, 'income_total'), '3700,50');
+  assert.equal(getTextAt({ ...data, income_pension_amount: '' }, 'income_total'), undefined);
+  assert.equal(getTextAt({ incomes: ['none'] }, 'income_total'), '0');
   assert.equal([1, 2].map((i) => getTextAt(data, `income_line${i}`)).join(' '), 'SALARIU 2500 LEI (POP ANA); PENSIE 1200,50 LEI (POP ANA)');
 });
 

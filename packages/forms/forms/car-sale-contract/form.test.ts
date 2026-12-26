@@ -4,7 +4,7 @@ import { isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import form from './form';
-import { spellNumber, formatPrice, spellPrice } from './price';
+import { formatPrice, spellPrice } from './price';
 import { getFieldByKey } from '../../test/fields';
 
 const typical: Data = {
@@ -18,14 +18,15 @@ const getTicks = (data: Data) => planMarks(form, data).filter((m) => m.tick).map
 const isFieldVisible = (data: Data, key: string) => isVisible(getFieldByKey(form, key), data);
 
 test('whole numbers in words', () => {
-  const expected: [number, string][] = [
-    [0, 'zero'], [1, 'unu'], [12, 'doisprezece'], [14, 'paisprezece'], [21, 'douăzeci și unu'], [60, 'șaizeci'], [100, 'o sută'], [202, 'două sute doi'],
-    [1000, 'o mie'], [1001, 'o mie unu'], [2002, 'două mii doi'], [12_012, 'douăsprezece mii doisprezece'], [19_000, 'nouăsprezece mii'],
-    [20_000, 'douăzeci de mii'], [21_000, 'douăzeci și una de mii'], [22_000, 'douăzeci și două de mii'], [100_000, 'o sută de mii'],
-    [101_000, 'o sută una mii'], [112_000, 'o sută douăsprezece mii'], [1_000_000, 'un milion'], [2_300_000, 'două milioane trei sute de mii'],
-    [21_000_000, 'douăzeci și unu de milioane'],
+  const expected: [string, string][] = [
+    ['0', 'zero lei'], ['1', 'un leu'], ['12', 'doisprezece lei'], ['14', 'paisprezece lei'], ['21', 'douăzeci și unu de lei'], ['60', 'șaizeci de lei'],
+    ['100', 'o sută de lei'], ['202', 'două sute doi lei'], ['1000', 'o mie de lei'], ['1001', 'o mie unu lei'], ['2002', 'două mii doi lei'],
+    ['12012', 'douăsprezece mii doisprezece lei'], ['19000', 'nouăsprezece mii de lei'], ['20000', 'douăzeci de mii de lei'],
+    ['21000', 'douăzeci și una de mii de lei'], ['22000', 'douăzeci și două de mii de lei'], ['100000', 'o sută de mii de lei'],
+    ['101000', 'o sută una mii de lei'], ['112000', 'o sută douăsprezece mii de lei'], ['1000000', 'un milion de lei'],
+    ['2300000', 'două milioane trei sute de mii de lei'], ['21000000', 'douăzeci și unu de milioane de lei'],
   ];
-  for (const [n, words] of expected) assert.equal(spellNumber(n), words);
+  for (const [typed, words] of expected) assert.equal(spellPrice(typed), words);
 });
 
 test('prices in words and figures', () => {
