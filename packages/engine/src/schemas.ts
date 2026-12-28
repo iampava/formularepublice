@@ -39,7 +39,4 @@ export const metaSchema = z.strictObject({
   sourceUrl: z.url(),
   /** Title for search engines, about 60 characters, with the words people search for. */
   seoTitle: z.string().min(1).max(65),
-  /** What the form is for, one or two paragraphs. Only what the form or the institution says. */
-  about: z.array(z.string().min(1)).min(1),
-  faq: z.array(z.strictObject({ question: z.string().min(1), answer: z.string().min(1) })).min(1),
 });

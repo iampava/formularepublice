@@ -9,19 +9,5 @@
   "cities": [
     "Iași"
   ],
-  "seoTitle": "Cerere ajutor de urgență Iași: completare online, PDF",
-  "about": [
-    "Ajutorul de urgență se acordă din bugetul local al municipiului Iași: în bani, în natură sau pentru înmormântare. Cererea se depune la Direcția de Asistență Socială Iași.",
-    "Descrierea situației o scrieți din câteva răspunsuri scurte, iar noi o așezăm pe rândurile formularului."
-  ],
-  "faq": [
-    {
-      "question": "Pentru cine este formularul?",
-      "answer": "Pentru persoane singure sau familii din municipiul Iași. Alte orașe au formularele lor."
-    },
-    {
-      "question": "Ce acte trebuie să duc?",
-      "answer": "Documente care dovedesc situația pentru care cereți ajutorul. Lista depinde de caz, deci întrebați la DAS Iași."
-    }
-  ]
+  "seoTitle": "Cerere ajutor de urgență Iași: completare online, PDF"
 }

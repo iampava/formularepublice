@@ -1,7 +1,7 @@
 ---
 import '@/styles/global.css';
 import { catalog } from '@formulare/forms';
-import { formsPath, getCityPath, getInstitutionPath, homePath, privacyPath, repository, suggestFormPath } from '@/lib/paths';
+import { aboutPath, formsPath, getCityPath, getInstitutionPath, homePath, privacyPath, repository, suggestFormPath } from '@/lib/paths';
 
 interface Props { title: string; description: string; /** Picture for shared links, from the site's root. */ image?: string; noindex?: boolean }
 const { title, description, image = 'og/index.png', noindex } = Astro.props;
@@ -40,6 +40,7 @@ const isProductionBuild = import.meta.env.PROD;
       <a href={homePath} class="flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare Publice</a>
       <nav class="flex gap-6 font-medium">
         <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline max-sm:hidden" href={formsPath}>Formulare</a>
+        <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={aboutPath}>Despre<span class="max-sm:hidden">&nbsp;proiect</span></a>
         <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={suggestFormPath}>Propune<span class="max-sm:hidden">&nbsp;un formular</span></a>
       </nav>
     </header>
