@@ -1,0 +1,98 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul", "Certificatul de înmatriculare al mașinii (talonul)"],
+  "fileName": { "cat": ["abonament-parcare-", { "or": [{ "var": ["name"] }, "cerere"] }] },
+  "defaults": { "signingDate": { "today": [] } },
+  "calculations": {},
+  "steps": [
+    {
+      "group": "Datele dvs.",
+      "title": "Cine sunteți?",
+      "intro": "Cererea se face pe numele celui trecut în certificatul de înmatriculare (talon) ca proprietar, coproprietar sau utilizator. Altfel nu este valabilă.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name", "pdf": "name" },
+            { "type": "text", "key": "cnp", "label": "CNP", "width": 3, "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "cnp" },
+            { "type": "text", "key": "phone", "label": "Telefon", "width": 3, "required": true, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "phone" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde locuiți în Cluj-Napoca?",
+      "intro": "Domiciliul sau reședința lângă care cereți locul de parcare.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "street", "label": "Strada", "width": 4, "required": true, "autocomplete": "address-line1", "pdf": "street" },
+            { "type": "text", "key": "number", "label": "Nr.", "width": 2, "required": true, "pdf": "number" },
+            { "type": "text", "key": "building", "label": "Bloc", "width": 3, "pdf": "building" },
+            { "type": "text", "key": "apartment", "label": "Apart.", "width": 3, "pdf": "apartment" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Mașina",
+      "title": "Pentru ce mașină?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "plate", "label": "Numărul de înmatriculare", "hint": "Ex.: CJ 01 ABC", "required": true, "pdf": "plate" },
+            { "type": "text", "key": "vin", "label": "Seria de șasiu", "hint": "Este în talon, la litera E. De obicei are 17 caractere.", "required": true, "pdf": "vin" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Răspunsul",
+      "title": "Vreți răspunsul pe e-mail?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "reply",
+              "label": "Răspunsul primăriei",
+              "required": true,
+              "options": [{ "value": "email", "label": "Da, pe e-mail", "tick": "email_reply" }, { "value": "no", "label": "Nu" }]
+            },
+            { "type": "text", "key": "email", "label": "Adresa de e-mail", "show": { "===": [{ "var": ["reply"] }, "email"] }, "required": true, "validate": "email", "autocomplete": "email", "pdf": "email" },
+            {
+              "type": "multi",
+              "key": "emailTerms",
+              "label": "Citiți și bifați ce acceptați",
+              "show": { "===": [{ "var": ["reply"] }, "email"] },
+              "options": [
+                { "value": "changes", "label": "Mă oblig să anunț primăria dacă se schimbă ceva la această adresă", "tick": "email_changes" },
+                { "value": "consent", "label": "Sunt de acord ca primăria să trimită la această adresă orice informații, date personale, clarificări și completări", "tick": "email_consent" },
+                { "value": "liability", "label": "Am luat la cunoștință că primăria nu răspunde dacă serverul de e-mail nu funcționează sau adresa este greșită", "tick": "email_liability" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [{ "title": "Ultimul detaliu", "fields": [{ "type": "date", "key": "signingDate", "label": "Data semnării", "required": true, "format": "line", "pdf": "signing_date" }] }]
+    }
+  ],
+  "printed": [],
+  "attachments": [
+    { "text": "Cartea de identitate" },
+    { "text": "Certificatul de înmatriculare, față și verso, cu ITP valabil" },
+    { "text": "Dacă este mașină de serviciu folosită permanent de dvs.: adeverință de la angajator" },
+    { "text": "Dacă mașina este bun comun al soților: certificatul de căsătorie" },
+    { "text": "Pentru persoane cu dizabilități sau reprezentanții lor legali: certificatul de încadrare în grad de handicap" }
+  ],
+  "after": [
+    { "text": "Tipăriți cererea și semnați-o." },
+    { "text": "Depuneți-o la registratura primăriei, pe str. Moților, sau la o primărie de cartier. Cererea se poate face și online, pe site-ul primăriei." }
+  ],
+  "unused": ["office_number", "office_date", "signature"]
+}

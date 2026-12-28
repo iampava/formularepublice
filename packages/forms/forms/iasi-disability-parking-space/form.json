@@ -1,0 +1,214 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul dvs.", "Certificatul de încadrare în grad de handicap", "Actele mașinii folosite pentru persoana cu dizabilitate"],
+  "fileName": { "join": [["cerere-loc-parcare", { "var": ["lastName"] }, { "var": ["firstName"] }], "-"] },
+  "defaults": { "signingDate": { "today": [] } },
+  "calculations": {},
+  "steps": [
+    {
+      "group": "Pentru cine",
+      "title": "Pentru cine cereți locul de parcare?",
+      "intro": "Persoana cu dizabilitate trebuie să aibă domiciliul la mai puțin de 30 m de parcare.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "relation",
+              "label": "Cer locul pentru",
+              "required": true,
+              "options": [
+                { "value": "self", "label": "Mine" },
+                { "value": "son", "label": "Fiul meu" },
+                { "value": "daughter", "label": "Fiica mea" },
+                { "value": "wife", "label": "Soția mea" },
+                { "value": "husband", "label": "Soțul meu" },
+                { "value": "other", "label": "Altcineva" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "otherRelation",
+              "label": "Ce vă este această persoană?",
+              "hint": "Pe scurt. Ex.: mama, tatăl, persoană reprezentată legal",
+              "show": { "===": [{ "var": ["relation"] }, "other"] },
+              "required": true,
+              "suggestions": ["Mama", "Tatăl", "Sora", "Fratele", "Persoană reprezentată legal", "Minor în asistență maternală"]
+            },
+            {
+              "type": "text",
+              "key": "personName",
+              "label": "Numele și prenumele persoanei cu dizabilitate",
+              "show": { "and": [{ "filled": [{ "var": ["relation"] }] }, { "!==": [{ "var": ["relation"] }, "self"] }] },
+              "required": true
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "validity",
+              "label": "Ce valabilitate are certificatul de încadrare în grad de handicap?",
+              "show": { "filled": [{ "var": ["relation"] }] },
+              "required": true,
+              "options": [
+                { "value": "permanent", "label": "Permanent", "hint": "Nu are termen de revizuire." },
+                { "value": "reviewable", "label": "Revizuibil", "hint": "Are un termen la care trebuie revizuit." }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Datele din buletinul dvs.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "note",
+              "key": "ownDetailsNote",
+              "text": "Aici scrieți datele dvs., nu ale persoanei pentru care cereți locul.",
+              "show": { "and": [{ "filled": [{ "var": ["relation"] }] }, { "!==": [{ "var": ["relation"] }, "self"] }] }
+            },
+            { "type": "text", "key": "lastName", "label": "Nume", "width": 3, "required": true, "autocomplete": "family-name", "pdf": "applicant_last_name" },
+            { "type": "text", "key": "firstName", "label": "Prenume", "width": 3, "required": true, "autocomplete": "given-name", "pdf": "applicant_first_name" },
+            { "type": "text", "key": "cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "applicant_cnp" },
+            { "type": "text", "key": "idSeries", "label": "Seria", "hint": "Ex.: MZ", "width": 2, "required": true, "pdf": "applicant_id_series" },
+            { "type": "text", "key": "idNumber", "label": "Numărul", "hint": "Ex.: 123456", "width": 4, "required": true, "pdf": "applicant_id_number" },
+            { "type": "text", "key": "idIssuer", "label": "Emis de", "hint": "Ex.: SPCLEP Iași", "width": 3, "required": true, "pdf": "applicant_id_issuer" },
+            {
+              "type": "date",
+              "key": "idDate",
+              "label": "Data emiterii",
+              "hint": "Pe buletin: prima dată de la „Valabilitate”",
+              "width": 3,
+              "required": true,
+              "format": "line",
+              "pdf": "applicant_id_date"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde locuiți în Iași?",
+      "intro": "Adresa din buletinul dvs. Pe formular scrie deja „domiciliat în Municipiul Iași”.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "street", "label": "Strada", "width": 4, "required": true, "autocomplete": "address-line1", "pdf": "applicant_street" },
+            { "type": "text", "key": "number", "label": "Nr.", "width": 2, "pdf": "applicant_number" },
+            { "type": "text", "key": "building", "label": "Bloc", "width": 2, "pdf": "applicant_building" },
+            { "type": "text", "key": "entrance", "label": "Scara", "width": 2, "pdf": "applicant_entrance" },
+            { "type": "text", "key": "floor", "label": "Etaj", "width": 2, "pdf": "applicant_floor" },
+            { "type": "text", "key": "apartment", "label": "Apart.", "width": 2, "pdf": "applicant_apartment" }
+          ]
+        },
+        { "fields": [{ "type": "text", "key": "phone", "label": "Telefonul dvs.", "width": 4, "required": true, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "phone" }] }
+      ]
+    },
+    {
+      "group": "Mașina",
+      "title": "A cui este mașina?",
+      "intro": "Nu se scrie în cerere. Vă ajută să aflați ce acte trebuie să puneți la dosar.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "car",
+              "label": "Proprietarul mașinii este",
+              "required": true,
+              "options": [
+                { "value": "person", "label": "Persoana cu dizabilitate" },
+                { "value": "spouse", "label": "Soțul sau soția persoanei cu dizabilitate" },
+                { "value": "family", "label": "Părintele, copilul, fratele sau sora persoanei cu dizabilitate" },
+                { "value": "unknown", "label": "Altcineva sau nu știu încă" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "carSameAddress",
+              "label": "Puteți dovedi că proprietarul mașinii locuiește la aceeași adresă cu persoana cu dizabilitate sau cu reprezentantul ei legal?",
+              "show": { "in": [{ "var": ["car"] }, ["spouse", "family"]] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [{ "title": "Ultimul detaliu", "fields": [{ "type": "date", "key": "signingDate", "label": "Data semnării", "width": 3, "required": true, "format": "line", "pdf": "signing_date" }] }]
+    }
+  ],
+  "printed": [
+    { "pdf": "strike_reviewable", "value": { "if": [{ "and": [{ "filled": [{ "var": ["validity"] }] }, { "!==": [{ "var": ["validity"] }, "reviewable"] }] }, { "repeat": ["—", 7] }, null] } },
+    { "pdf": "strike_permanent", "value": { "if": [{ "and": [{ "filled": [{ "var": ["validity"] }] }, { "!==": [{ "var": ["validity"] }, "permanent"] }] }, { "repeat": ["—", 8] }, null] } },
+    { "pdf": "strike_son", "value": { "if": [{ "and": [{ "filled": [{ "var": ["relation"] }] }, { "!==": [{ "var": ["relation"] }, "son"] }] }, { "repeat": ["—", 2] }, null] } },
+    { "pdf": "strike_daughter", "value": { "if": [{ "and": [{ "filled": [{ "var": ["relation"] }] }, { "!==": [{ "var": ["relation"] }, "daughter"] }] }, { "repeat": ["—", 3] }, null] } },
+    { "pdf": "strike_wife", "value": { "if": [{ "and": [{ "filled": [{ "var": ["relation"] }] }, { "!==": [{ "var": ["relation"] }, "wife"] }] }, { "repeat": ["—", 3] }, null] } },
+    { "pdf": "strike_husband", "value": { "if": [{ "and": [{ "filled": [{ "var": ["relation"] }] }, { "!==": [{ "var": ["relation"] }, "husband"] }] }, { "repeat": ["—", 3] }, null] } },
+    {
+      "pdf": "person_name",
+      "value": {
+        "if": [
+          { "===": [{ "var": ["relation"] }, "self"] },
+          "mine",
+          { "and": [{ "filled": [{ "var": ["relation"] }] }, { "!==": [{ "var": ["relation"] }, "self"] }] },
+          { "join": [[{ "if": [{ "===": [{ "var": ["relation"] }, "other"] }, { "var": ["otherRelation"] }, null] }, { "var": ["personName"] }], ", "] },
+          null
+        ]
+      }
+    }
+  ],
+  "attachments": [
+    { "text": "Buletinul dvs.", "when": { "===": [{ "var": ["relation"] }, "self"] } },
+    { "text": "Buletinul persoanei cu dizabilitate sau, pentru un copil, certificatul de naștere", "when": { "!": [{ "===": [{ "var": ["relation"] }, "self"] }] } },
+    { "text": "Buletinul reprezentantului legal sau al asistentului maternal și documentul care arată această calitate", "when": { "!": [{ "===": [{ "var": ["relation"] }, "self"] }] } },
+    { "text": "Certificatul de încadrare în grad de handicap, valabil" },
+    { "text": "2 fotografii color recente, tip buletin, ale persoanei cu dizabilitate" },
+    { "text": "Contractul de proprietate sau actul pe baza căruia dețineți locuința" },
+    { "text": "Copii după certificatul de înmatriculare, ITP și RCA. Mașina trebuie să aibă sub 3,5 tone și sub 5,2 m lungime" },
+    { "text": "Cartea de identitate a mașinii" },
+    { "text": "Buletinul proprietarului mașinii", "when": { "!==": [{ "var": ["car"] }, "person"] } },
+    { "text": "Declarație la notar că mașina este folosită și pentru persoana cu dizabilitate" },
+    { "text": "Certificatul de căsătorie", "when": { "===": [{ "var": ["car"] }, "spouse"] } },
+    { "text": "Certificatul de naștere care arată rudenia cu proprietarul mașinii", "when": { "===": [{ "var": ["car"] }, "family"] } },
+    {
+      "text": "Certificatul de căsătorie, dacă mașina este a soțului sau a soției persoanei cu dizabilitate",
+      "when": { "!": [{ "and": [{ "filled": [{ "var": ["car"] }] }, { "!==": [{ "var": ["car"] }, "unknown"] }] }] }
+    },
+    {
+      "text": "Certificatul de naștere, dacă mașina este a unui părinte, copil, frate sau a unei surori",
+      "when": { "!": [{ "and": [{ "filled": [{ "var": ["car"] }] }, { "!==": [{ "var": ["car"] }, "unknown"] }] }] }
+    },
+    { "text": "Contract de comodat autentificat pentru folosirea mașinii", "when": { "and": [{ "in": [{ "var": ["car"] }, ["spouse", "family"]] }, { "===": [{ "var": ["carSameAddress"] }, "no"] }] } },
+    {
+      "text": "Contract de comodat autentificat pentru folosirea mașinii, dacă nu puteți dovedi că locuiți la aceeași adresă cu proprietarul ei, rudă a persoanei cu dizabilitate",
+      "when": {
+        "!": [
+          {
+            "or": [
+              { "and": [{ "in": [{ "var": ["car"] }, ["spouse", "family"]] }, { "===": [{ "var": ["carSameAddress"] }, "yes"] }] },
+              { "===": [{ "var": ["car"] }, "person"] },
+              { "and": [{ "in": [{ "var": ["car"] }, ["spouse", "family"]] }, { "===": [{ "var": ["carSameAddress"] }, "no"] }] }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "after": [
+    { "text": "Tipăriți cererea și semnați-o. Cuvintele tăiate cu o linie sunt cele care nu vi se potrivesc." },
+    { "text": "Depuneți-o la Serviciul Administrare Parcări din Primăria Iași, împreună cu actele de mai jos." }
+  ],
+  "unused": ["separator_line", "signature"]
+}

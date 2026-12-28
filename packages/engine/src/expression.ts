@@ -2,8 +2,9 @@
 // except where `expressionSchema` lists a difference.
 import { parseAmount } from './amounts';
 import { getToday } from './dates';
-import type { Expression } from './form-spec';
+import { createMatchPattern, type Expression } from './form-spec';
 import { getBankFromIban } from './kit';
+import { fillLines } from './text';
 import { validateDate } from './validators';
 
 /** What an expression gives. */
@@ -13,11 +14,14 @@ export type ExpressionResult = string | number | boolean | null | ExpressionResu
 export type ExpressionScope =
   /** Anywhere but inside a list operation: answers and calculations, by their key. */
   | { kind: 'answers'; readAnswer: (answerKey: string) => ExpressionResult }
-  /** Inside `all`, `some` and `none`: only the current item, as `{ "var": [""] }`. */
+  /** Inside `all`, `some`, `none` and `filter`: only the current item, as `{ "var": [""] }`. */
   | { kind: 'item'; item: ExpressionResult };
 
 /** One operand of an operation that takes a list: the list written out, or an expression that gives one. */
 type ListOperand = Expression | Expression[];
+
+/** The regular expressions of `match`, by pattern, so each is built once. None has the `g` or `y` flag, so they keep no state between tests. */
+const matchPatternsByText = new Map<string, RegExp>();
 
 const MONTH_NAMES = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
 
@@ -86,6 +90,14 @@ export function evaluateExpression(
     return left == null || right == null ? null : keepFiniteNumber(left - right);
   }
   if ('cat' in expression) return expression.cat.map((operand) => convertToText(evaluate(operand))).join('');
+  if ('match' in expression) {
+    const [textOperand, pattern] = expression.match;
+    return getMatchPattern(pattern).test(convertToText(evaluate(textOperand)));
+  }
+  if ('fillLines' in expression) {
+    const [textOperand, lineLengths] = expression.fillLines;
+    return fillLines(convertToText(evaluate(textOperand)), lineLengths);
+  }
   if ('in' in expression) {
     const [needleOperand, haystackOperand] = expression.in;
     const needle = evaluate(needleOperand);
@@ -109,6 +121,10 @@ export function evaluateExpression(
     const [listOperand, test] = expression.none;
     return !evaluateList(listOperand).some(passesTest(test));
   }
+  if ('filter' in expression) {
+    const [listOperand, test] = expression.filter;
+    return evaluateList(listOperand).filter(passesTest(test));
+  }
   if ('filled' in expression) {
     const [operand] = expression.filled;
     return isFilled(evaluate(operand));
@@ -117,6 +133,11 @@ export function evaluateExpression(
   if ('count' in expression) {
     const [listOperand] = expression.count;
     return evaluateList(listOperand).length;
+  }
+  if ('at' in expression) {
+    const [listOperand, indexOperand] = expression.at;
+    const index = convertToNumber(evaluate(indexOperand));
+    return index == null || !Number.isInteger(index) ? null : evaluateList(listOperand).at(index) ?? null;
   }
   if ('join' in expression) {
     const [listOperand, separatorOperand] = expression.join;
@@ -269,13 +290,23 @@ function listOperands(
   if ('+' in operation) return inSameScope(operation['+']);
   if ('-' in operation) return inSameScope(operation['-']);
   if ('cat' in operation) return inSameScope(operation.cat);
+  if ('match' in operation) {
+    const [textOperand] = operation.match;
+    return inSameScope([textOperand]);
+  }
+  if ('fillLines' in operation) {
+    const [textOperand] = operation.fillLines;
+    return inSameScope([textOperand]);
+  }
   if ('in' in operation) return inSameScope(operation.in);
   if ('all' in operation) return inItemScope(operation.all);
   if ('some' in operation) return inItemScope(operation.some);
   if ('none' in operation) return inItemScope(operation.none);
+  if ('filter' in operation) return inItemScope(operation.filter);
   if ('filled' in operation) return inSameScope(operation.filled);
   if ('sum' in operation) return inSameScope(operation.sum);
   if ('count' in operation) return inSameScope(operation.count);
+  if ('at' in operation) return inSameScope(operation.at);
   if ('join' in operation) return inSameScope(operation.join);
   if ('today' in operation) return [];
   if ('addMonths' in operation) return inSameScope(operation.addMonths);
@@ -425,4 +456,16 @@ function addMonthsToDate(
   const lastDay = new Date(Date.UTC(firstOfMonth.getUTCFullYear(), firstOfMonth.getUTCMonth() + 1, 0)).getUTCDate();
   firstOfMonth.setUTCDate(Math.min(day, lastDay));
   return firstOfMonth.toISOString().slice(0, 10);
+}
+
+/** The regular expression of a `match` pattern, built the first time it is needed. */
+function getMatchPattern(
+  /** The pattern, as written in the spec. */
+  pattern: string,
+): RegExp {
+  const cachedPattern = matchPatternsByText.get(pattern);
+  if (cachedPattern != null) return cachedPattern;
+  const matchPattern = createMatchPattern(pattern);
+  matchPatternsByText.set(pattern, matchPattern);
+  return matchPattern;
 }

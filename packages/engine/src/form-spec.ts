@@ -50,6 +50,10 @@ export const expressionSchema = z.union([
   z.strictObject({ get '-'() { return createBinaryOperandsSchema(); } }),
   // Text
   z.strictObject({ get cat() { return z.array(expressionSchema); } }),
+  // [text, pattern]: whether the text matches a regular expression, letters in either case, like `"^\\s*bucure"` for "București" typed in any way
+  z.strictObject({ get match() { return z.tuple([expressionSchema, createPatternSchema()]); } }),
+  // [text, [length, length, …]]: the text split over printed lines that hold this many characters each, never dropping a word
+  z.strictObject({ get fillLines() { return z.tuple([expressionSchema, z.array(z.int().positive()).min(1)]); } }),
   // Lists. Where a list is expected, either the list itself or an expression that gives one, like a question with several answers.
   // [needle, haystack]
   z.strictObject({ get in() { return z.tuple([expressionSchema, createListOperandSchema()]); } }),
@@ -57,12 +61,15 @@ export const expressionSchema = z.union([
   z.strictObject({ get all() { return z.tuple([createListOperandSchema(), expressionSchema]); } }),
   z.strictObject({ get some() { return z.tuple([createListOperandSchema(), expressionSchema]); } }),
   z.strictObject({ get none() { return z.tuple([createListOperandSchema(), expressionSchema]); } }),
+  z.strictObject({ get filter() { return z.tuple([createListOperandSchema(), expressionSchema]); } }),
   // Our own operations, provided by the engine
   z.strictObject({ get filled() { return createUnaryOperandsSchema(); } }),
   // [amount, amount, …]: amounts typed like "2.500,50 lei" added up. Ones left empty count as 0; `null` when one cannot be read.
   z.strictObject({ get sum() { return z.array(expressionSchema); } }),
   // [list]
   z.strictObject({ get count() { return z.tuple([createListOperandSchema()]); } }),
+  // [list, index]: one item, counting from 0, or from the end when negative; `null` when there is none
+  z.strictObject({ get at() { return z.tuple([createListOperandSchema(), expressionSchema]); } }),
   // [list, separator]: the parts that are filled in, with the separator between them
   z.strictObject({ get join() { return z.tuple([createListOperandSchema(), expressionSchema]); } }),
   z.strictObject({ today: z.tuple([]) }),
@@ -79,6 +86,14 @@ export const expressionSchema = z.union([
   z.strictObject({ get bankFromIban() { return createUnaryOperandsSchema(); } }),
 ]);
 export type Expression = z.infer<typeof expressionSchema>;
+
+/** The regular expression of a `match` pattern: letters match in either case, and letters like "ș" count as one. Throws when the pattern is not one. */
+export function createMatchPattern(
+  /** The pattern, as written in the spec. */
+  pattern: string,
+): RegExp {
+  return new RegExp(pattern, 'iu');
+}
 
 // ---- Building blocks
 
@@ -374,6 +389,24 @@ function createUnaryOperandsSchema() {
 /** The two operands of a binary operator, like `===` or `<`. */
 function createBinaryOperandsSchema() {
   return z.tuple([expressionSchema, expressionSchema]);
+}
+
+/** A regular expression written as text, refused when loading the form if it is not one. */
+function createPatternSchema() {
+  return z.string().min(1).refine(isRegularExpression, { message: 'Not a regular expression' });
+}
+
+/** Whether a text is a regular expression `match` can use. */
+function isRegularExpression(
+  /** The pattern. */
+  pattern: string,
+): boolean {
+  try {
+    createMatchPattern(pattern);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Where an operation takes a list: the list itself, or an expression that gives one, like `{ "var": ["benefits"] }`. */

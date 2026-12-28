@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 import { evaluateExpression, findVariableReads, type ExpressionResult } from '../src/expression';
-import type { Expression } from '../src/form-spec';
+import { expressionSchema, type Expression } from '../src/form-spec';
 
 /** Works out an expression against a fixed set of answers. */
 function evaluateWithAnswers(
@@ -98,6 +98,37 @@ describe('evaluateExpression', () => {
     assert.equal(evaluateWithAnswers({ count: [{ var: ['members'] }] }, { members: ['partner', 'children'] }), 2);
   });
 
+  test('match tests typed text against a pattern, letters in either case', () => {
+    const isInBucharest: Expression = { match: [{ var: ['city'] }, '^\\s*bucure'] };
+    assert.equal(evaluateWithAnswers(isInBucharest, { city: ' BUCUREȘTI' }), true);
+    assert.equal(evaluateWithAnswers(isInBucharest, { city: 'Iași' }), false);
+    assert.equal(evaluateWithAnswers(isInBucharest), false);
+    assert.equal(evaluateWithAnswers({ match: [{ var: ['county'] }, '^bucure[sșş]ti$'] }, { county: 'Bucureşti' }), true);
+  });
+
+  test('a pattern that is not a regular expression is refused when the form is loaded', () => {
+    assert.equal(expressionSchema.safeParse({ match: ['text', '^(bucure'] }).success, false);
+  });
+
+  test('fillLines splits text over printed lines, letting them grow a little rather than drop a word', () => {
+    const reasonLines: Expression = { fillLines: [{ var: ['reason'] }, [12, 12]] };
+    assert.deepEqual(evaluateWithAnswers(reasonLines, { reason: 'taxa plătită de două ori' }), ['taxa plătită', 'de două ori']);
+    assert.deepEqual(evaluateWithAnswers(reasonLines), ['', '']);
+  });
+
+  test('at picks one item, from the end when negative, and null when there is none', () => {
+    assert.equal(evaluateWithAnswers({ at: [{ var: ['papers'] }, 1] }, { papers: ['contract', 'talon'] }), 'talon');
+    assert.equal(evaluateWithAnswers({ at: [{ var: ['papers'] }, -1] }, { papers: ['contract', 'talon'] }), 'talon');
+    assert.equal(evaluateWithAnswers({ at: [{ var: ['papers'] }, 2] }, { papers: ['contract', 'talon'] }), null);
+    assert.equal(evaluateWithAnswers({ at: [['a'], 0.5] }), null);
+  });
+
+  test('filter keeps the items that pass the test', () => {
+    const chosenPapers: Expression = { filter: [[{ if: [{ var: ['hasId'] }, 'Buletinul', null] }, 'Talonul'], { filled: [{ var: [''] }] }] };
+    assert.deepEqual(evaluateWithAnswers(chosenPapers), ['Talonul']);
+    assert.deepEqual(evaluateWithAnswers(chosenPapers, { hasId: true }), ['Buletinul', 'Talonul']);
+  });
+
   test('reading an answer inside a list operation is an error', () => {
     assert.throws(() => evaluateWithAnswers({ some: [[1], { var: ['tenure'] }] }), /only the current item/);
   });
@@ -112,6 +143,12 @@ describe('findVariableReads', () => {
   test('reads the list of a list operation as answers, and its item logic as the item', () => {
     const expression: Expression = { some: [{ var: ['assets'] }, { '!==': [{ var: [''] }, 'none'] }] };
     assert.deepEqual(findVariableReads(expression), { answerKeys: ['assets'], problems: [] });
+  });
+
+  test('reads the text of match and fillLines, and the list and index of at', () => {
+    assert.deepEqual(findVariableReads({ match: [{ var: ['city'] }, '^x'] }).answerKeys, ['city']);
+    assert.deepEqual(findVariableReads({ at: [{ fillLines: [{ var: ['reason'] }, [10]] }, { var: ['line'] }] }).answerKeys, ['reason', 'line']);
+    assert.deepEqual(findVariableReads({ filter: [{ var: ['papers'] }, { var: ['other'] }] }).problems.length, 1);
   });
 
   test('reports a read of an answer inside a list operation', () => {
