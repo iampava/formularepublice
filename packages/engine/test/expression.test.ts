@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'vitest';
+import { evaluateExpression, findVariableReads, type ExpressionResult } from '../src/expression';
+import type { Expression } from '../src/form-spec';
+
+/** Works out an expression against a fixed set of answers. */
+function evaluateWithAnswers(
+  /** The expression. */
+  expression: Expression,
+  /** The answers `var` reads. */
+  answers: Record<string, ExpressionResult> = {},
+): ExpressionResult {
+  return evaluateExpression(expression, { kind: 'answers', readAnswer: (answerKey) => answers[answerKey] ?? null });
+}
+
+describe('evaluateExpression', () => {
+  test('compares strictly, so text is never equal to a number', () => {
+    assert.equal(evaluateWithAnswers({ '===': [{ var: ['tenure'] }, 'other'] }, { tenure: 'other' }), true);
+    assert.equal(evaluateWithAnswers({ '===': ['1', 1] }), false);
+  });
+
+  test('and / or give the deciding value, as in JSON Logic', () => {
+    assert.equal(evaluateWithAnswers({ or: [{ var: ['name'] }, 'cerere'] }), 'cerere');
+    assert.equal(evaluateWithAnswers({ or: [{ var: ['name'] }, 'cerere'] }, { name: 'Ana' }), 'Ana');
+    assert.equal(evaluateWithAnswers({ and: [true, 0, 'never'] }), 0);
+  });
+
+  test('counts an empty list as false', () => {
+    assert.equal(evaluateWithAnswers({ '!!': [{ var: ['benefits'] }] }, { benefits: [] }), false);
+    assert.equal(evaluateWithAnswers({ '!!': [{ var: ['benefits'] }] }, { benefits: ['heating'] }), true);
+  });
+
+  test('if picks the first branch whose condition holds', () => {
+    const size: Expression = { if: [{ '>': [{ var: ['count'] }, 4] }, 'many', { '>': [{ var: ['count'] }, 0] }, 'some', 'none'] };
+    assert.equal(evaluateWithAnswers(size, { count: '7' }), 'many');
+    assert.equal(evaluateWithAnswers(size, { count: '2' }), 'some');
+    assert.equal(evaluateWithAnswers(size, { count: '0' }), 'none');
+  });
+
+  test('compares typed numbers as numbers and ISO dates as text', () => {
+    assert.equal(evaluateWithAnswers({ '>=': [{ var: ['children'] }, 3] }, { children: '3' }), true);
+    assert.equal(evaluateWithAnswers({ '<': ['2026-01-31', '2026-02-01'] }), true);
+    assert.equal(evaluateWithAnswers({ '<': [null, 1] }), false);
+  });
+
+  test('arithmetic gives null when a part is missing, instead of a wrong total', () => {
+    assert.equal(evaluateWithAnswers({ '+': [{ var: ['a'] }, { var: ['b'] }] }, { a: '2', b: '3' }), 5);
+    assert.equal(evaluateWithAnswers({ '+': [{ var: ['a'] }, { var: ['b'] }] }, { a: '2' }), null);
+  });
+
+  test('sum adds up typed amounts, counts empty ones as 0, and gives null when one cannot be read', () => {
+    const familyIncome: Expression = { sum: [{ var: ['applicantIncome'] }, { var: ['partnerIncome'] }, { var: ['otherIncome'] }] };
+    assert.equal(evaluateWithAnswers(familyIncome, { applicantIncome: '2.500,50 lei', partnerIncome: '1200' }), 3700.5);
+    assert.equal(evaluateWithAnswers(familyIncome, { applicantIncome: '2500', partnerIncome: 'mult' }), null);
+    assert.equal(evaluateWithAnswers(familyIncome), 0);
+  });
+
+  test('in finds an item in a list written out, in an answer with several values, or in text', () => {
+    assert.equal(evaluateWithAnswers({ in: [{ var: ['docType'] }, ['CI', 'BI']] }, { docType: 'BI' }), true);
+    assert.equal(evaluateWithAnswers({ in: ['vmi', { var: ['benefits'] }] }, { benefits: ['heating', 'vmi'] }), true);
+    assert.equal(evaluateWithAnswers({ in: ['Spring', 'Springfield'] }), true);
+    assert.equal(evaluateWithAnswers({ in: [{ var: ['unanswered'] }, 'Springfield'] }), false);
+  });
+
+  test('list operations read the current item', () => {
+    const assets: Expression = { some: [{ var: ['assets'] }, { '!==': [{ var: [''] }, 'none'] }] };
+    assert.equal(evaluateWithAnswers(assets, { assets: ['none'] }), false);
+    assert.equal(evaluateWithAnswers(assets, { assets: ['land'] }), true);
+    assert.equal(evaluateWithAnswers({ none: [[1, 2, 3], { '>': [{ var: [''] }, 2] }] }), false);
+    assert.equal(evaluateWithAnswers({ all: [[], true] }), false);
+  });
+
+  test('join leaves out the parts that are not filled in', () => {
+    const fullName: Expression = { join: [[{ var: ['lastName'] }, { var: ['firstName'] }], ' '] };
+    assert.equal(evaluateWithAnswers(fullName, { lastName: 'Pop', firstName: ' Ana ' }), 'Pop Ana');
+    assert.equal(evaluateWithAnswers(fullName, { lastName: 'Pop' }), 'Pop');
+    assert.equal(evaluateWithAnswers(fullName), null);
+  });
+
+  test('formatDate writes a date for the paper, and nothing while it is half-typed', () => {
+    const answers = { signedOn: '2026-03-05' };
+    assert.equal(evaluateWithAnswers({ formatDate: [{ var: ['signedOn'] }, 'DDMMYYYY'] }, answers), '05032026');
+    assert.equal(evaluateWithAnswers({ formatDate: [{ var: ['signedOn'] }, 'DDMMYY'] }, answers), '050326');
+    assert.equal(evaluateWithAnswers({ formatDate: [{ var: ['signedOn'] }, 'DD.MM.YYYY'] }, answers), '05.03.2026');
+    assert.equal(evaluateWithAnswers({ formatDate: [{ var: ['signedOn'] }, 'monthName'] }, answers), 'martie');
+    assert.equal(evaluateWithAnswers({ formatDate: [{ var: ['signedOn'] }, 'day'] }, { signedOn: '2026-03' }), null);
+  });
+
+  test('addMonths keeps the day, or the last day of a shorter month', () => {
+    assert.equal(evaluateWithAnswers({ addMonths: ['2026-01-15', -1] }), '2025-12-15');
+    assert.equal(evaluateWithAnswers({ addMonths: ['2026-03-31', -1] }), '2026-02-28');
+  });
+
+  test('our own operations for amounts, IBANs and underlines', () => {
+    assert.equal(evaluateWithAnswers({ round: [{ parseAmount: [{ var: ['income'] }] }] }, { income: '2.500,60 lei' }), 2501);
+    assert.equal(evaluateWithAnswers({ parseAmount: ['lots'] }), null);
+    assert.equal(evaluateWithAnswers({ repeat: ['—', { ceil: [2.1] }] }), '———');
+    assert.equal(evaluateWithAnswers({ count: [{ var: ['members'] }] }, { members: ['partner', 'children'] }), 2);
+  });
+
+  test('reading an answer inside a list operation is an error', () => {
+    assert.throws(() => evaluateWithAnswers({ some: [[1], { var: ['tenure'] }] }), /only the current item/);
+  });
+});
+
+describe('findVariableReads', () => {
+  test('finds reads in every branch, including the ones the answers would skip', () => {
+    const expression: Expression = { if: [{ var: ['a'] }, { var: ['b'] }, { formatDate: [{ var: ['c'] }, 'day'] }] };
+    assert.deepEqual(findVariableReads(expression), { answerKeys: ['a', 'b', 'c'], problems: [] });
+  });
+
+  test('reads the list of a list operation as answers, and its item logic as the item', () => {
+    const expression: Expression = { some: [{ var: ['assets'] }, { '!==': [{ var: [''] }, 'none'] }] };
+    assert.deepEqual(findVariableReads(expression), { answerKeys: ['assets'], problems: [] });
+  });
+
+  test('reports a read of an answer inside a list operation', () => {
+    const { problems } = findVariableReads({ some: [{ var: ['assets'] }, { var: ['tenure'] }] });
+    assert.equal(problems.length, 1);
+  });
+});

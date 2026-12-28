@@ -36,7 +36,8 @@ export function resolve(form: Form, field: Field, data: Data): Value {
   }
   // `?? null`: getters read `Data`, which is not typed yet, so one can still hand back `undefined`.
   if (field.derive?.when(data)) return field.derive.get(data) ?? null;
-  if (!isVisible(field, data)) return null;
+  // Neither mirrored nor derived, so of `isVisible` only `show` is left: checking it alone does not work those out again.
+  if (field.show && !field.show(data)) return null;
   const value = data[field.key] ?? null;
   if (!Array.isArray(value)) return value;
   const offered = getOptionsFor(field, data).map((o) => o.value);
