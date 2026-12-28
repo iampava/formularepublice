@@ -4,25 +4,8 @@
   "description": "Contractul oficial între vânzătorul și cumpărătorul unei mașini, motociclete sau remorci, cu datele amândurora.",
   "institution": "Taxe locale (primărie)",
   "source": "Contract de înstrăinare-dobândire a unui mijloc de transport, Model 2026 ITL 054 (exemplarul publicat de Primăria Iași)",
+  "sourceUrl": "https://www.primaria-iasi.ro/dm_iasi/portal.nsf/pagini/directia+generala+economica+si+finante+publice+locale-0001463A?Open",
   "keywords": "ITL-054 ITL054 mașină vehicul autoturism motocicletă remorcă second hand vând cumpăr vânzare cumpărare înstrăinare dobândire mijloc de transport înmatriculare radiere act",
   "cities": [],
-  "seoTitle": "Contract vânzare-cumpărare auto 2026 (ITL 054), PDF",
-  "about": [
-    "Acesta este contractul tipizat de înstrăinare-dobândire a unui mijloc de transport, model 2026 ITL 054. Îl folosiți când vindeți sau cumpărați o mașină, o motocicletă ori o remorcă între persoane fizice sau firme.",
-    "Introduceți o singură dată datele vânzătorului, ale cumpărătorului și ale vehiculului. Prețul îl scriem automat și în litere."
-  ],
-  "faq": [
-    {
-      "question": "Pentru câți vânzători și cumpărători are loc contractul?",
-      "answer": "Pentru câte unul din fiecare parte. Dacă sunteți mai mulți, întrebați la taxe locale ce model folosiți."
-    },
-    {
-      "question": "Ce completez în casetele A, B, C și D?",
-      "answer": "Nimic. Le completează birourile de taxe locale ale vânzătorului și cumpărătorului."
-    },
-    {
-      "question": "Unde găsesc seria de șasiu?",
-      "answer": "În talon (certificatul de înmatriculare), la codul E, și în cartea de identitate a vehiculului."
-    }
-  ]
+  "seoTitle": "Contract vânzare-cumpărare auto 2026 (ITL 054), PDF"
 }
