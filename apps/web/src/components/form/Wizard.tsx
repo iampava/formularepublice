@@ -3,7 +3,7 @@ import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { isVisible, getStepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout, Step } from '@formulare/engine/types';
-import type { AppEntry } from './FormApp';
+import type { AppEntry } from './FormFiller';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { getPathScreens, getStepAt } from '@/lib/steps';

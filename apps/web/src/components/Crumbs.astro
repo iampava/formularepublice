@@ -10,7 +10,7 @@ const data = {
   itemListElement: trail.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: new URL(item.path, Astro.site).href })),
 };
 ---
-<nav aria-label="Unde sunteți" class="hide-while-filling page-container pt-4 text-sm text-muted-foreground">
+<nav aria-label="Unde sunteți" class="page-container pt-4 text-sm text-muted-foreground">
   <ol class="flex flex-wrap gap-x-2 gap-y-1">
     {trail.map((item, i) => (
       <li class="flex gap-2">

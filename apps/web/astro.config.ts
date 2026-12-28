@@ -5,6 +5,7 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   site: 'https://formularepublice.ro',
-  integrations: [react(), sitemap()],
+  // The pages that fill a form in are noindex: their form's page is the one to find.
+  integrations: [react(), sitemap({ filter: (pageUrl) => !pageUrl.endsWith('/completare/') })],
   vite: { plugins: [tailwindcss()] },
 });

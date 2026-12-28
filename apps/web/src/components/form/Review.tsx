@@ -4,7 +4,7 @@ import fontUrl from '@formulare/engine/font.ttf?url';
 import { getStepErrors } from '@formulare/engine/model';
 import { removeDiacritics } from '@formulare/engine/text';
 import type { Data, Form, Layout } from '@formulare/engine/types';
-import type { AppEntry } from './FormApp';
+import type { AppEntry } from './FormFiller';
 import { Button } from '@/components/ui/button';
 import type { PathScreen } from '@/lib/steps';
 

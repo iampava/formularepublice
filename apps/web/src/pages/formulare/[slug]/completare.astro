@@ -1,0 +1,19 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { catalog } from '@formulare/forms';
+import FormFiller from '@/components/form/FormFiller';
+import Base from '@/layouts/Base.astro';
+import { getFormPath } from '@/lib/paths';
+
+export const getStaticPaths = () => catalog.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { entry } = Astro.props;
+const { id, title, institution, preview } = entry;
+const formPath = getFormPath(entry.slug);
+---
+<Base title={`Completare: ${title} | Formulare Publice`} description={entry.description} image={`og/${entry.slug}.png`} noindex isFilling>
+  <FormFiller entry={{ id, title, institution, preview }} formPath={formPath} client:load />
+  <noscript><p class="page-container py-8">Completarea are nevoie de JavaScript. <a class="font-semibold text-primary underline underline-offset-4" href={formPath}>Pe pagina formularului</a> îl puteți descărca necompletat.</p></noscript>
+</Base>
