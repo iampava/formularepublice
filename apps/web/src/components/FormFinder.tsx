@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
-import { type CardForm, FormCard } from '@/components/FormCard';
+import { FormGrid, type SearchableForm } from '@/components/FormCard';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { suggestFormPath } from '@/lib/paths';
 import { CITIES, type Filter, isListed } from '@/lib/search';
 
 /** Kept in the address, so a filtered list can be shared. */
 const params: Record<keyof Filter, string> = { query: 'cauta', city: 'oras', institution: 'institutie' };
 const empty: Filter = { query: '', city: '', institution: '' };
 
-export function FormFinder({ forms }: { forms: (CardForm & { keywords: string })[] }) {
+export function FormFinder({ forms }: { forms: SearchableForm[] }) {
   const [filter, setFilter] = useState(empty);
 
   useEffect(() => {
@@ -57,17 +58,11 @@ export function FormFinder({ forms }: { forms: (CardForm & { keywords: string })
         {isFiltered && <button type="button" className="ml-3 font-medium text-foreground underline underline-offset-4" onClick={() => changeFilter(empty)}>Arată tot</button>}
       </p>
 
-      {found.length > 0 && (
-        <ul className="mt-5 grid gap-5 md:grid-cols-2">
-          {found.map((f) => (
-            <li key={f.id}><FormCard form={f} /></li>
-          ))}
-        </ul>
-      )}
+      {found.length > 0 && <FormGrid forms={found} />}
       {isFiltered && found.length === 0 && (
         <div className="mt-5 rounded-3xl bg-secondary p-8">
           <p className="font-heading text-2xl font-bold">Nu avem încă acest formular.</p>
-          <a href="#propune" className="mt-3 inline-block font-semibold text-primary underline underline-offset-4">Spuneți-ne să-l adăugăm</a>
+          <a href={suggestFormPath} className="mt-3 inline-block font-semibold text-primary underline underline-offset-4">Spuneți-ne să-l adăugăm</a>
         </div>
       )}
     </>
