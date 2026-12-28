@@ -41,8 +41,7 @@ const usesPlot = (n: number, use: Use): When => (d) =>
   (RARE_USES.includes(use) ? has(d, `plot${n}_uses`, 'other') && has(d, `plot${n}_rareUses`, use.value) : has(d, `plot${n}_uses`, use.value));
 const createAreaFields = (n: number): Field[] => [...COMMON_USES, ...RARE_USES].flatMap((use) => use.areas.map(([column, label], i): Field => ({
   key: `plot${n}_area_${column}`, label, w: use.areas.length > 1 ? 3 : 6, check: 'number', numeric: true, pdf: `row${n}_area_${column}`, show: usesPlot(n, use),
-  // With two columns for the same use, one of them is enough.
-  req: use.areas.length === 1 || (i === 0 && ((d) => !isFilled(`plot${n}_area_${use.areas[1][0]}`)(d))),
+  req: getAreaRequirement(n, use.areas, i),
 })));
 
 // ---- One plot: three screens
@@ -205,7 +204,7 @@ const form: Form = {
           { key: 'owner_name', label: 'Numele și prenumele', req: true, pdf: 'owner_name', auto: 'name', hint: 'Ca în buletin' },
           { key: 'owner_cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: 'owner_cnp' },
           { key: 'owner_idType', label: 'Actul de identitate', type: 'select', req: true, options: ID_TYPES },
-          createWrittenPlaceField('owner_id_type', (d) => ID_SHORT[d.owner_idType]),
+          createWrittenPlaceField('owner_id_type', (d) => ID_SHORT[d.owner_idType] ?? null),
           { key: 'owner_idSeries', label: 'Seria', w: 2, pdf: 'owner_id_series', hint: 'Dacă are' },
           { key: 'owner_idNumber', label: 'Numărul', w: 4, req: true, pdf: 'owner_id_number' },
           { key: 'owner_phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'owner_phone' },
@@ -264,7 +263,7 @@ const form: Form = {
       sections: [{ fields: [
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, , show]) => ({ ...createOption(value, label), show })) },
         { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
-        ...[1, 2, 3, 4, 5, 6].map((n) => createWrittenPlaceField(`paper${n}`, (d) => getPapers(d)[n - 1])),
+        ...[1, 2, 3, 4, 5, 6].map((n) => createWrittenPlaceField(`paper${n}`, (d) => getPapers(d).at(n - 1) ?? null)),
       ] }],
     },
     {
@@ -290,3 +289,19 @@ const form: Form = {
 };
 
 export default form;
+
+/** With two columns for the same use, one of them is enough: the first is required while the second is empty, and the second never is. */
+function getAreaRequirement(
+  /** The number of the plot, from 1. */
+  plotNumber: number,
+  /** The columns of the paper for one use of the land. */
+  areas: Area[],
+  /** Which of those columns the field is for. */
+  areaIndex: number,
+): boolean | When {
+  const secondArea = areas.at(1);
+  if (secondArea == null) return true;
+  if (areaIndex !== 0) return false;
+  const [secondColumn] = secondArea;
+  return (d) => !isFilled(`plot${plotNumber}_area_${secondColumn}`)(d);
+}

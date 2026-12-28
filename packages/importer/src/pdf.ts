@@ -28,6 +28,8 @@ export interface Char { c: string; x: number; y: number; w: number; size: number
 export interface Widget { name: string; tick: boolean; x0: number; y0: number; x1: number; y1: number }
 /** Brightness (0-255) of each pixel, `scale` pixels per point. `left` and `top`: where the image's corner is on the page. */
 export interface Raster { lum: Uint8Array; width: number; height: number; scale: number; left: number; top: number }
+/** Points, origin bottom-left. */
+export interface PageBox { left: number; bottom: number; right: number; top: number }
 
 export const openPdf = (path: string): Promise<PDFDocumentProxy> => pdfjs.getDocument({
   data: new Uint8Array(readFileSync(path)),
@@ -48,7 +50,10 @@ export async function renderPage(page: PDFPageProxy, scale: number, withText = t
     canvas: drawableCanvasSchema.parse(canvas),
     viewport,
     annotationMode: pdfjs.AnnotationMode.DISABLE,
-    operationsFilter: withText ? undefined : (i, list) => !TEXT_OPS.has(list.fnArray[i]),
+    operationsFilter: withText ? undefined : (i, list) => {
+      const operation = list.fnArray.at(i);
+      return operation == null || !TEXT_OPS.has(operation);
+    },
   }).promise;
   return canvas;
 }
@@ -57,8 +62,22 @@ export async function renderPage(page: PDFPageProxy, scale: number, withText = t
 export async function renderShapes(page: PDFPageProxy, scale: number): Promise<Raster> {
   const { width, height, data } = await renderPage(page, scale, false).then((c) => c.getContext('2d').getImageData(0, 0, c.width, c.height));
   const lum = new Uint8Array(width * height);
-  for (let i = 0; i < lum.length; i++) lum[i] = 0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2];
-  return { lum, width, height, scale, left: page.view[0], top: page.view[3] };
+  for (let i = 0; i < lum.length; i++) {
+    const red = data[i * 4];
+    const green = data[i * 4 + 1];
+    const blue = data[i * 4 + 2];
+    if (red == null || green == null || blue == null) throw new Error(`The image of page ${page.pageNumber} has fewer pixels than ${width}x${height}`);
+    lum[i] = 0.299 * red + 0.587 * green + 0.114 * blue;
+  }
+  const { left, top } = getPageBox(page);
+  return { lum, width, height, scale, left, top };
+}
+
+/** The edges of a page, in points. */
+export function getPageBox(page: PDFPageProxy): PageBox {
+  const [left, bottom, right, top] = page.view;
+  if (left == null || bottom == null || right == null || top == null) throw new Error(`Page ${page.pageNumber} has no complete view box: ${JSON.stringify(page.view)}`);
+  return { left, bottom, right, top };
 }
 
 interface TextState { ctm: number[]; font: string; size: number; charSpacing: number; wordSpacing: number; hScale: number; rise: number; leading: number }
@@ -70,44 +89,46 @@ export async function readChars(page: PDFPageProxy): Promise<Char[]> {
   let s: TextState = { ctm: [1, 0, 0, 1, 0, 0], font: '', size: 0, charSpacing: 0, wordSpacing: 0, hScale: 1, rise: 0, leading: 0 };
   const stack: TextState[] = [];
   let matrix = [1, 0, 0, 1, 0, 0];
-  let line = [0, 0];
-  let at = [0, 0];
-  const move = (x: number, y: number) => { line = [line[0] + x, line[1] + y]; at = [...line]; };
+  // Where the current line of text starts, and where the next glyph goes, in text space.
+  let lineStart = { x: 0, y: 0 };
+  let glyphStart = { x: 0, y: 0 };
+  const move = (x: number, y: number) => { lineStart = { x: lineStart.x + x, y: lineStart.y + y }; glyphStart = { ...lineStart }; };
 
   fnArray.forEach((fn, i) => {
     const a = argsArray[i] ?? [];
     if (fn === OPS.save) stack.push({ ...s });
     else if (fn === OPS.restore) s = stack.pop() ?? s;
     else if (fn === OPS.transform) s.ctm = Util.transform(s.ctm, a);
-    else if (fn === OPS.paintFormXObjectBegin) { stack.push({ ...s }); if (a[0]) s.ctm = Util.transform(s.ctm, a[0]); }
+    else if (fn === OPS.paintFormXObjectBegin) { stack.push({ ...s }); const [formMatrix] = a; if (formMatrix) s.ctm = Util.transform(s.ctm, formMatrix); }
     else if (fn === OPS.paintFormXObjectEnd) s = stack.pop() ?? s;
-    else if (fn === OPS.beginText) { matrix = [1, 0, 0, 1, 0, 0]; line = [0, 0]; at = [0, 0]; }
-    else if (fn === OPS.setTextMatrix) { matrix = [...(a.length === 1 ? a[0] : a)]; line = [0, 0]; at = [0, 0]; }
+    else if (fn === OPS.beginText) { matrix = [1, 0, 0, 1, 0, 0]; lineStart = { x: 0, y: 0 }; glyphStart = { x: 0, y: 0 }; }
+    else if (fn === OPS.setTextMatrix) { const [firstArgument] = a; matrix = [...(a.length === 1 ? firstArgument : a)]; lineStart = { x: 0, y: 0 }; glyphStart = { x: 0, y: 0 }; }
     else if (fn === OPS.setFont) [s.font, s.size] = a;
-    else if (fn === OPS.setCharSpacing) s.charSpacing = a[0];
-    else if (fn === OPS.setWordSpacing) s.wordSpacing = a[0];
-    else if (fn === OPS.setHScale) s.hScale = a[0] / 100;
-    else if (fn === OPS.setTextRise) s.rise = a[0];
-    else if (fn === OPS.setLeading) s.leading = -a[0];
-    else if (fn === OPS.moveText) move(a[0], a[1]);
-    else if (fn === OPS.setLeadingMoveText) { s.leading = a[1]; move(a[0], a[1]); }
+    else if (fn === OPS.setCharSpacing) [s.charSpacing] = a;
+    else if (fn === OPS.setWordSpacing) [s.wordSpacing] = a;
+    else if (fn === OPS.setHScale) { const [hScalePercent] = a; s.hScale = hScalePercent / 100; }
+    else if (fn === OPS.setTextRise) [s.rise] = a;
+    else if (fn === OPS.setLeading) { const [leading] = a; s.leading = -leading; }
+    else if (fn === OPS.moveText) { const [moveX, moveY] = a; move(moveX, moveY); }
+    else if (fn === OPS.setLeadingMoveText) { const [moveX, moveY] = a; s.leading = moveY; move(moveX, moveY); }
     else if (fn === OPS.nextLine) move(0, s.leading);
     else if (fn === OPS.showText) {
       const font = page.commonObjs.has(s.font) ? page.commonObjs.get(s.font) : undefined;
-      const unit = font?.fontMatrix?.[0] ?? 0.001;
-      const m = Util.transform(s.ctm, matrix);
-      const across = Math.hypot(m[0], m[1]);
-      for (const glyph of shownGlyphsSchema.parse(a[0])) {
-        if (typeof glyph === 'number') { at[0] -= (glyph / 1000) * s.size * s.hScale; continue; }
+      const unit = font?.fontMatrix?.at(0) ?? 0.001;
+      const [m0, m1, m2, m3, m4, m5] = Util.transform(s.ctm, matrix);
+      const across = Math.hypot(m0, m1);
+      const [shownGlyphs] = a;
+      for (const glyph of shownGlyphsSchema.parse(shownGlyphs)) {
+        if (typeof glyph === 'number') { glyphStart.x -= (glyph / 1000) * s.size * s.hScale; continue; }
         const width = glyph.width * unit * s.size * s.hScale;
-        const x = m[0] * at[0] + m[2] * (at[1] + s.rise) + m[4];
-        const y = m[1] * at[0] + m[3] * (at[1] + s.rise) + m[5];
+        const x = m0 * glyphStart.x + m2 * (glyphStart.y + s.rise) + m4;
+        const y = m1 * glyphStart.x + m3 * (glyphStart.y + s.rise) + m5;
         // Ligatures and invisible glyphs give 2+ or 0 characters.
         const parts = [...glyph.unicode];
         for (const [n, c] of parts.entries()) {
-          chars.push({ c, x: x + (n * width * across) / parts.length, y, w: (width * across) / parts.length, size: Math.abs(s.size) * Math.hypot(m[2], m[3]) });
+          chars.push({ c, x: x + (n * width * across) / parts.length, y, w: (width * across) / parts.length, size: Math.abs(s.size) * Math.hypot(m2, m3) });
         }
-        at[0] += width + (s.charSpacing + (glyph.isSpace ? s.wordSpacing : 0)) * s.hScale;
+        glyphStart.x += width + (s.charSpacing + (glyph.isSpace ? s.wordSpacing : 0)) * s.hScale;
       }
     }
   });
@@ -120,6 +141,7 @@ export async function readWidgets(page: PDFPageProxy): Promise<Widget[]> {
     const { subtype, fieldType, pushButton } = annotationSchema.parse(annotation);
     if (subtype !== 'Widget' || pushButton || fieldType === 'Sig') return [];
     const { fieldName, rect } = writableWidgetSchema.parse(annotation);
-    return [{ name: fieldName, tick: fieldType === 'Btn', x0: rect[0], y0: rect[1], x1: rect[2], y1: rect[3] }];
+    const [x0, y0, x1, y1] = rect;
+    return [{ name: fieldName, tick: fieldType === 'Btn', x0, y0, x1, y1 }];
   });
 }

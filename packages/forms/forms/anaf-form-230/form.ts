@@ -84,7 +84,7 @@ const createCountyOrSectorField = (k: string, when: When, pdf: string): Field =>
   return isInBucharest(k)(d) ? d[`${k}_sector`] && `Sector ${d[`${k}_sector`]}` : d[`${k}_county`];
 }, { label: 'Județ/Sector' });
 
-const getProxyName = (part: string) => `proxy${part[0].toUpperCase()}${part.slice(1)}`;
+const getProxyName = (part: string) => `proxy${part.charAt(0).toUpperCase()}${part.slice(1)}`;
 
 // ---- Proxy's tax ID: the instructions ask for it aligned to the right, so shorter codes start in a later box.
 

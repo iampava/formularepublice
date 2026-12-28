@@ -49,23 +49,28 @@ const createAddressQuestions = (k: string): Field[] => {
   const isBucharestAddress = combineConditions(negateCondition(isAbroad), isInBucharest(k));
   const isInBucharestByCounty: When = (d) => !isAbroad(d) && /^bucure[sșş]ti$/i.test(String(d[`${k}_county`] ?? '').trim());
   const getPlaceKey = (part: string) => `${k}_${part}`;
-  const byPart = Object.fromEntries(createAddressFields(k, {
+  const addressFields = createAddressFields(k, {
     county: getPlaceKey('county'), city: getPlaceKey('city'), sector: 'asked here, written by placeLine', street: getPlaceKey('street'),
     number: getPlaceKey('number'), building: getPlaceKey('building'), entrance: getPlaceKey('entrance'), apartment: getPlaceKey('apartment'),
-  }).map((f) => [f.key.slice(k.length + 1), f]));
+  });
+  const getAddressField = (part: string): Field => {
+    const addressField = addressFields.find((f) => f.key === getPlaceKey(part));
+    if (addressField == null) throw new Error(`Adresa nu are câmpul ${getPlaceKey(part)}`);
+    return addressField;
+  };
   return [
-    { ...byPart.county, show: negateCondition(isAbroad) },
-    { ...byPart.city, label: 'Orașul sau comuna', derive: { when: isInBucharestByCounty, get: () => 'București' } },
-    { ...byPart.sector, pdf: undefined, show: isBucharestAddress },
+    { ...getAddressField('county'), show: negateCondition(isAbroad) },
+    { ...getAddressField('city'), label: 'Orașul sau comuna', derive: { when: isInBucharestByCounty, get: () => 'București' } },
+    { ...getAddressField('sector'), pdf: undefined, show: isBucharestAddress },
     { key: `${k}_village`, label: 'Satul', w: 3, hint: 'Doar la comune', show: negateCondition(isBucharestAddress) },
     createWrittenField(`${k}_placeLine`, getPlaceKey('place'), (d) => (isBucharestAddress(d) ? d[`${k}_sector`] && `Sector ${d[`${k}_sector`]}` : d[`${k}_village`]), { label: 'Satul sau sectorul' }),
     { key: `${k}_postcode`, label: 'Codul poștal', w: 3, pdf: getPlaceKey('postcode') },
-    { ...byPart.street, req: false, hint: 'Lăsați gol dacă nu există străzi.' },
-    { ...byPart.number },
-    { ...byPart.building },
-    { ...byPart.entrance },
+    { ...getAddressField('street'), req: false, hint: 'Lăsați gol dacă nu există străzi.' },
+    { ...getAddressField('number') },
+    { ...getAddressField('building') },
+    { ...getAddressField('entrance') },
     { key: `${k}_floor`, label: 'Etaj', w: 2, pdf: getPlaceKey('floor') },
-    { ...byPart.apartment },
+    { ...getAddressField('apartment') },
     { key: `${k}_abroad`, type: 'check', label: 'Adresa este în altă țară' },
     { key: `${k}_country`, label: 'Țara', req: true, pdf: getPlaceKey('country'), show: isAbroad },
   ];

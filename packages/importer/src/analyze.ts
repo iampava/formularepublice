@@ -7,8 +7,8 @@ import type { Layout } from '@formulare/engine/types';
 import { detectPlaces, getTextRows } from './detect.ts';
 import type { Place } from './detect.ts';
 import { getEnglishName } from './names.ts';
-import { openPdf, readChars, readWidgets, renderPage, renderShapes } from './pdf.ts';
-import type { Char, Widget } from './pdf.ts';
+import { getPageBox, openPdf, readChars, readWidgets, renderPage, renderShapes } from './pdf.ts';
+import type { Char, PageBox, Widget } from './pdf.ts';
 
 const SCALE = 4; // pixels per point when measuring
 const IMAGE_SCALE = 2;
@@ -49,11 +49,12 @@ function matchWidgets(places: Place[], widgets: Widget[]): (Place & { field?: st
   }
   for (const p of places) {
     const owners = claims.get(p);
-    if (!owners) result.push({ ...p, note: widgets.length ? 'no input field in the PDF' : undefined });
+    const firstOwner = owners?.at(0);
+    if (owners == null || firstOwner == null) result.push({ ...p, note: widgets.length ? 'no input field in the PDF' : undefined });
     // A tick box used as a one-letter box.
-    else if (p.kind === 'tick' && !owners[0].tick) result.push({ ...p, kind: 'boxes', cells: 1, field: owners[0].name });
-    else if (owners[0].tick) result.push({ ...p, kind: 'tick', field: owners[0].name });
-    else if (owners.length === 1) result.push({ ...addHiddenBoxes(p, owners[0]), field: owners[0].name });
+    else if (p.kind === 'tick' && !firstOwner.tick) result.push({ ...p, kind: 'boxes', cells: 1, field: firstOwner.name });
+    else if (firstOwner.tick) result.push({ ...p, kind: 'tick', field: firstOwner.name });
+    else if (owners.length === 1) result.push({ ...addHiddenBoxes(p, firstOwner), field: firstOwner.name });
     else for (const w of owners) result.push({ ...p, x: Math.max(p.x, w.x0), w: Math.min(p.x + p.w, w.x1) - Math.max(p.x, w.x0), field: w.name });
   }
   for (const w of widgets.filter((x) => !matched.has(x))) {
@@ -77,7 +78,7 @@ function getPhrases(chars: Char[]): Phrase[] {
   return getTextRows(chars).flatMap((row) => {
     const out: Phrase[] = [];
     for (const c of row) {
-      const last = out[out.length - 1];
+      const last = out.at(-1);
       const gap = last ? c.x - last.x1 : 0;
       if (!c.c.trim()) continue;
       if (last && gap < Math.max(6, 0.8 * c.size)) {
@@ -94,13 +95,13 @@ function getLabelOf(p: Place, others: Place[], texts: Phrase[]): string {
   const x1 = p.x + p.w;
   const sameRow = texts.filter((t) => t.y > p.y - 5 && t.y < p.y + Math.max(p.h, 6));
   const isBlocked = (from: number, to: number) => others.some((o) => o !== p && Math.abs(o.y - p.y) < 6 && o.x + o.w / 2 > from && o.x + o.w / 2 < to);
-  const left = sameRow.filter((t) => t.x0 < p.x && t.x1 < p.x + 8 && !isBlocked(t.x1, p.x)).sort((a, b) => b.x1 - a.x1)[0];
-  const right = sameRow.filter((t) => t.x0 > x1 - 4 && !isBlocked(x1, t.x0)).sort((a, b) => a.x0 - b.x0)[0];
+  const left = sameRow.filter((t) => t.x0 < p.x && t.x1 < p.x + 8 && !isBlocked(t.x1, p.x)).sort((a, b) => b.x1 - a.x1).at(0);
+  const right = sameRow.filter((t) => t.x0 > x1 - 4 && !isBlocked(x1, t.x0)).sort((a, b) => a.x0 - b.x0).at(0);
   if (p.kind === 'tick' && right && right.x0 - x1 < (left ? p.x - left.x1 : 60)) return right.text;
   if (left) return left.text;
   const near = texts.filter((t) => getOverlap(t.x0, t.x1, p.x, x1) > 0);
-  const below = near.filter((t) => t.y < p.y && p.y - t.y < 14).sort((a, b) => b.y - a.y)[0];
-  const above = near.filter((t) => t.y > p.y + 4 && t.y - p.y < 30).sort((a, b) => a.y - b.y)[0];
+  const below = near.filter((t) => t.y < p.y && p.y - t.y < 14).sort((a, b) => b.y - a.y).at(0);
+  const above = near.filter((t) => t.y > p.y + 4 && t.y - p.y < 30).sort((a, b) => a.y - b.y).at(0);
   return (above ?? below ?? right)?.text ?? '';
 }
 
@@ -203,8 +204,8 @@ export async function writeAnalysis(path: string, dir: string): Promise<Analysis
 export interface RenderOptions {
   prefix: string;
   page?: number;
-  /** x0, y0, x1, y1 in points. */
-  crop?: number[];
+  /** The part of the page to show. */
+  crop?: PageBox;
   grid?: boolean;
   /** Draws in points; y is negated. */
   draw?: (g: SKRSContext2D, page: number) => void;
@@ -217,19 +218,19 @@ export async function renderPages(path: string, dir: string, { prefix, page: onl
   const files: string[] = [];
   for (let n = only ?? 1; n <= (only ?? doc.numPages); n++) {
     const page = await doc.getPage(n);
-    const [left, , , top] = page.view;
+    const pageBox = getPageBox(page);
+    const { left, top } = pageBox;
     const scale = crop ? 4 : IMAGE_SCALE;
     const canvas = await renderPage(page, scale);
     const g = canvas.getContext('2d');
     g.setTransform(scale, 0, 0, scale, -left * scale, top * scale);
-    if (grid) drawGrid(g, page.view);
+    if (grid) drawGrid(g, pageBox);
     draw?.(g, n - 1);
     let image = canvas;
     if (crop) {
-      const [x0, y0, x1, y1] = crop;
       const { createCanvas } = await import('@napi-rs/canvas');
-      image = createCanvas(Math.round((x1 - x0) * scale), Math.round((y1 - y0) * scale));
-      image.getContext('2d').drawImage(canvas, (left - x0) * scale, (y1 - top) * scale);
+      image = createCanvas(Math.round((crop.right - crop.left) * scale), Math.round((crop.top - crop.bottom) * scale));
+      image.getContext('2d').drawImage(canvas, (left - crop.left) * scale, (crop.top - top) * scale);
     }
     const file = join(dir, `${prefix}-${n}.png`);
     writeFileSync(file, image.toBuffer('image/png'));
@@ -238,7 +239,7 @@ export async function renderPages(path: string, dir: string, { prefix, page: onl
   return files;
 }
 
-function drawGrid(g: SKRSContext2D, [x0, y0, x1, y1]: number[]) {
+function drawGrid(g: SKRSContext2D, { left: x0, bottom: y0, right: x1, top: y1 }: PageBox) {
   g.lineWidth = 0.3;
   g.font = '5px sans-serif';
   const drawLine = (a: number, b: number, c: number, d: number, color: string) => {

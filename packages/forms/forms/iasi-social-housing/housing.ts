@@ -100,7 +100,7 @@ export const createPapersStep = (papers: Paper[]): Step => {
 };
 
 export const getPapersToAttach = (papers: Paper[], d: Data) =>
-  papers.filter((p) => !p.show || p.show(d)).map((p) => (p.ifApplicable && !has(d, 'papers', p.key) ? `Dacă este cazul: ${p.attach[0].toLowerCase()}${p.attach.slice(1)}` : p.attach));
+  papers.filter((p) => !p.show || p.show(d)).map((p) => (p.ifApplicable && !has(d, 'papers', p.key) ? `Dacă este cazul: ${p.attach.charAt(0).toLowerCase()}${p.attach.slice(1)}` : p.attach));
 
 // ---- The end
 

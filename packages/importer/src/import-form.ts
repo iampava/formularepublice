@@ -27,8 +27,9 @@ function readArgs() {
   }
 }
 const { values, positionals } = readArgs();
-if (positionals.length !== 1) fail(USAGE);
-const pdf = resolveUserPath(positionals[0]);
+const [pdfArgument] = positionals;
+if (positionals.length !== 1 || pdfArgument == null) fail(USAGE);
+const pdf = resolveUserPath(pdfArgument);
 if (!existsSync(pdf)) fail(`No such file: ${pdf}`);
 const { id, source } = values;
 if (id && !isId(id)) fail(`--id must be lowercase English words joined by "-", like "child-raising-allowance", not "${id}".`);

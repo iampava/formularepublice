@@ -39,7 +39,7 @@ const form: Form = {
         { key: 'firstName', label: 'Prenumele', w: 3, req: true, pdf: 'first_name', auto: 'given-name' },
         { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, pdf: 'cnp' },
         { key: 'idType', label: 'Actul de identitate', type: 'select', req: true, options: ID_TYPES },
-        createWrittenPlaceField('id_type', (d) => ID_SHORT[d.idType]),
+        createWrittenPlaceField('id_type', (d) => ID_SHORT[d.idType] ?? null),
         { key: 'idSeries', label: 'Seria', w: 2, pdf: 'id_series', hint: 'Dacă are' },
         { key: 'idNumber', label: 'Numărul', w: 4, req: true, pdf: 'id_number' },
         { key: 'phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'phone' },
@@ -100,7 +100,7 @@ const form: Form = {
         { key: 'papers', type: 'multi', label: 'Actele', req: true, options: PAPERS.map(([value, label, hint, , show]) => ({ ...createOption(value, label, undefined, hint), show })) },
         { key: 'otherPaper', label: 'Ce alt act?', req: true, show: (d) => has(d, 'papers', 'other') },
         { key: 'papersNote', type: 'note', label: 'Contractul de parcare și talonul le poate obține și DGITL Sector 6, dar atunci răspunsul poate dura mai mult.' },
-        ...[1, 2, 3, 4, 5, 6].map((n): Field => createWrittenPlaceField(`paper${n}`, (d) => getPapers(d)[n - 1])),
+        ...[1, 2, 3, 4, 5, 6].map((n): Field => createWrittenPlaceField(`paper${n}`, (d) => getPapers(d).at(n - 1) ?? null)),
       ] }],
     },
     {

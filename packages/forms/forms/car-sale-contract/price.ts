@@ -12,7 +12,9 @@ function spellUnit(n: number, gender: Gender): string {
   if (n === 1 && gender === 'feminine') return 'una';
   if (n === 2 && gender !== 'masculine') return 'două';
   if (n === 12 && gender !== 'masculine') return 'douăsprezece';
-  return UNITS[n];
+  const unit = UNITS.at(n);
+  if (unit == null) throw new Error(`Doar numerele de la 0 la 19 au un nume al lor, nu ${n}`);
+  return unit;
 }
 
 function spellBelowThousand(n: number, gender: Gender): string {

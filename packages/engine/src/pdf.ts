@@ -46,8 +46,8 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
   };
   const replaceUnknownLetters = (s: string) => [...s].map((c) => {
     if (isKnownLetter(c)) return c;
-    const base = c.normalize('NFD')[0];
-    return isKnownLetter(base) ? base : '?';
+    const base = c.normalize('NFD').at(0);
+    return base != null && isKnownLetter(base) ? base : '?';
   }).join('');
 
   const pages = doc.getPages();
@@ -63,7 +63,8 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
   for (const { target, text, tick } of planMarks(form, data)) {
     const spot = typeof target === 'string' ? layout[target] : target;
     if (!spot) throw new Error(`Câmp necunoscut în PDF: ${JSON.stringify(target)}`);
-    const page = pages[spot.page];
+    const page = pages.at(spot.page);
+    if (page == null) throw new Error(`Pagina ${spot.page} nu există în PDF: ${JSON.stringify(target)}`);
     if ('check' in spot) {
       if (!tick) throw new Error('Text pus într-o căsuță de bifat');
       const [cx, cy, r] = spot.check;
@@ -112,7 +113,10 @@ function formatForPdf(
   switch (field.type) {
     case 'date': {
       if (validateDate(answerText)) return null;
-      const [year, month, day] = answerText.split('-');
+      // validateDate passed, so the text is YYYY-MM-DD.
+      const year = answerText.slice(0, 4);
+      const month = answerText.slice(5, 7);
+      const day = answerText.slice(8, 10);
       return field.long ? `${day}.${month}.${year}` : day + month + year.slice(2);
     }
     case undefined:
