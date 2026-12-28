@@ -6,7 +6,7 @@ import { removeDiacritics } from '@formulare/engine/text';
 import type { Data, Form, Layout } from '@formulare/engine/types';
 import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
-import { getStepAt } from '@/lib/steps';
+import type { PathScreen } from '@/lib/steps';
 
 /** "Data emiterii" reads as "data emiterii" inside a list; CNP and IBAN stay as they are. */
 const formatForSentence = (label: string) => (label === label.toUpperCase() ? label : label.charAt(0).toLocaleLowerCase('ro') + label.slice(1));
@@ -17,19 +17,19 @@ interface ReviewProps {
   layout: Layout;
   templateUrl: string;
   data: Data;
-  path: number[];
+  /** The screens that apply to the user, in order. */
+  pathScreens: PathScreen[];
   onFix: (step: number, fieldKey: string) => void;
   /** Last questions, asked before the download button. */
   children: React.ReactNode;
 }
 
-export function Review({ path, onFix, children, ...props }: ReviewProps) {
+export function Review({ pathScreens, onFix, children, ...props }: ReviewProps) {
   const { form, data } = props;
-  const problems = path.flatMap((i) => {
-    const step = getStepAt(form.steps, i);
+  const problems = pathScreens.flatMap(({ stepIndex, step }) => {
     const errors = getStepErrors(step, data);
     const [firstError] = errors;
-    return step.final || firstError == null ? [] : [{ i, step, errors, firstError }];
+    return step.final || firstError == null ? [] : [{ stepIndex, step, errors, firstError }];
   });
   const attachments = form.attachments(data);
   return (
@@ -39,9 +39,9 @@ export function Review({ path, onFix, children, ...props }: ReviewProps) {
           <h2 className="text-2xl font-semibold">Mai lipsește ceva</h2>
           <p className="mt-1">Puteți descărca documentul și așa și completa restul de mână.</p>
           <ul className="mt-4 grid gap-3">
-            {problems.map(({ i, step, errors, firstError }) => (
-              <li key={i}>
-                <button type="button" className="min-h-11 text-left font-semibold underline underline-offset-4" onClick={() => onFix(i, firstError.field.key)}>{step.title}</button>
+            {problems.map(({ stepIndex, step, errors, firstError }) => (
+              <li key={stepIndex}>
+                <button type="button" className="min-h-11 text-left font-semibold underline underline-offset-4" onClick={() => onFix(stepIndex, firstError.field.key)}>{step.title}</button>
                 <span className="block text-sm text-muted-foreground">{errors.map((e) => formatForSentence(e.field.label)).join(', ')}</span>
               </li>
             ))}
@@ -84,7 +84,7 @@ const convertToFileName = (name: string) => `${removeDiacritics(name).replace(/[
 /** Where the download is: not started, making the PDF, failed, or done with a link to the PDF. */
 type DownloadState = { status: 'idle' | 'working' | 'failed' } | { status: 'done'; url: string };
 
-type DownloadProps = Omit<ReviewProps, 'path' | 'onFix' | 'children'> & { complete: boolean };
+type DownloadProps = Omit<ReviewProps, 'pathScreens' | 'onFix' | 'children'> & { complete: boolean };
 
 function Download({ entry, form, layout, templateUrl, data, complete }: DownloadProps) {
   const [downloadState, setDownloadState] = useState<DownloadState>({ status: 'idle' });

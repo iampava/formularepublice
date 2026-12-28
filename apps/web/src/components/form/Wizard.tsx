@@ -6,7 +6,7 @@ import type { Data, Form, Layout, Step } from '@formulare/engine/types';
 import type { AppEntry } from './FormApp';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
-import { getStepAt } from '@/lib/steps';
+import { getPathScreens, getStepAt } from '@/lib/steps';
 import { type Progress, saveProgress } from '@/lib/storage';
 import { Question } from './Question';
 import { Review } from './Review';
@@ -42,7 +42,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
     },
   });
   const data = rhf.watch();
-  const path = form.steps.flatMap((s, i) => (!s.show || s.show(data) ? [i] : []));
+  const pathScreens = getPathScreens(form.steps, data);
 
   useEffect(() => {
     saveProgress(entry.id, { data, step: current, visited: [...visited] });
@@ -68,9 +68,9 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
     rhf.reset(rhf.getValues()); // answers stay; "touched" and "submitted" start over for the new screen
     setCurrent(index);
   };
-  const goNext = () => go(path.find((i) => i > current) ?? current);
+  const goNext = () => go(pathScreens.find(({ stepIndex }) => stepIndex > current)?.stepIndex ?? current);
   const goBack = () => {
-    const previous = path.findLast((i) => i < current);
+    const previous = pathScreens.findLast(({ stepIndex }) => stepIndex < current)?.stepIndex;
     if (previous == null) onExit();
     else go(previous);
   };
@@ -87,12 +87,12 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
   ));
   return (
     <FormProvider {...rhf}>
-      <Steps steps={form.steps} path={path} current={current} visited={visited} data={data} onSelect={go} />
+      <Steps pathScreens={pathScreens} currentStepIndex={current} activeGroup={step.group} visited={visited} data={data} onSelect={go} />
       <main key={current} className="screen mx-auto max-w-2xl px-5 pt-10 sm:pt-14">
         <h1 ref={heading} tabIndex={-1} className="text-4xl leading-[1.1] font-bold outline-none sm:text-5xl">{step.title}</h1>
         {step.intro && <p className="mt-4 text-lg text-muted-foreground">{step.intro}</p>}
         <form noValidate className="mt-9 grid gap-12" onSubmit={rhf.handleSubmit(goNext)}>
-          {step.final ? <Review entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} path={path} onFix={go}>{sections}</Review> : sections}
+          {step.final ? <Review entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} pathScreens={pathScreens} onFix={go}>{sections}</Review> : sections}
           <div className={step.final ? undefined : 'actions'}>
             {problems > 0 && (
               <div role="alert" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-destructive/8 px-4 py-3">
