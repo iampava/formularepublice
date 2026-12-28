@@ -97,6 +97,13 @@ describe('compileFormSpec', () => {
     assert.deepEqual(fullForm.pages?.({ accountIsMine: false }), [0]);
   });
 
+  test('printed phone numbers lose their separators, and e-mails are written as typed', () => {
+    const contactForm = compileFormSpec(createFormSpec([accountStep], { printed: [
+      { pdf: 'phone', value: '0722 123-456', writtenAs: 'phone' }, { pdf: 'email', value: 'Ana@Example.com', writtenAs: 'email' }, { pdf: 'name', value: 'Ana' },
+    ] }));
+    assert.deepEqual(planMarks(contactForm, {}), [{ target: 'phone', text: '0722123456' }, { target: 'email', text: 'Ana@Example.com' }, { target: 'name', text: 'ANA' }]);
+  });
+
   test('numbers are written as amounts are on Romanian papers', () => {
     const totalForm = compileFormSpec(createFormSpec([accountStep], { printed: [{ pdf: 'total', value: { '+': [0.1, 0.2] } }, { pdf: 'count', value: { '+': [1, 2] } }] }));
     assert.deepEqual(planMarks(totalForm, {}), [{ target: 'total', text: '0,30' }, { target: 'count', text: '3' }]);

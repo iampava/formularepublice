@@ -1,0 +1,345 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul", "Dovada plății: chitanța, ordinul de plată sau extrasul de cont", "IBAN-ul, dacă vreți banii în cont"],
+  "fileName": { "cat": ["cerere-restituire-sector-6-", { "or": [{ "var": ["name"] }, "taxe"] }] },
+  "defaults": { "idType": "CI", "signingDate": { "today": [] } },
+  "calculations": {
+    "homeInBucharest": { "or": [{ "match": [{ "var": ["home_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["home_city"] }, "^\\s*bucure"] }] },
+    "homeCountyInBucharest": { "match": [{ "var": ["home_county"] }, "^\\s*bucure"] },
+    "listedPapers": {
+      "filter": [
+        [
+          { "if": [{ "in": ["identity", { "var": ["papers"] }] }, "Actul de identitate", null] },
+          { "if": [{ "in": ["payment", { "var": ["papers"] }] }, "Dovada plății", null] },
+          { "if": [{ "in": ["statement", { "var": ["papers"] }] }, "Extrasul de cont", null] },
+          { "if": [{ "in": ["mandate", { "var": ["papers"] }] }, "Împuternicirea sau procura, în original sau copie legalizată", null] },
+          { "if": [{ "in": ["other", { "var": ["papers"] }] }, { "var": ["otherPaper"] }, null] }
+        ],
+        { "filled": [{ "var": [""] }] }
+      ]
+    },
+    "taxLines": { "fillLines": [{ "var": ["tax"] }, [44, 82]] },
+    "paperLines": { "fillLines": [{ "join": [{ "var": ["listedPapers"] }, "; "] }, [52, 82, 82, 82]] },
+    "paymentDocument": {
+      "join": [
+        [
+          { "if": [{ "var": ["paymentNumber"] }, { "cat": ["nr. ", { "var": ["paymentNumber"] }] }, null] },
+          { "if": [{ "formatDate": [{ "var": ["paymentDate"] }, "DD.MM.YYYY"] }, { "cat": ["din ", { "formatDate": [{ "var": ["paymentDate"] }, "DD.MM.YYYY"] }] }, null] }
+        ],
+        " "
+      ]
+    }
+  },
+  "steps": [
+    {
+      "group": "Banii",
+      "title": "Ce bani cereți înapoi?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "amount", "label": "Suma (lei)", "hint": "Ex.: 250", "width": 3, "required": true, "validate": "amount", "pdf": "amount" },
+            { "type": "text", "key": "tax", "label": "Ce ați plătit?", "hint": "Ex.: impozit pe clădire pentru anul 2026", "required": true },
+            {
+              "type": "choice",
+              "key": "reason",
+              "label": "De ce vi se cuvin înapoi?",
+              "required": true,
+              "options": [
+                { "value": "twice", "label": "Am plătit de două ori" },
+                { "value": "tooMuch", "label": "Am plătit mai mult decât datoram" },
+                { "value": "mistake", "label": "Am plătit din greșeală" },
+                { "value": "other", "label": "Alt motiv" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "otherReason",
+              "label": "Care este motivul?",
+              "hint": "Pe scurt: pe formular are un singur rând.",
+              "show": { "===": [{ "var": ["reason"] }, "other"] },
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Banii",
+      "title": "Cum ați plătit?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "paidBy",
+              "label": "Am plătit",
+              "required": true,
+              "options": [
+                { "value": "receipt", "label": "La ghișeu, cu chitanță" },
+                { "value": "postal", "label": "Prin mandat poștal" },
+                { "value": "bankOrder", "label": "Prin bancă, cu ordin de plată" },
+                { "value": "online", "label": "Online, cu cardul" }
+              ]
+            },
+            { "type": "text", "key": "paymentNumber", "label": "Numărul documentului", "hint": "De pe chitanță sau de pe dovada plății", "width": 3 },
+            { "type": "date", "key": "paymentDate", "label": "Data plății", "width": 3, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Cine sunteți?",
+      "intro": "Datele persoanei care semnează cererea.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name", "pdf": "name" },
+            { "type": "text", "key": "cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "cnp" },
+            {
+              "type": "select",
+              "key": "idType",
+              "label": "Actul de identitate",
+              "required": true,
+              "options": [{ "value": "CI", "label": "Carte de identitate" }, { "value": "BI", "label": "Buletin de identitate (model vechi)" }, { "value": "passport", "label": "Pașaport" }]
+            },
+            { "type": "text", "key": "idSeries", "label": "Seria", "hint": "Dacă are", "width": 2, "pdf": "id_series" },
+            { "type": "text", "key": "idNumber", "label": "Numărul", "width": 4, "required": true, "pdf": "id_number" },
+            {
+              "type": "choice",
+              "key": "quality",
+              "label": "Ce sunteți pentru bunul la care se referă plata?",
+              "required": true,
+              "options": [
+                { "value": "owner", "label": "Proprietar" },
+                { "value": "coOwner", "label": "Coproprietar", "hint": "Bunul este al meu și al altcuiva" },
+                { "value": "proxy", "label": "Mandatar", "hint": "Cer banii în numele altcuiva" },
+                { "value": "none", "label": "Niciuna", "hint": "De exemplu, plata nu ține de un bun" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde locuiți?",
+      "intro": "Adresa dvs. din buletin.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "home_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "home_county"
+            },
+            {
+              "type": "text",
+              "key": "home_city",
+              "label": "Localitatea",
+              "hint": "Municipiul, orașul sau comuna",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "match": [{ "var": ["home_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "value": "București" },
+              "pdf": "home_city"
+            },
+            { "type": "text", "key": "home_sector", "label": "Sectorul", "width": 3, "show": { "var": ["homeInBucharest"] }, "required": true, "validate": "sector", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "home_village",
+              "label": "Satul",
+              "hint": "Doar dacă locuiți într-o comună",
+              "width": 3,
+              "show": { "and": [{ "filled": [{ "var": ["home_city"] }] }, { "!": [{ "var": ["homeInBucharest"] }] }] }
+            },
+            {
+              "type": "text",
+              "key": "home_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "required": false,
+              "autocomplete": "address-line1",
+              "pdf": "home_street"
+            },
+            { "type": "text", "key": "home_number", "label": "Nr.", "width": 2, "pdf": "home_number" },
+            { "type": "text", "key": "home_building", "label": "Bloc", "width": 2, "pdf": "home_building" },
+            { "type": "text", "key": "home_entrance", "label": "Scara", "width": 2, "pdf": "home_entrance" },
+            { "type": "text", "key": "home_floor", "label": "Etaj", "width": 2, "pdf": "home_floor" },
+            { "type": "text", "key": "home_apartment", "label": "Apart.", "width": 2, "pdf": "home_apartment" },
+            { "type": "text", "key": "home_postcode", "label": "Cod poștal", "width": 4, "inputMode": "numeric", "autocomplete": "postal-code", "pdf": "home_postcode" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Primirea banilor",
+      "title": "Cum vreți să primiți banii?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "payBy",
+              "label": "Vreau banii",
+              "required": true,
+              "options": [
+                { "value": "bank", "label": "În contul bancar", "tick": "pay_bank" },
+                { "value": "postal", "label": "Prin mandat poștal", "tick": "pay_postal" },
+                { "value": "cash", "label": "De la casieria DGITL Sector 6", "tick": "pay_cash" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "iban",
+              "label": "IBAN",
+              "show": { "===": [{ "var": ["payBy"] }, "bank"] },
+              "required": true,
+              "validate": "iban",
+              "fills": { "bank": { "bankFromIban": [{ "var": ["iban"] }] } },
+              "pdf": "iban"
+            },
+            { "type": "text", "key": "bank", "label": "Banca", "width": 3, "show": { "===": [{ "var": ["payBy"] }, "bank"] }, "required": true, "pdf": "bank" },
+            { "type": "text", "key": "bankBranch", "label": "Sucursala", "hint": "Dacă o știți", "width": 3, "show": { "===": [{ "var": ["payBy"] }, "bank"] }, "pdf": "bank_branch" },
+            {
+              "type": "quick",
+              "key": "postalIsHome",
+              "label": "La adresa mea",
+              "show": { "and": [{ "===": [{ "var": ["payBy"] }, "postal"] }, { "filled": [{ "var": ["home_city"] }] }] },
+              "set": {
+                "postalAddress": {
+                  "join": [
+                    [
+                      {
+                        "join": [
+                          [
+                            { "join": [[{ "var": ["home_street"] }, { "if": [{ "var": ["home_number"] }, { "cat": ["nr. ", { "var": ["home_number"] }] }, null] }], " "] },
+                            { "if": [{ "var": ["home_building"] }, { "cat": ["bl. ", { "var": ["home_building"] }] }, null] },
+                            { "if": [{ "var": ["home_entrance"] }, { "cat": ["sc. ", { "var": ["home_entrance"] }] }, null] },
+                            { "if": [{ "var": ["home_floor"] }, { "cat": ["et. ", { "var": ["home_floor"] }] }, null] },
+                            { "if": [{ "var": ["home_apartment"] }, { "cat": ["ap. ", { "var": ["home_apartment"] }] }, null] }
+                          ],
+                          ", "
+                        ]
+                      },
+                      {
+                        "or": [
+                          { "if": [{ "var": ["homeCountyInBucharest"] }, { "if": [{ "var": ["home_sector"] }, { "cat": ["sector ", { "var": ["home_sector"] }] }, null] }, null] },
+                          { "var": ["home_village"] }
+                        ]
+                      },
+                      { "if": [{ "var": ["homeCountyInBucharest"] }, "București", { "var": ["home_city"] }] },
+                      { "if": [{ "!": [{ "var": ["homeCountyInBucharest"] }] }, { "if": [{ "var": ["home_county"] }, { "cat": ["jud. ", { "var": ["home_county"] }] }, null] }, null] }
+                    ],
+                    ", "
+                  ]
+                }
+              }
+            },
+            { "type": "text", "key": "postalAddress", "label": "Adresa la care să vină banii", "show": { "===": [{ "var": ["payBy"] }, "postal"] }, "required": true, "pdf": "postal_address" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Actele",
+      "title": "Ce acte depuneți cu cererea?",
+      "intro": "Le trecem pe formular. Bifați doar ce depuneți.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "papers",
+              "label": "Actele",
+              "required": true,
+              "options": [
+                { "value": "identity", "label": "Buletinul sau pașaportul" },
+                { "value": "payment", "label": "Dovada plății", "hint": "Chitanța, ordinul de plată etc." },
+                { "value": "statement", "label": "Extrasul de cont" },
+                { "value": "mandate", "label": "Împuternicirea sau procura", "hint": "În original sau copie legalizată", "show": { "===": [{ "var": ["quality"] }, "proxy"] } },
+                { "value": "other", "label": "Altceva" }
+              ]
+            },
+            { "type": "text", "key": "otherPaper", "label": "Ce alt act?", "show": { "in": ["other", { "var": ["papers"] }] }, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [{ "title": "Ultimul detaliu", "fields": [{ "type": "date", "key": "signingDate", "label": "Data semnării", "required": true, "format": "line", "pdf": "signing_date" }] }]
+    }
+  ],
+  "printed": [
+    { "pdf": "tax_line1", "value": { "at": [{ "var": ["taxLines"] }, 0] } },
+    { "pdf": "tax_line2", "value": { "at": [{ "var": ["taxLines"] }, 1] } },
+    {
+      "pdf": "reason",
+      "value": {
+        "if": [
+          { "===": [{ "var": ["reason"] }, "other"] },
+          { "var": ["otherReason"] },
+          { "===": [{ "var": ["reason"] }, "twice"] },
+          "am plătit de două ori aceeași sumă",
+          { "===": [{ "var": ["reason"] }, "tooMuch"] },
+          "am plătit mai mult decât datoram",
+          { "===": [{ "var": ["reason"] }, "mistake"] },
+          "am plătit din greșeală",
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "payment_document",
+      "value": { "if": [{ "===": [{ "var": ["paidBy"] }, "online"] }, { "join": [["plată online cu cardul", { "var": ["paymentDocument"] }], " "] }, { "var": ["paymentDocument"] }] }
+    },
+    { "pdf": "paid_receipt", "value": { "if": [{ "===": [{ "var": ["paidBy"] }, "receipt"] }, { "repeat": ["—", 4] }, null] } },
+    { "pdf": "paid_postal", "value": { "if": [{ "===": [{ "var": ["paidBy"] }, "postal"] }, { "repeat": ["—", 6] }, null] } },
+    { "pdf": "paid_bank", "value": { "if": [{ "===": [{ "var": ["paidBy"] }, "bankOrder"] }, { "repeat": ["—", 7] }, null] } },
+    { "pdf": "id_bi", "value": { "if": [{ "===": [{ "var": ["idType"] }, "BI"] }, { "repeat": ["—", 2] }, null] } },
+    { "pdf": "id_ci", "value": { "if": [{ "===": [{ "var": ["idType"] }, "CI"] }, { "repeat": ["—", 2] }, null] } },
+    { "pdf": "id_passport", "value": { "if": [{ "===": [{ "var": ["idType"] }, "passport"] }, { "repeat": ["—", 4] }, null] } },
+    { "pdf": "quality_owner", "value": { "if": [{ "===": [{ "var": ["quality"] }, "owner"] }, { "repeat": ["—", 5] }, null] } },
+    { "pdf": "quality_co_owner", "value": { "if": [{ "===": [{ "var": ["quality"] }, "coOwner"] }, { "repeat": ["—", 6] }, null] } },
+    { "pdf": "quality_proxy", "value": { "if": [{ "===": [{ "var": ["quality"] }, "proxy"] }, { "repeat": ["—", 4] }, null] } },
+    {
+      "pdf": "home_village_or_sector",
+      "value": {
+        "if": [
+          { "var": ["homeInBucharest"] },
+          { "if": [{ "var": ["home_sector"] }, { "cat": ["Sector ", { "var": ["home_sector"] }] }, null] },
+          { "filled": [{ "var": ["home_city"] }] },
+          { "var": ["home_village"] },
+          null
+        ]
+      }
+    },
+    { "pdf": "papers_line1", "value": { "at": [{ "var": ["paperLines"] }, 0] } },
+    { "pdf": "papers_line2", "value": { "at": [{ "var": ["paperLines"] }, 1] } },
+    { "pdf": "papers_line3", "value": { "at": [{ "var": ["paperLines"] }, 2] } },
+    { "pdf": "papers_line4", "value": { "at": [{ "var": ["paperLines"] }, 3] } }
+  ],
+  "attachments": [
+    { "text": "Actul de identitate", "when": { "in": ["identity", { "var": ["papers"] }] } },
+    { "text": "Dovada plății", "when": { "in": ["payment", { "var": ["papers"] }] } },
+    { "text": "Extrasul de cont", "when": { "in": ["statement", { "var": ["papers"] }] } },
+    { "text": "Împuternicirea sau procura, în original sau copie legalizată", "when": { "in": ["mandate", { "var": ["papers"] }] } },
+    { "text": { "var": ["otherPaper"] }, "when": { "in": ["other", { "var": ["papers"] }] } }
+  ],
+  "after": [
+    { "text": "Tipăriți cererea și semnați-o de două ori: la „Semnătura” și jos, la „Am luat cunoștință”." },
+    {
+      "text": "DGITL Sector 6 cere ca persoanele fizice să depună cererile online (Conectx, Avansis Online, ROePAS sau aplicația eSector6) ori prin poștă. Adresele sunt pe taxelocale6.ro, la „Persoane fizice”."
+    },
+    { "text": "Formularul nu are rând pentru numele persoanei pe care o reprezentați. Verificați că apare în împuternicire.", "when": { "===": [{ "var": ["quality"] }, "proxy"] } },
+    { "text": "Pentru întrebări: 021 413 77 90 sau asistenta@taxelocale6.ro." }
+  ],
+  "unused": ["office_number", "office_date", "office_year", "company_name", "company_code", "company_code_suffix", "company_country", "company_county", "company_postcode", "company_city", "company_village_or_sector", "company_street", "company_number", "company_building", "company_entrance", "company_floor", "company_apartment", "company_phone", "company_email", "company_representative", "home_country", "id_cip", "signature", "signature_privacy"]
+}

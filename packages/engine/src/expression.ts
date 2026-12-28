@@ -90,6 +90,10 @@ export function evaluateExpression(
     return left == null || right == null ? null : keepFiniteNumber(left - right);
   }
   if ('cat' in expression) return expression.cat.map((operand) => convertToText(evaluate(operand))).join('');
+  if ('length' in expression) {
+    const [textOperand] = expression.length;
+    return convertToText(evaluate(textOperand)).trim().length;
+  }
   if ('match' in expression) {
     const [textOperand, pattern] = expression.match;
     return getMatchPattern(pattern).test(convertToText(evaluate(textOperand)));
@@ -290,6 +294,7 @@ function listOperands(
   if ('+' in operation) return inSameScope(operation['+']);
   if ('-' in operation) return inSameScope(operation['-']);
   if ('cat' in operation) return inSameScope(operation.cat);
+  if ('length' in operation) return inSameScope(operation.length);
   if ('match' in operation) {
     const [textOperand] = operation.match;
     return inSameScope([textOperand]);

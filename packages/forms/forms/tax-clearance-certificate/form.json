@@ -1,0 +1,464 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul", "Dacă aveți PFA sau altă activitate independentă: codul fiscal și numărul din registrul comerțului", "Dacă aveți sume neplătite la ANAF: ce sunt și cât datorați"],
+  "fileName": { "cat": ["certificat-fiscal-", { "or": [{ "var": ["name"] }, "cerere"] }] },
+  "defaults": { "copies": "1" },
+  "calculations": {
+    "taxpayerInBucharest": { "or": [{ "match": [{ "var": ["taxpayer_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["taxpayer_city"] }, "^\\s*bucure"] }] },
+    "representativeInBucharest": { "or": [{ "match": [{ "var": ["representative_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["representative_city"] }, "^\\s*bucure"] }] }
+  },
+  "steps": [
+    {
+      "group": "Datele dvs.",
+      "title": "Cine sunteți?",
+      "intro": "Aveți cont în Spațiul Privat Virtual (SPV)? Puteți cere certificatul direct de acolo, fără formularul pe hârtie.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name", "pdf": "taxpayer_name" },
+            { "type": "text", "key": "cnp", "label": "CNP", "show": { "!": [{ "var": ["hasNif"] }] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            { "type": "text", "key": "nif", "label": "NIF", "show": { "var": ["hasNif"] }, "required": true, "inputMode": "numeric" },
+            { "type": "check", "key": "hasNif", "label": "Nu am CNP, am număr de identificare fiscală (NIF)" },
+            { "type": "text", "key": "phone", "label": "Telefon", "width": 3, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "taxpayer_phone" },
+            { "type": "text", "key": "email", "label": "E-mail", "width": 3, "validate": "email", "autocomplete": "email", "pdf": "taxpayer_email" }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "check",
+              "key": "represented",
+              "label": "Completez pentru altcineva, ca împuternicit",
+              "hint": "Scrieți peste tot datele persoanei pentru care cereți certificatul. Pe ale dvs. le cerem separat, la final."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde este domiciliul fiscal?",
+      "intro": "De obicei este adresa din buletin. Dacă ați înregistrat altă adresă la ANAF, scrieți-o pe aceea.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "taxpayer_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "taxpayer_county"
+            },
+            {
+              "type": "text",
+              "key": "taxpayer_city",
+              "label": "Localitatea",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "match": [{ "var": ["taxpayer_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "value": "București" },
+              "pdf": "taxpayer_city"
+            },
+            {
+              "type": "text",
+              "key": "taxpayer_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "var": ["taxpayerInBucharest"] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "taxpayer_sector"
+            },
+            { "type": "text", "key": "taxpayer_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "required": false, "pdf": "taxpayer_street" },
+            { "type": "text", "key": "taxpayer_number", "label": "Nr.", "width": 2, "pdf": "taxpayer_number" },
+            { "type": "text", "key": "taxpayer_building", "label": "Bloc", "width": 2, "pdf": "taxpayer_building" },
+            { "type": "text", "key": "taxpayer_entrance", "label": "Scara", "width": 2, "pdf": "taxpayer_entrance" },
+            { "type": "text", "key": "taxpayer_floor", "label": "Etaj", "width": 2, "pdf": "taxpayer_floor" },
+            { "type": "text", "key": "taxpayer_apartment", "label": "Apart.", "width": 2, "pdf": "taxpayer_apartment" },
+            { "type": "text", "key": "taxpayer_postcode", "label": "Cod poștal", "width": 4, "inputMode": "numeric", "pdf": "taxpayer_postcode" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Certificatul",
+      "title": "Ce vreți să scrie pe certificat?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "extras",
+              "label": "Aveți nevoie de ceva în plus pe certificat?",
+              "hint": "Dacă nu vi s-a cerut nimic anume, alegeți prima variantă.",
+              "required": true,
+              "options": [
+                { "value": "none", "label": "Nimic în plus", "exclusive": true },
+                { "value": "breakdown", "label": "Lista detaliată a sumelor", "hint": "Fiecare sumă datorată sau de primit înapoi, nu doar totalul" },
+                { "value": "grants", "label": "Informații pentru fonduri nerambursabile", "hint": "Pentru verificarea eligibilității" },
+                { "value": "receivables", "label": "Banii pe care mi-i datorează autorități publice", "hint": "Sume certe, lichide și exigibile, dovedite cu un document de la autoritate" },
+                { "value": "status", "label": "Precizări despre starea datoriilor mele", "hint": "De exemplu, că sunt în executare silită sau că executarea este suspendată" }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Banii de încasat de la autorități",
+          "fields": [
+            {
+              "type": "text",
+              "key": "authority1_name",
+              "label": "Ce autoritate vă datorează bani?",
+              "hint": "Ex.: Primăria Iași",
+              "show": { "and": [{ "in": ["receivables", { "var": ["extras"] }] }] },
+              "required": true,
+              "pdf": "authority1_name"
+            },
+            {
+              "type": "text",
+              "key": "authority1_document",
+              "label": "Numărul și data documentului primit de la ea",
+              "hint": "Ex.: 123/05.03.2026",
+              "width": 4,
+              "show": { "and": [{ "and": [{ "in": ["receivables", { "var": ["extras"] }] }] }, { "var": ["authority1_name"] }] },
+              "required": true,
+              "pdf": "authority1_document"
+            },
+            {
+              "type": "text",
+              "key": "authority1_amount",
+              "label": "Suma (lei)",
+              "width": 2,
+              "show": { "and": [{ "and": [{ "in": ["receivables", { "var": ["extras"] }] }] }, { "var": ["authority1_name"] }] },
+              "required": true,
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "authority1_amount"
+            },
+            {
+              "type": "text",
+              "key": "authority2_name",
+              "label": "Altă autoritate",
+              "show": { "and": [{ "in": ["receivables", { "var": ["extras"] }] }, { "var": ["authority1_name"] }] },
+              "required": false,
+              "pdf": "authority2_name"
+            },
+            {
+              "type": "text",
+              "key": "authority2_document",
+              "label": "Numărul și data documentului primit de la ea",
+              "hint": "Ex.: 123/05.03.2026",
+              "width": 4,
+              "show": { "and": [{ "and": [{ "in": ["receivables", { "var": ["extras"] }] }, { "var": ["authority1_name"] }] }, { "var": ["authority2_name"] }] },
+              "required": true,
+              "pdf": "authority2_document"
+            },
+            {
+              "type": "text",
+              "key": "authority2_amount",
+              "label": "Suma (lei)",
+              "width": 2,
+              "show": { "and": [{ "and": [{ "in": ["receivables", { "var": ["extras"] }] }, { "var": ["authority1_name"] }] }, { "var": ["authority2_name"] }] },
+              "required": true,
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "authority2_amount"
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "statusDetails",
+              "label": "Ce precizări doriți?",
+              "hint": "Pe scurt: locul de pe formular este mic.",
+              "show": { "in": ["status", { "var": ["extras"] }] },
+              "required": true,
+              "suggestions": ["Obligații în executare silită", "Obligații cu executarea silită suspendată"],
+              "pdf": "status_details"
+            },
+            { "type": "text", "key": "copies", "label": "Câte exemplare?", "width": 3, "required": true, "inputMode": "numeric", "pdf": "copies" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Certificatul",
+      "title": "Vi se potrivește ceva de aici?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "situations",
+              "label": "Bifați ce vi se potrivește",
+              "required": true,
+              "options": [
+                { "value": "none", "label": "Nimic din listă", "exclusive": true },
+                { "value": "business", "label": "Am PFA sau altă activitate independentă" },
+                { "value": "debts", "label": "Știu că am sume neplătite la ANAF", "hint": "Cele neplătite până la sfârșitul lunii dinaintea depunerii cererii" },
+                { "value": "deregistration", "label": "Cer certificatul pentru radierea dintr-un registru", "hint": "Registrul în care ați fost înregistrat, de exemplu registrul comerțului" }
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Activitatea independentă",
+          "fields": [
+            { "type": "text", "key": "businessId", "label": "Codul fiscal al activității (CUI sau CIF)", "width": 3, "show": { "in": ["business", { "var": ["situations"] }] } },
+            {
+              "type": "text",
+              "key": "registryNumber",
+              "label": "Numărul din registrul comerțului",
+              "hint": "Dacă aveți",
+              "width": 3,
+              "show": { "in": ["business", { "var": ["situations"] }] },
+              "pdf": "taxpayer_registry_number"
+            }
+          ]
+        },
+        {
+          "title": "Sumele neplătite, din evidența dvs.",
+          "fields": [
+            {
+              "type": "text",
+              "key": "debt1_name",
+              "label": "Ce impozit sau contribuție?",
+              "hint": "Ex.: impozit pe venit",
+              "show": { "and": [{ "in": ["debts", { "var": ["situations"] }] }] },
+              "required": true,
+              "pdf": "debt1_name"
+            },
+            {
+              "type": "text",
+              "key": "debt1_principal",
+              "label": "Suma de bază (lei)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "in": ["debts", { "var": ["situations"] }] }] }, { "var": ["debt1_name"] }] },
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "debt1_principal"
+            },
+            {
+              "type": "text",
+              "key": "debt1_accessories",
+              "label": "Dobânzi și penalități (lei)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "in": ["debts", { "var": ["situations"] }] }] }, { "var": ["debt1_name"] }] },
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "debt1_accessories"
+            },
+            {
+              "type": "text",
+              "key": "debt2_name",
+              "label": "Altă sumă neplătită",
+              "show": { "and": [{ "in": ["debts", { "var": ["situations"] }] }, { "var": ["debt1_name"] }] },
+              "required": false,
+              "pdf": "debt2_name"
+            },
+            {
+              "type": "text",
+              "key": "debt2_principal",
+              "label": "Suma de bază (lei)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "in": ["debts", { "var": ["situations"] }] }, { "var": ["debt1_name"] }] }, { "var": ["debt2_name"] }] },
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "debt2_principal"
+            },
+            {
+              "type": "text",
+              "key": "debt2_accessories",
+              "label": "Dobânzi și penalități (lei)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "in": ["debts", { "var": ["situations"] }] }, { "var": ["debt1_name"] }] }, { "var": ["debt2_name"] }] },
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "debt2_accessories"
+            },
+            {
+              "type": "text",
+              "key": "debt3_name",
+              "label": "Altă sumă neplătită",
+              "show": { "and": [{ "in": ["debts", { "var": ["situations"] }] }, { "var": ["debt2_name"] }] },
+              "required": false,
+              "pdf": "debt3_name"
+            },
+            {
+              "type": "text",
+              "key": "debt3_principal",
+              "label": "Suma de bază (lei)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "in": ["debts", { "var": ["situations"] }] }, { "var": ["debt2_name"] }] }, { "var": ["debt3_name"] }] },
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "debt3_principal"
+            },
+            {
+              "type": "text",
+              "key": "debt3_accessories",
+              "label": "Dobânzi și penalități (lei)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "in": ["debts", { "var": ["situations"] }] }, { "var": ["debt2_name"] }] }, { "var": ["debt3_name"] }] },
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "debt3_accessories"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Împuternicitul",
+      "title": "Cine depune cererea ca împuternicit?",
+      "show": { "var": ["represented"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "representativeName",
+              "label": "Numele și prenumele împuternicitului",
+              "hint": "Sau denumirea firmei",
+              "show": { "var": ["represented"] },
+              "required": true,
+              "pdf": "representative_name"
+            },
+            {
+              "type": "text",
+              "key": "representativeId",
+              "label": "CNP-ul împuternicitului",
+              "hint": "Sau codul fiscal al firmei",
+              "show": { "var": ["represented"] },
+              "required": true,
+              "inputMode": "numeric",
+              "pdf": "representative_id"
+            },
+            { "type": "text", "key": "mandateNumber", "label": "Numărul împuternicirii", "width": 3, "show": { "var": ["represented"] }, "required": true, "pdf": "representative_mandate_number" },
+            {
+              "type": "date",
+              "key": "mandateDate",
+              "label": "Data împuternicirii",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "required": true,
+              "format": "line",
+              "pdf": "representative_mandate_date"
+            },
+            { "type": "text", "key": "representativePhone", "label": "Telefon", "width": 3, "show": { "var": ["represented"] }, "validate": "phone", "inputMode": "tel", "pdf": "representative_phone" },
+            { "type": "text", "key": "representativeEmail", "label": "E-mail", "width": 3, "show": { "var": ["represented"] }, "validate": "email", "pdf": "representative_email" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Împuternicitul",
+      "title": "Ce adresă are împuternicitul?",
+      "show": { "var": ["represented"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "representative_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "representative_county"
+            },
+            {
+              "type": "text",
+              "key": "representative_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "var": ["represented"] }, { "match": [{ "var": ["representative_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }, "value": "București" },
+              "pdf": "representative_city"
+            },
+            {
+              "type": "text",
+              "key": "representative_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "var": ["represented"] }, { "var": ["representativeInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "representative_sector"
+            },
+            {
+              "type": "text",
+              "key": "representative_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "var": ["represented"] },
+              "required": false,
+              "pdf": "representative_street"
+            },
+            { "type": "text", "key": "representative_number", "label": "Nr.", "width": 2, "show": { "var": ["represented"] }, "pdf": "representative_number" },
+            { "type": "text", "key": "representative_building", "label": "Bloc", "width": 2, "show": { "var": ["represented"] }, "pdf": "representative_building" },
+            { "type": "text", "key": "representative_entrance", "label": "Scara", "width": 2, "show": { "var": ["represented"] }, "pdf": "representative_entrance" },
+            { "type": "text", "key": "representative_floor", "label": "Etaj", "width": 2, "show": { "var": ["represented"] }, "pdf": "representative_floor" },
+            { "type": "text", "key": "representative_apartment", "label": "Apart.", "width": 2, "show": { "var": ["represented"] }, "pdf": "representative_apartment" },
+            { "type": "text", "key": "representative_postcode", "label": "Cod poștal", "width": 4, "show": { "var": ["represented"] }, "inputMode": "numeric", "pdf": "representative_postcode" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [
+        {
+          "title": "Ultimul detaliu",
+          "fields": [
+            { "type": "quick", "key": "signingToday", "label": "Semnez astăzi", "set": { "signingDate": { "today": [] } } },
+            { "type": "date", "key": "signingDate", "label": "Data semnării", "required": true }
+          ]
+        }
+      ]
+    }
+  ],
+  "printed": [
+    { "pdf": "taxpayer_id", "value": { "if": [{ "var": ["hasNif"] }, { "var": ["nif"] }, { "var": ["cnp"] }] } },
+    { "tick": "grants_no", "when": { "and": [{ ">": [{ "count": [{ "var": ["extras"] }] }, 0] }, { "!": [{ "in": ["grants", { "var": ["extras"] }] }] }] } },
+    { "tick": "grants_yes", "when": { "in": ["grants", { "var": ["extras"] }] } },
+    { "tick": "breakdown_no", "when": { "and": [{ ">": [{ "count": [{ "var": ["extras"] }] }, 0] }, { "!": [{ "in": ["breakdown", { "var": ["extras"] }] }] }] } },
+    { "tick": "breakdown_yes", "when": { "in": ["breakdown", { "var": ["extras"] }] } },
+    { "tick": "receivables_no", "when": { "and": [{ ">": [{ "count": [{ "var": ["extras"] }] }, 0] }, { "!": [{ "in": ["receivables", { "var": ["extras"] }] }] }] } },
+    { "tick": "receivables_yes", "when": { "in": ["receivables", { "var": ["extras"] }] } },
+    { "tick": "deregistration_box", "when": { "in": ["deregistration", { "var": ["situations"] }] } },
+    {
+      "pdf": "taxpayer_business_id",
+      "value": { "if": [{ "and": [{ "in": ["business", { "var": ["situations"] }] }, { "var": ["businessId"] }] }, { "cat": ["CIF ", { "var": ["businessId"] }] }, null] }
+    },
+    { "tick": "representative_box", "when": { "var": ["represented"] } },
+    { "pdf": "signer_name", "value": { "if": [{ "var": ["represented"] }, { "var": ["representativeName"] }, { "var": ["name"] }] } },
+    { "pdf": "signing_day", "value": { "formatDate": [{ "var": ["signingDate"] }, "day"] } },
+    { "pdf": "signing_month", "value": { "formatDate": [{ "var": ["signingDate"] }, "month"] } },
+    { "pdf": "signing_year", "value": { "formatDate": [{ "var": ["signingDate"] }, "year"] } }
+  ],
+  "attachments": [
+    { "text": "Actul de împuternicire trecut în cerere", "when": { "var": ["represented"] } },
+    { "text": "Documentul de la fiecare autoritate care vă datorează bani, în original, emis cu cel mult 20 de zile înainte de depunere", "when": { "in": ["receivables", { "var": ["extras"] }] } }
+  ],
+  "after": [
+    { "text": "Tipăriți cererea și semnați-o la pagina 4." },
+    { "text": "Depuneți-o la registratura organului fiscal competent sau trimiteți-o prin poștă, cu scrisoare recomandată cu confirmare de primire." },
+    { "text": "Prima pagină începe cu câteva rânduri din altă anexă a ordinului. Așa este publicat formularul oficial." },
+    {
+      "text": "Adăugați de mână sediul activității sau locul unde lucrați de fapt. Procedura ANAF îl cere, dar formularul nu are rând pentru el.",
+      "when": { "in": ["business", { "var": ["situations"] }] }
+    }
+  ],
+  "unused": ["taxpayer_fax", "representative_fax", "signer_position", "office_name", "office_registration_number", "office_registration_date", "office_verifier_name", "office_verifier_badge"]
+}

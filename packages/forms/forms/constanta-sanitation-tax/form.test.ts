@@ -3,8 +3,11 @@ import { test } from 'vitest';
 import { isVisible, getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('constanta-sanitation-tax'), 'the form constanta-sanitation-tax');
 
 const typical: Data = {
   property_street: 'Mircea cel Bătrân', property_number: '10', property_floor: '3', sameAddress: 'yes',

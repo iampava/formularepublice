@@ -110,6 +110,11 @@ describe('evaluateExpression', () => {
     assert.equal(expressionSchema.safeParse({ match: ['text', '^(bucure'] }).success, false);
   });
 
+  test('length counts the characters of an answer, without the spaces around it', () => {
+    assert.equal(evaluateWithAnswers({ length: [{ var: ['vin'] }] }, { vin: ' UU1234 ' }), 6);
+    assert.equal(evaluateWithAnswers({ length: [{ var: ['vin'] }] }), 0);
+  });
+
   test('fillLines splits text over printed lines, letting them grow a little rather than drop a word', () => {
     const reasonLines: Expression = { fillLines: [{ var: ['reason'] }, [12, 12]] };
     assert.deepEqual(evaluateWithAnswers(reasonLines, { reason: 'taxa plătită de două ori' }), ['taxa plătită', 'de două ori']);

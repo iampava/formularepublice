@@ -161,7 +161,7 @@ export function compileFormSpec(
     printed: [
       ...formSpec.printed.map((printedValue): Printed => ('tick' in printedValue
         ? { tick: printedValue.tick, when: createWhen(printedValue.when) }
-        : { pdf: printedValue.pdf, get: (data) => convertToValue(evaluate(printedValue.value, data)) })),
+        : { pdf: printedValue.pdf, get: (data) => convertToValue(evaluate(printedValue.value, data)), writtenAs: printedValue.writtenAs })),
       ...checkTicks,
     ],
     unused: formSpec.unused,

@@ -1,7 +1,7 @@
 import { PDFDocument, PDFDict, PDFName, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { getAllFields, resolve } from './model';
-import { validateDate } from './validators';
+import { validateDate, type validators } from './validators';
 import type { Data, Field, Form, Layout, Target } from './types';
 
 export type Mark = { target: Target; text?: string; tick?: boolean };
@@ -31,8 +31,7 @@ export function planMarks(form: Form, data: Data): Mark[] {
     const printedValue = printedEntry.get(data);
     // Yes or no is never written out: a box to tick has its own `tick` entry.
     if (printedValue == null || typeof printedValue === 'boolean') continue;
-    // Written like a typed answer: in capitals, as the paper's own lines are.
-    const text = (Array.isArray(printedValue) ? printedValue.join(', ') : printedValue).normalize('NFC').trim().toLocaleUpperCase('ro');
+    const text = formatTypedText((Array.isArray(printedValue) ? printedValue.join(', ') : printedValue).normalize('NFC').trim(), printedEntry.writtenAs, false);
     if (text) marks.push({ target: printedEntry.pdf, text });
   }
   return marks;
@@ -156,18 +155,33 @@ function formatForPdfByCheck(
   /** The answer, trimmed and in NFC. */
   answerText: string,
 ): string {
-  switch (field.check) {
+  return formatTypedText(answerText, field.check, Boolean(field.options));
+}
+
+/**
+ * Writes typed text the way the paper expects: IBANs and phone numbers without the separators people type in them,
+ * e-mails and chosen options as they are, everything else in capitals as the paper's own lines are.
+ */
+function formatTypedText(
+  /** The text, trimmed and in NFC. */
+  typedText: string,
+  /** The check of the question the text answers, or how printed text is written. */
+  check: keyof typeof validators | undefined,
+  /** Whether the text is the value of a chosen option, which is written as it is. */
+  isChosenOption: boolean,
+): string {
+  switch (check) {
     case 'iban':
-    case 'phone': return answerText.replace(/[\s.\-()]/g, '').toUpperCase();
-    case 'email': return answerText;
+    case 'phone': return typedText.replace(/[\s.\-()]/g, '').toUpperCase();
+    case 'email': return typedText;
     case undefined:
     case 'cnp':
     case 'date':
     case 'sector':
     case 'amount':
-    case 'number': return field.options ? answerText : answerText.toLocaleUpperCase('ro');
+    case 'number': return isChosenOption ? typedText : typedText.toLocaleUpperCase('ro');
     default: {
-      const unhandledCheck = field.check satisfies never;
+      const unhandledCheck = check satisfies never;
       throw new Error(`Unhandled field check: ${String(unhandledCheck)}`);
     }
   }
