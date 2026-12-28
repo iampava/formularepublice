@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download as DownloadIcon, LoaderCircle, Paperclip } from 'lucide-react';
+import { Download as DownloadIcon, LoaderCircle } from 'lucide-react';
 import fontUrl from '@formulare/engine/font.ttf?url';
 import { getStepErrors } from '@formulare/engine/model';
 import { removeDiacritics } from '@formulare/engine/text';
@@ -25,13 +25,12 @@ interface ReviewProps {
 }
 
 export function Review({ pathScreens, onFix, children, ...props }: ReviewProps) {
-  const { form, data } = props;
+  const { data } = props;
   const problems = pathScreens.flatMap(({ stepIndex, step }) => {
     const errors = getStepErrors(step, data);
     const [firstError] = errors;
     return step.final || firstError == null ? [] : [{ stepIndex, step, errors, firstError }];
   });
-  const attachments = form.attachments(data);
   return (
     <>
       {problems.length > 0 && (
@@ -50,26 +49,6 @@ export function Review({ pathScreens, onFix, children, ...props }: ReviewProps) 
       )}
       {children}
       <Download {...props} complete={problems.length === 0} />
-      <section>
-        <h2 className="text-2xl font-semibold">Ce urmează</h2>
-        <ol className="mt-5 grid gap-4">
-          {form.after(data).map((text, i) => (
-            <li key={text} className="flex gap-4">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary font-semibold text-primary" aria-hidden>{i + 1}</span>
-              <span className="pt-1">{text}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
-      {attachments.length > 0 && (
-        <section>
-          <h2 className="text-2xl font-semibold">De pus la dosar</h2>
-          <ul className="mt-5 grid gap-3">
-            {attachments.map((text) => <li key={text} className="flex gap-3"><Paperclip className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{text}</li>)}
-          </ul>
-          <p className="mt-4 text-sm text-muted-foreground">Instituția poate cere și alte documente.</p>
-        </section>
-      )}
     </>
   );
 }

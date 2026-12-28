@@ -227,20 +227,5 @@
     { "pdf": "signing_year", "value": { "formatDate": [{ "var": ["signingDate"] }, "yearShort"] } },
     { "pdf": "signing_name", "value": { "var": ["fullName"] } }
   ],
-  "attachments": [
-    { "text": "Actul de identitate", "when": { "in": ["identity", { "var": ["papers"] }] } },
-    { "text": "Contractul pentru locul de parcare", "when": { "in": ["contract", { "var": ["papers"] }] } },
-    { "text": "Certificatul de înmatriculare", "when": { "in": ["registration", { "var": ["papers"] }] } },
-    { "text": "Contractul de comodat", "when": { "in": ["loan", { "var": ["papers"] }] } },
-    { "text": "Împuternicirea", "when": { "in": ["mandate", { "var": ["papers"] }] } },
-    { "text": { "var": ["otherPaper"] }, "when": { "in": ["other", { "var": ["papers"] }] } }
-  ],
-  "after": [
-    { "text": "Tipăriți declarația și semnați-o de două ori: lângă numele dvs. și jos, la „Semnătură a), b), c)”." },
-    {
-      "text": "DGITL Sector 6 cere ca persoanele fizice să depună declarațiile online (Conectx, Avansis Online, ROePAS sau aplicația eSector6) ori prin poștă. Adresele sunt pe taxelocale6.ro, la „Persoane fizice”."
-    },
-    { "text": "Pentru întrebări: 021 413 77 90 sau asistenta@taxelocale6.ro." }
-  ],
   "unused": ["office_number", "office_date", "home_street_continued", "signature"]
 }

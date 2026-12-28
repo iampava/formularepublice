@@ -1693,29 +1693,5 @@
     { "pdf": "paper4", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 3] }], ", "] } },
     { "pdf": "paper5", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 4] }], ", "] } },
     { "pdf": "paper6", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 5] }], ", "] } }
-  ],
-  "attachments": [
-    { "text": "Actul prin care ați obținut locuința", "when": { "!": [{ "===": [{ "var": ["origin"] }, "built"] }] } },
-    { "text": "Certificatul de performanță energetică", "when": { "!": [{ "===": [{ "var": ["origin"] }, "built"] }] } },
-    { "text": "Autorizația de construire și procesul-verbal de recepție", "when": { "===": [{ "var": ["origin"] }, "built"] } },
-    {
-      "text": "Certificatul de urbanism, memoriul justificativ și nota de regularizare a taxei. Nota privind regularizarea taxei la autorizația de construire",
-      "when": { "===": [{ "var": ["origin"] }, "built"] }
-    },
-    { "text": "Planurile sau schițele cadastrale" },
-    { "text": "Buletinele proprietarilor" },
-    { "text": "Împuternicirea și buletinul împuternicitului", "when": { "var": ["represented"] } },
-    { "text": "Actele care dovedesc scutirea sau reducerea", "when": { "===": [{ "var": ["exempt"] }, "yes"] } }
-  ],
-  "after": [
-    { "text": { "cat": ["Tipăriți declarația și semnați-o la pagina 2, la „Semnătura ", { "if": [{ "var": ["represented"] }, "împuternicitului", "contribuabilului"] }, "”."] } },
-    {
-      "text": "Pentru proprietarul fără CNP: bifați de mână ce fel de cod fiscal are și scrieți-l în căsuțele de pe prima pagină.",
-      "when": { "or": [{ "var": ["owner1_noCnp"] }, { "and": [{ "var": ["owner2Exists"] }, { "var": ["owner2_noCnp"] }] }, { "and": [{ "var": ["owner3Exists"] }, { "var": ["owner3_noCnp"] }] }] }
-    },
-    { "text": "Certificați copiile atașate: scrieți pe ele „Conform cu originalul” și semnați." },
-    { "text": "Depuneți-o la Serviciul Public de Impozite și Taxe (SPIT) Constanța, împreună cu actele de mai jos." },
-    { "text": "Termenul anunțat de SPIT este de 30 de zile de la data actului prin care ați obținut locuința. Pentru o construcție nouă, 30 de zile de la procesul-verbal de recepție finală." },
-    { "text": "Lăsați goale numărul de rol, registrul agricol, secțiunile V–VII și ultimul tabel, care este pentru organul fiscal." }
   ]
 }

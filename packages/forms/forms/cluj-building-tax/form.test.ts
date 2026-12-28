@@ -18,8 +18,3 @@ test('the four e-mail statements are ticked only by a "yes"', () => {
   assert.deepEqual(getEmailMarks(yes), ['email_changes', 'email_consent', 'email_liability', 'email_reply', 'email_reply_address']);
   assert.equal(planMarks(form, yes).find((m) => m.target === 'email_reply_address')?.text, 'Ana@example.com');
 });
-
-test('a sketch is asked only for houses', () => {
-  const hasSketch = (kind: string) => form.attachments({ kind, origin: 'bought' }).some((a) => a.startsWith('Schița'));
-  assert.deepEqual([hasSketch('house'), hasSketch('flat')], [true, false]);
-});

@@ -447,18 +447,5 @@
     { "pdf": "signing_month", "value": { "formatDate": [{ "var": ["signingDate"] }, "month"] } },
     { "pdf": "signing_year", "value": { "formatDate": [{ "var": ["signingDate"] }, "year"] } }
   ],
-  "attachments": [
-    { "text": "Actul de împuternicire trecut în cerere", "when": { "var": ["represented"] } },
-    { "text": "Documentul de la fiecare autoritate care vă datorează bani, în original, emis cu cel mult 20 de zile înainte de depunere", "when": { "in": ["receivables", { "var": ["extras"] }] } }
-  ],
-  "after": [
-    { "text": "Tipăriți cererea și semnați-o la pagina 4." },
-    { "text": "Depuneți-o la registratura organului fiscal competent sau trimiteți-o prin poștă, cu scrisoare recomandată cu confirmare de primire." },
-    { "text": "Prima pagină începe cu câteva rânduri din altă anexă a ordinului. Așa este publicat formularul oficial." },
-    {
-      "text": "Adăugați de mână sediul activității sau locul unde lucrați de fapt. Procedura ANAF îl cere, dar formularul nu are rând pentru el.",
-      "when": { "in": ["business", { "var": ["situations"] }] }
-    }
-  ],
   "unused": ["taxpayer_fax", "representative_fax", "signer_position", "office_name", "office_registration_number", "office_registration_date", "office_verifier_name", "office_verifier_badge"]
 }

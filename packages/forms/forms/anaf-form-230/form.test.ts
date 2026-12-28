@@ -75,7 +75,6 @@ test('a scholarship alone leaves the organisation section empty', () => {
   assert.equal(getTextAt(data, 'orgName'), undefined);
   assert.equal(getTextAt(data, 'orgPercent'), undefined);
   assert.deepEqual(getTicks({ ...data, alsoOrg: 'yes' }), ['org', 'scholarship']);
-  assert.equal(form.attachments(data).length, 2);
 });
 
 test('county or sector', () => {

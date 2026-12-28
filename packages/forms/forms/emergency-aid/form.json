@@ -2387,19 +2387,5 @@
       }
     }
   ],
-  "attachments": [
-    { "text": "Documente care dovedesc situația pentru care cereți ajutorul. Întrebați la DAS Iași ce acte trebuie în cazul dvs." },
-    {
-      "text": "Dovada beneficiilor sociale pe care le primiți: mandat poștal, extras de cont, decizie sau adeverință",
-      "when": { "or": [{ "in": ["romania", { "var": ["benefits"] }] }, { "in": ["abroad", { "var": ["benefits"] }] }] }
-    }
-  ],
-  "after": [
-    { "text": "Tipăriți toate cele 4 pagini și citiți-le." },
-    { "text": "Semnați la pagina 3 și la pagina 4." },
-    { "text": "Lăsați libere „Nr.” și „Data” de sus, de pe prima pagină." },
-    { "text": "Treceți ceilalți copii pe o foaie separată.", "when": { "and": [{ "var": ["isFamily"] }, { "===": [{ "var": ["childCount"] }, "more"] }] } },
-    { "text": "Direcția de Asistență Socială Iași: str. Mitropolit Varlaam nr. 54, telefon 0232 206 344." }
-  ],
   "unused": ["office_number", "office_date", "partner_idNumberDuplicate", "signature"]
 }

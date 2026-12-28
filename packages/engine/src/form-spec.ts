@@ -134,14 +134,6 @@ export const prefilledAnswerSchema = z.union([expressionSchema, z.array(expressi
  */
 export const layoutSpotNameSchema = z.string().min(1);
 
-/** Text shown, or not, depending on the answers. */
-export const conditionalTextSchema = z.strictObject({
-  /** The text. A plain string, or an expression that gives one. */
-  text: expressionSchema,
-  /** When the text applies. Default: always. */
-  when: expressionSchema.optional(),
-});
-
 /** One answer to pick. */
 export const optionSchema = z.strictObject({
   /** What is saved as the answer. Never shown. */
@@ -379,16 +371,11 @@ export const formSpecSchema = z.strictObject({
   printed: z.array(printedValueSchema),
   /** The pages kept in the download. Default: all of them. */
   pages: z.array(keptPageSchema).min(1).optional(),
-  /** Papers to bring along with the form. */
-  attachments: z.array(conditionalTextSchema),
-  /** What to do with the printed form, shown after the download. */
-  after: z.array(conditionalTextSchema),
   /** Spots in layout.json that are left blank on purpose, like "filled in by the institution". */
   unused: z.array(z.string().min(1)).optional(),
 });
 
 export type LayoutSpotName = z.infer<typeof layoutSpotNameSchema>;
-export type ConditionalText = z.infer<typeof conditionalTextSchema>;
 export type Option = z.infer<typeof optionSchema>;
 export type MultiOption = z.infer<typeof multiOptionSchema>;
 export type OptionGroup = z.infer<typeof optionGroupSchema>;

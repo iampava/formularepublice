@@ -14,7 +14,7 @@ function createFormSpec(
   /** Parts of the spec to set besides the steps. */
   overrides: Partial<FormSpec> = {},
 ): FormSpec {
-  return formSpecSchema.parse({ specVersion: 1, prepare: [], fileName: 'cerere', defaults: {}, calculations: {}, steps, printed: [], attachments: [], after: [], ...overrides });
+  return formSpecSchema.parse({ specVersion: 1, prepare: [], fileName: 'cerere', defaults: {}, calculations: {}, steps, printed: [], ...overrides });
 }
 
 const accountStep: Step = {
@@ -83,17 +83,14 @@ describe('compileFormSpec', () => {
     ]);
   });
 
-  test('defaults, file name, attachments and pages are worked out from the answers', () => {
+  test('defaults, file name and pages are worked out from the answers', () => {
     const fullForm = compileFormSpec(createFormSpec([accountStep], {
       defaults: { payment: 'bank', firstName: { cat: ['A', 'na'] } },
       fileName: { cat: ['cerere-', { var: ['lastName'] }] },
-      attachments: [{ text: 'Buletinul' }, { text: 'Extrasul de cont', when: { '===': [{ var: ['payment'] }, 'bank'] } }],
       pages: [{ page: 0 }, { page: 1, when: { var: ['accountIsMine'] } }],
     }));
     assert.deepEqual(fullForm.defaults(), { payment: 'bank', firstName: 'Ana' });
     assert.equal(fullForm.fileName({ lastName: 'Pop' }), 'cerere-Pop');
-    assert.deepEqual(fullForm.attachments({ payment: 'post' }), ['Buletinul']);
-    assert.deepEqual(fullForm.attachments({ payment: 'bank' }), ['Buletinul', 'Extrasul de cont']);
     assert.deepEqual(fullForm.pages?.({ accountIsMine: false }), [0]);
   });
 

@@ -723,7 +723,7 @@
               "type": "multi",
               "key": "papers",
               "label": "Ce documente atașați?",
-              "hint": "Le trecem pe declarație. Lista completă cerută de SPIT este pe pagina următoare.",
+              "hint": "Le trecem pe declarație.",
               "required": true,
               "options": [
                 { "value": "acquisition", "label": "Actul prin care l-ați obținut", "hint": "Contract de vânzare-cumpărare, factură sau contract de leasing" },
@@ -921,23 +921,6 @@
     { "pdf": "attachment3", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 2] }, { "at": [{ "var": ["listedPapers"] }, 6] }], ", "] } },
     { "pdf": "attachment4", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 3] }, { "at": [{ "var": ["listedPapers"] }, 7] }], ", "] } },
     { "pdf": "signer_name", "value": { "var": ["owner1_name"] } }
-  ],
-  "attachments": [
-    { "text": "Actul prin care ați obținut vehiculul, în original și copie. Pentru contractul tipizat ITL-054: 2 copii" },
-    { "text": "Cărțile de identitate ale proprietarilor" },
-    { "text": "Certificatul de căsătorie, dacă este cazul" },
-    { "text": "Cartea de identitate și certificatul de înmatriculare (talonul) ale vehiculului" },
-    { "text": "Certificatul de atestare fiscală al vânzătorului, în copie. Nu este necesar dacă ați folosit contractul tipizat ITL-054" },
-    { "text": "Certificatul dvs. de atestare fiscală, eliberat pentru cumpărarea unui vehicul" },
-    { "text": "Pentru leasing: procesul-verbal de predare-primire a vehiculului" },
-    { "text": "Documentele care dovedesc scutirea sau reducerea", "when": { "===": [{ "var": ["exempt"] }, "yes"] } },
-    { "text": "Dacă depune altcineva declarația: împuternicirea și cartea sa de identitate" }
-  ],
-  "after": [
-    { "text": "Tipăriți declarația și semnați-o la pagina 4, lângă nume." },
-    { "text": "Certificați copiile atașate: scrieți pe ele „Conform cu originalul” și semnați." },
-    { "text": "Depuneți-o la Serviciul Public de Impozite și Taxe (SPIT) Constanța, împreună cu documentele de mai jos." },
-    { "text": "Lăsați goale tabelul de pe prima pagină și „Secțiune rezervată organului fiscal”." }
   ],
   "unused": ["registration_number", "registration_date", "tax_role_number", "vehicle_register_number", "vehicle_register_date", "owner1_fax", "owner2_fax", "owner3_fax"]
 }

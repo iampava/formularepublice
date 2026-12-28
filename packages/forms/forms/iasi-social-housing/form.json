@@ -445,24 +445,5 @@
     },
     { "pdf": "paper_incomeDeclaration", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["incomeDeclaration", { "var": ["papers"] }] }, "DA", "NU"] }, null] } },
     { "pdf": "paper_incomeProof", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["incomeProof", { "var": ["papers"] }] }, "DA", "NU"] }, null] } }
-  ],
-  "attachments": [
-    { "text": "Copii după actele de identitate, ale dvs. și, dacă e cazul, ale soțului sau ale soției, cu domiciliul stabil în municipiul Iași" },
-    { "text": "Copii după actele de stare civilă (certificate de naștere, de căsătorie), ale dvs. și, dacă e cazul, ale soțului sau ale soției" },
-    {
-      "text": { "if": [{ "in": ["divorce", { "var": ["papers"] }] }, "Copie după sentința definitivă și irevocabilă de divorț", "Dacă este cazul: copie după sentința definitivă și irevocabilă de divorț"] }
-    },
-    { "text": "Declarație notarială că nu dețineți o locuință în proprietate, a dvs. și, dacă e cazul, a soțului sau a soției" },
-    { "text": "Declarație notarială privind veniturile realizate, a dvs. și a tuturor adulților din familie" },
-    { "text": "Documente care dovedesc veniturile nete declarate, din ultimele 12 luni, pentru aceleași persoane" }
-  ],
-  "after": [
-    {
-      "text": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, "Tipăriți cererea. O semnați amândoi, dvs. și soțul sau soția, în josul paginii.", "Tipăriți cererea și semnați-o în josul paginii."] }
-    },
-    { "text": "Lăsați liber numărul de înregistrare de sus. Îl completează primăria (Direcția Fond Locativ)." },
-    { "text": "Pentru punctaj se adaugă și alte acte. Criteriile sunt într-o hotărâre a Consiliului Local; întrebați la Direcția Fond Locativ." },
-    { "text": "În fiecare an, în septembrie, duceți adeverințe cu veniturile nete din ultimele 12 luni ale tuturor membrilor familiei. Termenul anual este 30 septembrie." },
-    { "text": "Anunțați schimbările (venituri, membri ai familiei, loc de muncă, stare de sănătate) și înlocuiți actele care expiră." }
   ]
 }

@@ -32,8 +32,7 @@ test('the owner of the car is not asked again when it is theirs', () => {
   assert.deepEqual(form.steps.flatMap((s) => getStepErrors(s, { ...typical, carMode: 'leased' })).map((e) => e.field.key), ['carOwnerName', 'carOwnerCode']);
 });
 
-test('the loan contract is only a paper for a borrowed car', () => {
-  assert.deepEqual(form.attachments(typical), ['Actul de identitate']);
+test('the loan contract is written among the papers for a borrowed car', () => {
   assert.equal(getTextAt({ ...typical, carMode: 'borrowed' }, 'paper2'), 'CONTRACTUL DE COMODAT');
 });
 

@@ -281,27 +281,5 @@
       "pdf": "paper_employerCertificate",
       "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["employerCertificate", { "var": ["papers"] }] }, "DA", "NU"] }, null] }
     }
-  ],
-  "attachments": [
-    { "text": "Copie după actul dvs. de identitate" },
-    { "text": "Copie după actul de identitate al soțului sau al soției", "when": { "===": [{ "var": ["married"] }, "yes"] } },
-    { "text": "Copie legalizată după certificatul dvs. de naștere" },
-    { "text": "Copie după certificatul de naștere al soțului sau al soției (nelegalizată)", "when": { "===": [{ "var": ["married"] }, "yes"] } },
-    { "text": "Certificatul de căsătorie", "when": { "===": [{ "var": ["married"] }, "yes"] } },
-    { "text": { "if": [{ "in": ["divorce", { "var": ["papers"] }] }, "Sentința definitivă și irevocabilă de divorț", "Dacă este cazul: sentința definitivă și irevocabilă de divorț"] } },
-    {
-      "text": "Declarație autentificată, a dvs. și a tuturor adulților din familie: că nu ați înstrăinat, nu ați deținut și nu dețineți o locuință în proprietate și că nu aveți altă locuință cu chirie de la stat, de la municipiul Iași sau, în Iași, de la angajator"
-    },
-    { "text": "Copie după contractul dvs. de muncă, conformă cu originalul" },
-    { "text": "Adeverință de salariat pentru dvs., cu locul de muncă în municipiul Iași" }
-  ],
-  "after": [
-    {
-      "text": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, "Tipăriți cererea. O semnați amândoi, dvs. și soțul sau soția, în josul paginii.", "Tipăriți cererea și semnați-o în josul paginii."] }
-    },
-    { "text": "Lăsați liber numărul de înregistrare de sus. Îl completează primăria (Direcția Fond Locativ)." },
-    { "text": "Pentru punctaj se adaugă și alte acte. Lista este în Anexa 2 la HCL Iași 13/2019, afișată la Direcția Fond Locativ, șos. Națională nr. 43, etajul 1." },
-    { "text": "În fiecare an trebuie să dovediți că lucrați în municipiul Iași." },
-    { "text": "Anunțați schimbările (locuință, loc de muncă, membri ai familiei, studii, venituri) și înlocuiți actele care expiră." }
   ]
 }

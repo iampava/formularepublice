@@ -2941,21 +2941,5 @@
     { "tick": "farm.yes", "when": { "and": [{ ">": [{ "count": [{ "var": ["assets"] }] }, 0] }, { "in": ["farming", { "var": ["assets"] }] }] } },
     { "pdf": "signedName", "value": { "join": [[{ "var": ["applicant_lastName"] }, { "var": ["applicant_firstName"] }], " "] } }
   ],
-  "attachments": [
-    { "text": { "if": [{ "var": ["isForSelf"] }, "Copie după actul dvs. de identitate", "Copie după actul de identitate al persoanei pentru care cereți ajutorul"] } },
-    {
-      "text": "Copii după actele de identitate sau certificatele de naștere ale celorlalți membri ai familiei",
-      "when": { "or": [{ "var": ["hasPartner"] }, { ">": [{ "var": ["childrenNumber"] }, 0] }, { ">": [{ "var": ["adultsNumber"] }, 0] }] }
-    },
-    { "text": "Acte doveditoare pentru gradul de dizabilitate", "when": { "some": [{ "var": ["disability"] }, { "!==": [{ "var": [""] }, "none"] }] } },
-    {
-      "text": "Pentru venitul minim de incluziune, DAS Iași cere și: declarație pe propria răspundere, angajament de plată, adeverințe de venit, dovada școlarizării pentru copiii de 3–16 ani, acte pentru locuință și facturi la energie",
-      "when": { "in": ["vmi", { "var": ["benefits"] }] }
-    }
-  ],
-  "after": [
-    { "text": "Citiți cererea, apoi tipăriți-o și semnați-o la pagina 10. Este o declarație pe propria răspundere." },
-    { "text": "Pe prima pagină rămâne liber rândul „Unitatea administrativ-teritorială”. Întrebați instituția dacă îl completați dvs." }
-  ],
   "unused": ["administrativeUnit"]
 }

@@ -79,19 +79,17 @@ test('the sector replaces the village in Bucharest', () => {
   assert.equal(getTextAt(data, 'owner_city'), 'BUCUREȘTI');
   assert.equal(getTextAt(data, 'owner_village_or_sector'), 'SECTOR 5');
   assert.equal(getTextAt(data, 'plot1_village_or_sector'), 'SECTOR 6');
-  assert.ok(form.after(data).some((t) => t.includes('taxelocale6.ro')));
-  assert.ok(!form.after(typical).some((t) => t.includes('taxelocale6.ro')));
 });
 
 test('the proxy signs, and is only written if there is one', () => {
   const data = { ...typical, proxy_name: 'Dan Ionescu', proxy_county: 'Iași', proxy_city: 'Miroslava', proxy_village: 'Balciu', papers: ['mandate'] };
   assert.equal(getTextAt(data, 'proxy_name'), undefined);
   assert.equal(getTextAt(data, 'signing_name'), 'ANA POPESCU');
-  assert.deepEqual(form.attachments(data), []);
+  assert.equal(getTextAt(data, 'paper1'), undefined);
   const represented = { ...data, represented: true };
   assert.equal(getTextAt(represented, 'signing_name'), 'DAN IONESCU');
   assert.equal(getTextAt(represented, 'proxy_city'), 'BALCIU, MIROSLAVA');
-  assert.deepEqual(form.attachments(represented), ['Împuternicirea']);
+  assert.equal(getTextAt(represented, 'paper1'), 'ÎMPUTERNICIREA');
 });
 
 test('e-mail only is ticked just for yes, and asked only with an address', () => {

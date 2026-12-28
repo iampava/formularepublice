@@ -326,20 +326,5 @@
     { "pdf": "papers_line3", "value": { "at": [{ "var": ["paperLines"] }, 2] } },
     { "pdf": "papers_line4", "value": { "at": [{ "var": ["paperLines"] }, 3] } }
   ],
-  "attachments": [
-    { "text": "Actul de identitate", "when": { "in": ["identity", { "var": ["papers"] }] } },
-    { "text": "Dovada plății", "when": { "in": ["payment", { "var": ["papers"] }] } },
-    { "text": "Extrasul de cont", "when": { "in": ["statement", { "var": ["papers"] }] } },
-    { "text": "Împuternicirea sau procura, în original sau copie legalizată", "when": { "in": ["mandate", { "var": ["papers"] }] } },
-    { "text": { "var": ["otherPaper"] }, "when": { "in": ["other", { "var": ["papers"] }] } }
-  ],
-  "after": [
-    { "text": "Tipăriți cererea și semnați-o de două ori: la „Semnătura” și jos, la „Am luat cunoștință”." },
-    {
-      "text": "DGITL Sector 6 cere ca persoanele fizice să depună cererile online (Conectx, Avansis Online, ROePAS sau aplicația eSector6) ori prin poștă. Adresele sunt pe taxelocale6.ro, la „Persoane fizice”."
-    },
-    { "text": "Formularul nu are rând pentru numele persoanei pe care o reprezentați. Verificați că apare în împuternicire.", "when": { "===": [{ "var": ["quality"] }, "proxy"] } },
-    { "text": "Pentru întrebări: 021 413 77 90 sau asistenta@taxelocale6.ro." }
-  ],
   "unused": ["office_number", "office_date", "office_year", "company_name", "company_code", "company_code_suffix", "company_country", "company_county", "company_postcode", "company_city", "company_village_or_sector", "company_street", "company_number", "company_building", "company_entrance", "company_floor", "company_apartment", "company_phone", "company_email", "company_representative", "home_country", "id_cip", "signature", "signature_privacy"]
 }
