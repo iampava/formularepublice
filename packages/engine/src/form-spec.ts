@@ -236,8 +236,6 @@ export const dateFieldSchema = questionBaseSchema.extend({
   format: z.enum(['boxes', 'line']).optional(),
   /** The key of another date this one cannot be before, like the end of a period and its start. */
   notBefore: answerKeySchema.optional(),
-  /** Answers this one suggests for other questions; for example the date of a contract from the date of the sale. */
-  fills: fillsSchema.optional(),
 });
 
 /** A question answered by picking one option from a dropdown, for long lists. */
