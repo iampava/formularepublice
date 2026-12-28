@@ -1,11 +1,14 @@
 import { afterEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import form from './form';
-import { applyAnswer, isVisible } from '@formulare/engine/model';
+import { applyAnswer, getOptionsFor, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form, layout } = requireValue(await loadForm('anaf-form-230'), 'the form anaf-form-230');
 
 const findField = (key: string) => getFieldByKey(form, key);
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
@@ -89,11 +92,18 @@ test("a proxy's tax ID is aligned to the right", () => {
   const [mark, ...rest] = planMarks(form, data).filter((m) => m.text === '14399840');
   assert.equal(rest.length, 0);
   assert.ok(mark != null);
-  assert.ok(typeof mark.target === 'object');
-  assert.equal(mark.target.cells, 8);
-  assert.ok(Math.abs(mark.target.x + mark.target.w - 572.3) < 0.5);
+  // The PDF writer puts text shorter than the boxes of a right-aligned spot in its last boxes.
+  assert.equal(mark.target, 'proxyTaxId');
+  const proxyBoxes = layout.proxyTaxId;
+  assert.ok(proxyBoxes != null && 'align' in proxyBoxes && proxyBoxes.align === 'right');
+  assert.ok(Math.abs(proxyBoxes.x + proxyBoxes.w - 572.3) < 0.5);
   assert.equal(getTextAt({ ...data, proxyTaxIdInput: '1800101221144' }, 'proxyTaxId'), '1800101221144');
   assert.equal(getTextAt({ special: ['none'], proxyTaxIdInput: '1800101221144' }, 'proxyTaxId'), undefined);
+});
+
+test('the year can be this one or the last one, for as long as the form lists them', () => {
+  const thisYear = new Date().getFullYear();
+  assert.deepEqual(getOptionsFor(findField('year'), {}).map((option) => option.value), [String(thisYear - 1), String(thisYear)]);
 });
 
 test('a mistyped organisation tax ID is pointed out', () => {

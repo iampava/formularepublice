@@ -18,7 +18,9 @@ export const textSpotSchema = z.strictObject({
   cells: z.int().positive().optional(),
   /** Largest text size, for low rows. */
   size: z.number().positive().optional(),
-});
+  /** For a row of boxes: `right` puts text shorter than the row in its last boxes, as papers ask for some tax IDs. Default: from the first box. */
+  align: z.literal('right').optional(),
+}).refine((textSpot) => textSpot.align == null || textSpot.cells != null, { message: 'Only a row of boxes (cells) can be aligned' });
 
 export const checkSpotSchema = z.strictObject({
   page: z.int().nonnegative(),

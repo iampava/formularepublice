@@ -6,7 +6,7 @@ import { getToday } from './dates';
 import { createMatchPattern, type Expression } from './form-spec';
 import { getBankFromIban } from './kit';
 import { fillLines } from './text';
-import { validateDate } from './validators';
+import { isCompanyTaxId, validateDate } from './validators';
 
 /** What an expression gives. */
 export type ExpressionResult = string | number | boolean | null | ExpressionResult[];
@@ -21,8 +21,11 @@ export type ExpressionScope =
 /** One operand of an operation that takes a list: the list written out, or an expression that gives one. */
 type ListOperand = Expression | Expression[];
 
-/** The regular expressions of `match`, by pattern, so each is built once. None has the `g` or `y` flag, so they keep no state between tests. */
-const matchPatternsByText = new Map<string, RegExp>();
+/**
+ * The regular expressions of `match` and `replace`, by operation and pattern, so each is built once.
+ * They keep no state between uses: `test` is only run on those without the `g` flag, and `replace` starts again from the beginning.
+ */
+const compiledPatternsByOperationAndText = new Map<string, RegExp>();
 
 /** How `formatNumber` writes a number: a decimal comma, up to 6 decimals, no exponent and no thousands mark. */
 const DECIMAL_NUMBER_FORMAT = new Intl.NumberFormat('ro-RO', { useGrouping: false, maximumFractionDigits: 6 });
@@ -104,7 +107,13 @@ export function evaluateExpression(
   }
   if ('match' in expression) {
     const [textOperand, pattern] = expression.match;
-    return getMatchPattern(pattern).test(convertToText(evaluate(textOperand)));
+    return getMatchPattern(pattern, 'match').test(convertToText(evaluate(textOperand)));
+  }
+  if ('replace' in expression) {
+    const [textOperand, pattern, replacementOperand] = expression.replace;
+    const replacementText = convertToText(evaluate(replacementOperand));
+    // A function, so that "$" in the replacement is written as it is.
+    return convertToText(evaluate(textOperand)).replace(getMatchPattern(pattern, 'replace'), () => replacementText);
   }
   if ('fillLines' in expression) {
     const [textOperand, lineLengths] = expression.fillLines;
@@ -211,6 +220,10 @@ export function evaluateExpression(
     const [textOperand, timesOperand] = expression.repeat;
     const times = convertToNumber(evaluate(timesOperand));
     return times == null || times < 0 ? null : convertToText(evaluate(textOperand)).repeat(Math.floor(times));
+  }
+  if ('isCompanyTaxId' in expression) {
+    const [taxIdOperand] = expression.isCompanyTaxId;
+    return isCompanyTaxId(convertToText(evaluate(taxIdOperand)));
   }
   if ('bankFromIban' in expression) {
     const [ibanOperand] = expression.bankFromIban;
@@ -320,6 +333,10 @@ function listOperands(
     const [textOperand] = operation.match;
     return inSameScope([textOperand]);
   }
+  if ('replace' in operation) {
+    const [textOperand, , replacementOperand] = operation.replace;
+    return inSameScope([textOperand, replacementOperand]);
+  }
   if ('fillLines' in operation) {
     const [textOperand] = operation.fillLines;
     return inSameScope([textOperand]);
@@ -347,6 +364,7 @@ function listOperands(
   if ('round' in operation) return inSameScope(operation.round);
   if ('ceil' in operation) return inSameScope(operation.ceil);
   if ('repeat' in operation) return inSameScope(operation.repeat);
+  if ('isCompanyTaxId' in operation) return inSameScope(operation.isCompanyTaxId);
   if ('bankFromIban' in operation) return inSameScope(operation.bankFromIban);
   const unhandledOperation = operation satisfies never;
   throw new Error(`Unhandled operation: ${JSON.stringify(unhandledOperation)}`);
@@ -487,14 +505,17 @@ function addMonthsToDate(
   return firstOfMonth.toISOString().slice(0, 10);
 }
 
-/** The regular expression of a `match` pattern, built the first time it is needed. */
+/** The regular expression of a `match` or `replace` pattern, built the first time it is needed. */
 function getMatchPattern(
   /** The pattern, as written in the spec. */
   pattern: string,
+  /** The operation it is for. */
+  operation: 'match' | 'replace',
 ): RegExp {
-  const cachedPattern = matchPatternsByText.get(pattern);
+  const cacheKey = `${operation}:${pattern}`;
+  const cachedPattern = compiledPatternsByOperationAndText.get(cacheKey);
   if (cachedPattern != null) return cachedPattern;
-  const matchPattern = createMatchPattern(pattern);
-  matchPatternsByText.set(pattern, matchPattern);
+  const matchPattern = createMatchPattern(pattern, operation);
+  compiledPatternsByOperationAndText.set(cacheKey, matchPattern);
   return matchPattern;
 }

@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('constanta-building-tax'), 'the form constanta-building-tax');
 
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
 

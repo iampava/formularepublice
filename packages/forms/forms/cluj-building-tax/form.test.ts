@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { compareText } from '@formulare/engine/sorting';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('cluj-building-tax'), 'the form cluj-building-tax');
 
 const getEmailMarks = (data: Data) => planMarks(form, data).map((m) => String(m.target)).filter((t) => t.startsWith('email_')).sort(compareText);
 

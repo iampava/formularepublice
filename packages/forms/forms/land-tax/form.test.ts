@@ -3,8 +3,11 @@ import { test } from 'vitest';
 import { isVisible, getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('land-tax'), 'the form land-tax');
 
 const typical: Data = {
   ...form.defaults(), owner_name: 'Ana Popescu', owner_cnp: '2900101221142', owner_idSeries: 'MZ', owner_idNumber: '123456',

@@ -90,9 +90,10 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
     const y = spot.y + 2;
     if (spot.cells && chars.length <= spot.cells) {
       const pitch = spot.w / spot.cells;
+      const firstCell = spot.align === 'right' ? spot.cells - chars.length : 0;
       chars.forEach((c, i) => {
         if (c === ' ') return;
-        page.drawText(c, { x: spot.x + pitch * (i + 0.5) - font.widthOfTextAtSize(c, full) / 2, y, size: full, font, color: INK });
+        page.drawText(c, { x: spot.x + pitch * (firstCell + i + 0.5) - font.widthOfTextAtSize(c, full) / 2, y, size: full, font, color: INK });
       });
     } else {
       // Longer than the printed boxes (or a plain line): write continuously, shrinking to fit.
