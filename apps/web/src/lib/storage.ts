@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getProgressStorageKey } from './progress-key';
 
 /**
  * What is kept in the tab. It may have been written by an older version of the site, so it is checked when read.
@@ -20,7 +21,7 @@ export function loadProgress(
   formId: string,
 ): Progress | null {
   try {
-    const savedText = sessionStorage.getItem(getStorageKey(formId));
+    const savedText = sessionStorage.getItem(getProgressStorageKey(formId));
     if (savedText == null) return null;
 
     const savedProgress = progressSchema.safeParse(JSON.parse(savedText));
@@ -34,20 +35,12 @@ export function loadProgress(
 
 export function clearProgress(formId: string) {
   try {
-    sessionStorage.removeItem(getStorageKey(formId));
+    sessionStorage.removeItem(getProgressStorageKey(formId));
   } catch { /* nothing was saved either */ }
 }
 
 export function saveProgress(formId: string, progress: Progress) {
   try {
-    sessionStorage.setItem(getStorageKey(formId), JSON.stringify(progress));
+    sessionStorage.setItem(getProgressStorageKey(formId), JSON.stringify(progress));
   } catch { /* the form still works, it just won't survive a refresh */ }
-}
-
-/** The name a form's progress is saved under. */
-function getStorageKey(
-  /** The form's folder name in packages/forms. */
-  formId: string,
-): string {
-  return `form:${formId}`;
 }
