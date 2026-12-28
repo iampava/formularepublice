@@ -1719,25 +1719,5 @@
     { "pdf": "paper7", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 6] }], ", "] } },
     { "pdf": "paper8", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 7] }], ", "] } },
     { "pdf": "paper9", "value": { "join": [[], ", "] } }
-  ],
-  "attachments": [
-    { "text": "Actul prin care ați obținut locuința", "when": { "!": [{ "===": [{ "var": ["origin"] }, "built"] }] } },
-    { "text": "Autorizația de construire și procesul-verbal de recepție", "when": { "===": [{ "var": ["origin"] }, "built"] } },
-    { "text": "Schița casei. Cu toate nivelurile și dimensiunile exterioare. Pentru o casă nouă: memoriul tehnic", "when": { "===": [{ "var": ["kind"] }, "house"] } },
-    { "text": "Certificatul de performanță energetică. Dacă ați cumpărat locuința sau ați construit-o", "when": { "!==": [{ "var": ["origin"] }, "received"] } },
-    { "text": "Buletinele celorlalți proprietari", "when": { ">": [{ "var": ["coowners"] }, 0] } },
-    { "text": "Împuternicirea, în original, și buletinul împuternicitului", "when": { "var": ["represented"] } },
-    { "text": "Formularul „Anexă la ITL-001 – model 2016”. Cerut dacă aveți rezidența în alt stat din Uniunea Europeană", "when": { "===": [{ "var": ["owner1_lives"] }, "abroad"] } },
-    { "text": "Actele care dovedesc scutirea sau reducerea", "when": { "===": [{ "var": ["exempt"] }, "yes"] } }
-  ],
-  "after": [
-    { "text": { "cat": ["Tipăriți declarația și semnați-o la sfârșitul paginii 2, la „Semnătura ", { "if": [{ "var": ["represented"] }, "împuternicitului", "contribuabilului"] }, "”."] } },
-    {
-      "text": "Pentru proprietarul fără CNP: bifați de mână ce fel de cod fiscal are și scrieți-l în căsuțele de pe prima pagină.",
-      "when": { "or": [{ "var": ["owner1_noCnp"] }, { "and": [{ "var": ["owner2Exists"] }, { "var": ["owner2_noCnp"] }] }, { "and": [{ "var": ["owner3Exists"] }, { "var": ["owner3_noCnp"] }] }] }
-    },
-    { "text": "Certificați copiile atașate: scrieți pe ele „Conform cu originalul” și semnați." },
-    { "text": "Depuneți-o la Primăria Cluj-Napoca, împreună cu actele de mai jos." },
-    { "text": "Lăsați goale numărul de rol, registrul agricol, secțiunile V–VII și ultimul tabel, care este pentru organul fiscal." }
   ]
 }

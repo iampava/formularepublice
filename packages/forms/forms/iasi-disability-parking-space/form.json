@@ -112,37 +112,6 @@
       ]
     },
     {
-      "group": "Mașina",
-      "title": "A cui este mașina?",
-      "intro": "Nu se scrie în cerere. Vă ajută să aflați ce acte trebuie să puneți la dosar.",
-      "sections": [
-        {
-          "fields": [
-            {
-              "type": "choice",
-              "key": "car",
-              "label": "Proprietarul mașinii este",
-              "required": true,
-              "options": [
-                { "value": "person", "label": "Persoana cu dizabilitate" },
-                { "value": "spouse", "label": "Soțul sau soția persoanei cu dizabilitate" },
-                { "value": "family", "label": "Părintele, copilul, fratele sau sora persoanei cu dizabilitate" },
-                { "value": "unknown", "label": "Altcineva sau nu știu încă" }
-              ]
-            },
-            {
-              "type": "choice",
-              "key": "carSameAddress",
-              "label": "Puteți dovedi că proprietarul mașinii locuiește la aceeași adresă cu persoana cu dizabilitate sau cu reprezentantul ei legal?",
-              "show": { "in": [{ "var": ["car"] }, ["spouse", "family"]] },
-              "required": true,
-              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu" }]
-            }
-          ]
-        }
-      ]
-    },
-    {
       "group": "Gata",
       "title": "Descărcați cererea",
       "final": true,
@@ -168,47 +137,6 @@
         ]
       }
     }
-  ],
-  "attachments": [
-    { "text": "Buletinul dvs.", "when": { "===": [{ "var": ["relation"] }, "self"] } },
-    { "text": "Buletinul persoanei cu dizabilitate sau, pentru un copil, certificatul de naștere", "when": { "!": [{ "===": [{ "var": ["relation"] }, "self"] }] } },
-    { "text": "Buletinul reprezentantului legal sau al asistentului maternal și documentul care arată această calitate", "when": { "!": [{ "===": [{ "var": ["relation"] }, "self"] }] } },
-    { "text": "Certificatul de încadrare în grad de handicap, valabil" },
-    { "text": "2 fotografii color recente, tip buletin, ale persoanei cu dizabilitate" },
-    { "text": "Contractul de proprietate sau actul pe baza căruia dețineți locuința" },
-    { "text": "Copii după certificatul de înmatriculare, ITP și RCA. Mașina trebuie să aibă sub 3,5 tone și sub 5,2 m lungime" },
-    { "text": "Cartea de identitate a mașinii" },
-    { "text": "Buletinul proprietarului mașinii", "when": { "!==": [{ "var": ["car"] }, "person"] } },
-    { "text": "Declarație la notar că mașina este folosită și pentru persoana cu dizabilitate" },
-    { "text": "Certificatul de căsătorie", "when": { "===": [{ "var": ["car"] }, "spouse"] } },
-    { "text": "Certificatul de naștere care arată rudenia cu proprietarul mașinii", "when": { "===": [{ "var": ["car"] }, "family"] } },
-    {
-      "text": "Certificatul de căsătorie, dacă mașina este a soțului sau a soției persoanei cu dizabilitate",
-      "when": { "!": [{ "and": [{ "filled": [{ "var": ["car"] }] }, { "!==": [{ "var": ["car"] }, "unknown"] }] }] }
-    },
-    {
-      "text": "Certificatul de naștere, dacă mașina este a unui părinte, copil, frate sau a unei surori",
-      "when": { "!": [{ "and": [{ "filled": [{ "var": ["car"] }] }, { "!==": [{ "var": ["car"] }, "unknown"] }] }] }
-    },
-    { "text": "Contract de comodat autentificat pentru folosirea mașinii", "when": { "and": [{ "in": [{ "var": ["car"] }, ["spouse", "family"]] }, { "===": [{ "var": ["carSameAddress"] }, "no"] }] } },
-    {
-      "text": "Contract de comodat autentificat pentru folosirea mașinii, dacă nu puteți dovedi că locuiți la aceeași adresă cu proprietarul ei, rudă a persoanei cu dizabilitate",
-      "when": {
-        "!": [
-          {
-            "or": [
-              { "and": [{ "in": [{ "var": ["car"] }, ["spouse", "family"]] }, { "===": [{ "var": ["carSameAddress"] }, "yes"] }] },
-              { "===": [{ "var": ["car"] }, "person"] },
-              { "and": [{ "in": [{ "var": ["car"] }, ["spouse", "family"]] }, { "===": [{ "var": ["carSameAddress"] }, "no"] }] }
-            ]
-          }
-        ]
-      }
-    }
-  ],
-  "after": [
-    { "text": "Tipăriți cererea și semnați-o. Cuvintele tăiate cu o linie sunt cele care nu vi se potrivesc." },
-    { "text": "Depuneți-o la Serviciul Administrare Parcări din Primăria Iași, împreună cu actele de mai jos." }
   ],
   "unused": ["separator_line", "signature"]
 }

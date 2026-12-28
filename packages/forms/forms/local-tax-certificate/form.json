@@ -349,11 +349,5 @@
     { "pdf": "quality_heir", "value": { "if": [{ "===": [{ "var": ["quality"] }, "heir"] }, { "repeat": ["—", 5] }, null] } },
     { "pdf": "proof_document", "value": { "if": [{ "var": ["actsForOthers"] }, { "var": ["mandateDocument"] }, { "filled": [{ "var": ["quality"] }] }, { "var": ["ownershipDocument"] }, null] } }
   ],
-  "attachments": [{ "text": "Copia actului de deces al titularului", "when": { "===": [{ "var": ["quality"] }, "heir"] } }],
-  "after": [
-    { "text": "Tipăriți cererea și semnați-o pe prima pagină. A doua pagină conține doar notele formularului." },
-    { "text": "Depuneți-o la biroul de taxe și impozite locale al primăriei." },
-    { "text": "Formularul nu are rând pentru numele persoanei pe care o reprezentați. Spuneți-l când depuneți cererea.", "when": { "===": [{ "var": ["quality"] }, "proxy"] } }
-  ],
   "unused": ["office_number", "office_date", "signature"]
 }

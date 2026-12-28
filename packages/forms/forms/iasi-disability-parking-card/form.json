@@ -615,24 +615,5 @@
     { "pdf": "representative_act", "value": { "if": [{ ">": [{ "length": [{ "var": ["actText"] }] }, 13] }, "*", { "var": ["actText"] }] } },
     { "pdf": "representative_act_note", "value": { "if": [{ ">": [{ "length": [{ "var": ["actText"] }] }, 13] }, { "cat": ["* actul: ", { "var": ["actText"] }] }, null] } }
   ],
-  "attachments": [
-    { "text": "O fotografie 3/4 cm, tip buletin, a persoanei cu dizabilitate" },
-    { "text": "Copie după certificatul de încadrare în grad de handicap" },
-    { "text": "Copie după actul de identitate al persoanei cu dizabilitate sau, pentru un copil, după certificatul de naștere", "when": { "===": [{ "var": ["applyingFor"] }, "other"] } },
-    { "text": "Copie după actul de identitate", "when": { "!": [{ "===": [{ "var": ["applyingFor"] }, "other"] }] } }
-  ],
-  "after": [
-    { "text": "Tipăriți cererea și semnați-o." },
-    { "text": "Depuneți-o la Serviciul Administrare Parcări din Primăria Iași, împreună cu actele de mai jos." },
-    {
-      "text": {
-        "cat": [
-          "Luați la dvs. originalele: actul de identitate și certificatul de încadrare în grad de handicap",
-          { "if": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, ", plus buletinul dvs. și actul de reprezentare", ""] },
-          ". Dacă trimiteți cererea electronic, le arătați când ridicați cardul."
-        ]
-      }
-    }
-  ],
   "unused": ["office_registration_number", "office_registration_date", "person_city_rest", "representative_city_rest", "signature"]
 }

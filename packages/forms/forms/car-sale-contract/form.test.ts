@@ -67,11 +67,9 @@ test('a company gives its own name and code, and who signs for it', () => {
   assert.equal(getTextAt(company, 'buyer_name'), 'ION IONESCU');
 });
 
-test('an heir sells as an heir and brings the proof', () => {
+test('an heir is written as MOȘTENITOR', () => {
   const heir = { ...typical, seller_isHeir: true };
   assert.equal(getTextAt(heir, 'seller_role'), 'MOȘTENITOR');
-  assert.equal(form.attachments(heir).length, 1);
-  assert.deepEqual(form.attachments(typical), []);
 });
 
 test('a trailer has a mass in tonnes instead of an engine', () => {

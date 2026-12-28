@@ -115,16 +115,5 @@
   "printed": [
     { "tick": "garage_box", "when": { "filled": [{ "var": ["garage"] }] } }
   ],
-  "attachments": [
-    { "text": "Cartea de identitate" },
-    { "text": "Certificatul de înmatriculare, față și verso, cu ITP valabil" },
-    { "text": "Dacă este mașină de serviciu folosită permanent de dvs.: adeverință de la angajator" },
-    { "text": "Dacă mașina este bun comun al soților: certificatul de căsătorie" },
-    { "text": "Pentru persoane cu dizabilități sau reprezentanții lor legali: certificatul de încadrare în grad de handicap" }
-  ],
-  "after": [
-    { "text": "Tipăriți ambele pagini și semnați pe pagina 2." },
-    { "text": "Depuneți-o la registratura primăriei, pe str. Moților, sau la o primărie de cartier. Cererea se poate face și online, pe site-ul primăriei." }
-  ],
   "unused": ["office_number", "office_date", "office_number_2", "office_date_2", "signature"]
 }

@@ -1838,33 +1838,5 @@
     { "pdf": "paper6", "value": { "at": [{ "var": ["listedPapers"] }, 5] } },
     { "pdf": "signing_name", "value": { "if": [{ "var": ["represented"] }, { "var": ["proxy_name"] }, { "var": ["owner_name"] }] } }
   ],
-  "attachments": [
-    { "text": "Copie după actul de identitate", "when": { "in": ["identity", { "var": ["papers"] }] } },
-    { "text": "Copie după actul terenului", "when": { "in": ["document", { "var": ["papers"] }] } },
-    { "text": "Copie după fișa bunului imobil", "when": { "in": ["cadastre", { "var": ["papers"] }] } },
-    { "text": "Împuternicirea", "when": { "in": ["mandate", { "var": ["papers"] }] } },
-    { "text": "Copie după actele pentru scutire sau reducere", "when": { "in": ["relief", { "var": ["papers"] }] } },
-    { "text": { "var": ["otherPaper"] }, "when": { "in": ["other", { "var": ["papers"] }] } }
-  ],
-  "after": [
-    { "text": "Tipăriți declarația și semnați-o jos, în dreapta. Variantele alese de dvs. sunt subliniate în text." },
-    { "text": "Depuneți-o la biroul de taxe și impozite locale din localitatea în care se află terenul." },
-    { "text": "Declarația se depune în 30 de zile de la data la care ați dobândit terenul.", "when": { "===": [{ "var": ["plot1_how"] }, "acquired"] } },
-    { "text": "Rangul localității și zona au rămas goale în tabel. Dacă nu le știți, întrebați la ghișeu." },
-    {
-      "text": "A rămas gol și dacă terenul este intravilan (I) sau extravilan (E). Scrie de obicei în actul terenului.",
-      "when": {
-        "or": [
-          { "===": [{ "var": ["plot1_inside"] }, "unknown"] },
-          { "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_inside"] }, "unknown"] }] },
-          { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_inside"] }, "unknown"] }] }
-        ]
-      }
-    },
-    {
-      "text": "Sectorul 6 are pe site-ul taxelocale6.ro propria variantă a acestui formular, din 2026. Întrebați dacă o acceptă și pe aceasta: 021 413 77 90.",
-      "when": { "and": [{ "var": ["plot1InBucharest"] }, { "===": [{ "var": ["plot1_sector"] }, "6"] }] }
-    }
-  ],
   "unused": ["office_number", "office_clerk", "signature", "owner_country", "proxy_fax", "paper7", "paper8", "paper9", "row1_locality_rank", "row1_zone", "row2_locality_rank", "row2_zone", "row3_locality_rank", "row3_zone", "plot4_since_day", "plot4_since_month", "plot4_since_year", "plot4_document_number", "plot4_document_day", "plot4_document_month", "plot4_document_year", "plot4_city", "plot4_village_or_sector", "plot4_street", "plot4_number", "plot4_register_type", "plot4_register_volume", "plot4_register_position", "plot4_share", "plot4_co_owners", "row4_parcel", "row4_inside", "row4_locality_rank", "row4_zone", "row4_area_buildings", "row4_area_arable", "row4_area_pasture", "row4_area_hayfield", "row4_area_vineyard_bearing", "row4_area_vineyard_young", "row4_area_orchard_bearing", "row4_area_orchard_young", "row4_area_forest_young", "row4_area_forest_old", "row4_area_water_fish", "row4_area_water_other", "row4_area_road_free", "row4_area_road_occupied", "row4_area_unproductive", "plot5_since_day", "plot5_since_month", "plot5_since_year", "plot5_document_number", "plot5_document_day", "plot5_document_month", "plot5_document_year", "plot5_city", "plot5_village_or_sector", "plot5_street", "plot5_number", "plot5_register_type", "plot5_register_volume", "plot5_register_position", "plot5_share", "plot5_co_owners", "row5_parcel", "row5_inside", "row5_locality_rank", "row5_zone", "row5_area_buildings", "row5_area_arable", "row5_area_pasture", "row5_area_hayfield", "row5_area_vineyard_bearing", "row5_area_vineyard_young", "row5_area_orchard_bearing", "row5_area_orchard_young", "row5_area_forest_young", "row5_area_forest_old", "row5_area_water_fish", "row5_area_water_other", "row5_area_road_free", "row5_area_road_occupied", "row5_area_unproductive"]
 }

@@ -517,20 +517,5 @@
     },
     { "pdf": "signer_name", "value": { "if": [{ "var": ["represented"] }, { "var": ["representativeName"] }, { "var": ["name"] }] } }
   ],
-  "attachments": [
-    { "text": "Cărțile de identitate" },
-    { "text": "Certificatele de naștere, unde este cazul" },
-    { "text": "Împuternicirea și cartea de identitate a împuternicitului", "when": { "var": ["represented"] } },
-    {
-      "text": "Dacă declarați mai puține persoane decât înainte: o dovadă, de exemplu adeverința asociației de proprietari cu persoanele care locuiesc efectiv acolo, contractul de închiriere înregistrat, dovada că taxa se plătește în altă localitate sau certificatul de deces"
-    },
-    { "text": "Pentru documentele într-o limbă străină: traducerea certificată în română" }
-  ],
-  "after": [
-    { "text": "Tipăriți declarația și semnați-o jos, în stânga." },
-    { "text": "Scrieți pe o foaie separată numele, CNP-ul și legătura cu proprietarul pentru persoanele care nu au încăput în tabel.", "when": { "===": [{ "var": ["count"] }, "more"] } },
-    { "text": "Depuneți-o la Serviciul Public de Impozite și Taxe (SPIT) Constanța, împreună cu documentele de mai jos." },
-    { "text": "Lăsați goală partea B. Este pentru firme." }
-  ],
   "unused": ["declarant_company_id", "signature"]
 }

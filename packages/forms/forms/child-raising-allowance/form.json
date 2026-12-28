@@ -2456,34 +2456,5 @@
       "when": { "and": [{ "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { ">": [{ "count": [{ "var": ["partner_rare"] }] }, 0] }] }, { "in": ["receivesBenefit", { "var": ["partner_rare"] }] }] }
     },
     { "pdf": "Text151", "value": { "if": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "formatDate": [{ "var": ["signedOn"] }, "DD.MM.YYYY"] }, null] } }
-  ],
-  "attachments": [
-    {
-      "text": "Adeverință privind situația profesională, de la unitatea școlară, angajator sau organele competente",
-      "when": { "some": [{ "var": ["occupation"] }, { "in": [{ "var": [""] }, ["pupil", "student", "employee", "unemployed", "pensioner"]] }] }
-    },
-    { "text": "Adeverință de la angajator pentru cele 12 luni lucrate, cu CUI-ul pentru România", "when": { "===": [{ "var": ["work_worked"] }, "yes"] } },
-    {
-      "text": "Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință",
-      "when": { "if": [{ "var": ["isNotSelf"] }, { "===": [{ "var": ["beneficiary_disability"] }, "yes"] }, { "and": [{ "var": ["isCopiedToC"] }, { "===": [{ "var": ["disability_copy"] }, "yes"] }] }] }
-    },
-    { "text": "Copie după certificatul de încadrare în grad de handicap pentru copilul 1", "when": { "and": [{ "===": [{ "var": ["child1_disability"] }, "yes"] }] } },
-    {
-      "text": "Copie după certificatul de încadrare în grad de handicap pentru copilul 2",
-      "when": { "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] }, { "===": [{ "var": ["child2_disability"] }, "yes"] }] }
-    },
-    {
-      "text": "Copie după certificatul de încadrare în grad de handicap pentru copilul 3",
-      "when": { "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] }, { "===": [{ "var": ["child3_disability"] }, "yes"] }] }
-    },
-    {
-      "text": "Copie după certificatul de încadrare în grad de handicap pentru copilul 4",
-      "when": { "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] }, { "===": [{ "var": ["child4_disability"] }, "yes"] }] }
-    }
-  ],
-  "after": [
-    { "text": "Tipăriți cererea și semnați-o la pagina 4." },
-    { "text": "Celălalt părinte semnează declarația de la pagina 5.", "when": { "===": [{ "var": ["partnerDeclares"] }, "yes"] } },
-    { "text": "Lăsați liberă caseta „Certificare primar” de pe prima pagină." }
   ]
 }

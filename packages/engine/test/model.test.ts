@@ -4,7 +4,7 @@ import { keepFittingAnswers } from '../src/model';
 import type { Form } from '../src/types';
 
 const form: Form = {
-  prepare: [], fileName: () => '', defaults: () => ({}), attachments: () => [], after: () => [],
+  prepare: [], fileName: () => '', defaults: () => ({}),
   steps: [{ group: '', title: '', sections: [{ fields: [
     { key: 'name', label: 'Name' },
     { key: 'papers', label: 'Papers', type: 'multi', options: [] },

@@ -95,10 +95,6 @@ export const formSchema = z.strictObject({
   steps: z.array(stepSchema),
   /** Pages to keep in the download, from 0. Default: all of them. */
   pages: createFunctionSchema<(data: Data) => number[]>().optional(),
-  /** Papers the form itself asks for. */
-  attachments: createFunctionSchema<(data: Data) => string[]>(),
-  /** What to do with the printed form. */
-  after: createFunctionSchema<(data: Data) => string[]>(),
   /** What to put on the paper besides the answers themselves. */
   printed: z.array(printedSchema).optional(),
   /** layout.json names left blank on purpose, e.g. "filled in by the institution". */

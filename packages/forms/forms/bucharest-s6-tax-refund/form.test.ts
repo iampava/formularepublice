@@ -51,8 +51,3 @@ test('one tap copies the home address', () => {
   assert.deepEqual(quick.set(typical), { postalAddress: 'Strada Florilor nr. 10, sector 6, București' });
   assert.deepEqual(quick.set({ ...typical, home_county: 'Ilfov', home_city: 'Bragadiru', home_sector: '6' }), { postalAddress: 'Strada Florilor nr. 10, Bragadiru, jud. Ilfov' });
 });
-
-test('the mandate is a paper only for someone acting for another person', () => {
-  assert.equal(form.attachments(typical).length, 2);
-  assert.equal(form.attachments({ ...typical, quality: 'proxy' }).length, 3);
-});

@@ -883,24 +883,5 @@
     { "pdf": "price", "value": { "amountInFigures": [{ "var": ["price"] }] } },
     { "pdf": "price_words", "value": { "amountInWords": [{ "var": ["price"] }] } }
   ],
-  "attachments": [
-    {
-      "text": "Certificatul de moștenitor sau, dacă nu există, sentința judecătorească",
-      "when": { "and": [{ "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] }, { "var": ["seller_isHeir"] }] }
-    },
-    { "text": "Anexele contractului", "when": { "===": [{ "var": ["annexes"] }, "yes"] } }
-  ],
-  "after": [
-    { "text": "Tipăriți contractul: un original și copii. Formularul prevede copii numerotate de la 1 la 4. Întrebați la taxe locale de câte aveți nevoie." },
-    {
-      "text": "Citiți punctul 5 înainte să semnați. Vânzătorul declară acolo că vehiculul este al lui, liber de sarcini, că l-a predat cu chei și acte și că a primit banii. Cumpărătorul declară că le-a primit și că a plătit."
-    },
-    { "text": "Semnați amândoi, fiecare în dreptul său. Doar pe copii, semnați și în dreapta jos, sub „Conform cu originalul”." },
-    {
-      "text": "Nu scrieți în casetele A, B, C și D. Pe A și B le completează biroul de taxe locale al vânzătorului, pe C și D cel al cumpărătorului. În B și D confirmă că vânzătorul, respectiv cumpărătorul, nu are datorii."
-    },
-    { "text": "Originalul rămâne la cumpărător. O copie însoțește declarația lui de impunere, iar alta se depune la serviciul de înmatriculări." },
-    { "text": "Cumpărătorul trebuie să treacă vehiculul pe numele său în cel mult 90 de zile de la data contractului." }
-  ],
   "unused": ["office_a_number", "office_a_date", "office_a_year", "office_a_role_number", "office_a_original", "office_a_copy", "office_b_first_name", "office_b_last_name", "office_b_position", "office_c_siruta", "office_c_address", "office_c_number", "office_c_date", "office_c_year", "office_c_role_number", "office_d_first_name", "office_d_last_name", "office_d_position", "signature_seller", "signature_buyer", "copy_signature_seller", "copy_signature_buyer"]
 }

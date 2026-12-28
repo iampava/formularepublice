@@ -16,20 +16,13 @@ test('the applicant is always on the first row', () => {
   assert.equal(getTextAt(married, 'spouse_name'), 'ION POPESCU');
 });
 
-test('nothing about a spouse is written or listed for someone who is not married', () => {
+test('nothing about a spouse is written for someone who is not married', () => {
   const data = { ...married, married: 'no' };
   assert.equal(getTextAt(data, 'spouse_name'), undefined);
   assert.equal(getTextAt(data, 'paper_spouseIdentity'), 'NU');
   assert.equal(getTextAt(data, 'paper_identity'), 'DA');
-  assert.ok(!form.attachments(data).some((a) => /soțului sau al soției|căsătorie/.test(a)));
-  assert.equal(form.attachments(married).length, form.attachments(data).length + 3);
 });
 
 test('ticks that no longer apply do not count as an answer', () => {
   assert.equal(getTextAt({ ...single, papers: ['marriage'] }, 'paper_identity'), undefined);
-});
-
-test('the divorce ruling is needed only where applicable', () => {
-  assert.ok(form.attachments(single).some((a) => a.startsWith('Dacă este cazul: ')));
-  assert.ok(form.attachments({ ...single, papers: ['divorce'] }).includes('Sentința definitivă și irevocabilă de divorț'));
 });

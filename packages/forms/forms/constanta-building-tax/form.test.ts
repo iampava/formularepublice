@@ -13,7 +13,6 @@ const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m)
 test('even the longest list of papers fits on the six lines', () => {
   const papers = ['reception', 'building', 'plan', 'ids', 'mandate', 'exemption'];
   assert.equal(getTextAt({ origin: 'built', represented: true, exempt: 'yes', papers }, 'paper6'), 'ACTE PENTRU SCUTIRE/REDUCERE');
-  assert.deepEqual(form.attachments({ origin: 'built' }).length, 4);
 });
 
 test('the home is in Constanța', () => {

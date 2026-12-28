@@ -479,39 +479,5 @@
     { "pdf": "annexTaxId", "value": { "if": [{ "in": ["split", { "var": ["special"] }] }, { "if": [{ "in": ["nif", { "var": ["special"] }] }, { "var": ["nif"] }, { "var": ["cnp"] }] }, null] } }
   ],
   "pages": [{ "page": 0 }, { "page": 1, "when": { "in": ["split", { "var": ["special"] }] } }],
-  "attachments": [
-    { "text": "Copie după contractul de bursă, cu mențiunea „conform cu originalul”", "when": { "in": ["scholarship", { "var": ["special"] }] } },
-    { "text": "Copii după documentele de plată a bursei, cu mențiunea „conform cu originalul”", "when": { "in": ["scholarship", { "var": ["special"] }] } }
-  ],
-  "after": [
-    {
-      "text": {
-        "if": [
-          { "in": ["split", { "var": ["special"] }] },
-          "Tipăriți ambele pagini, în două exemplare: unul se depune, celălalt rămâne la dvs.",
-          "Tipăriți cererea în două exemplare: unul se depune, celălalt rămâne la dvs."
-        ]
-      }
-    },
-    {
-      "text": {
-        "if": [
-          { "in": ["proxy", { "var": ["special"] }] },
-          "Semnătura împuternicitului are caseta ei, separată de „Semnătură contribuabil”.",
-          { "cat": ["Semnați în caseta „Semnătură contribuabil”", { "if": [{ "in": ["split", { "var": ["special"] }] }, ", pe fiecare pagină", ""] }, "."] }
-        ]
-      }
-    },
-    {
-      "text": {
-        "cat": [
-          "Depuneți originalul la ANAF, la registratură sau prin poștă, cu confirmare de primire",
-          { "if": [{ "and": [{ "var": ["isSingle"] }, { "!": [{ "in": ["scholarship", { "var": ["special"] }] }] }] }, ". Îl puteți da și direct organizației pe care o susțineți", ""] },
-          "."
-        ]
-      }
-    },
-    { "text": { "cat": ["Termenul este 25 mai ", { "+": [{ "var": ["year"] }, 1] }, " inclusiv."] }, "when": { "var": ["year"] } }
-  ],
   "unused": ["fax", "proxyFax", "taxpayerSignature", "proxySignature", "annexTaxpayerSignature", "annexProxySignature", "officeNumber", "officeDate", "annexScholarship", "annexScholarshipContract", "annexScholarshipAmount", "annexScholarshipPayments"]
 }

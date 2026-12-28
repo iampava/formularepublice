@@ -61,7 +61,6 @@ test('more people than rows: the exact number is written and all rows are used',
   assert.equal(getTextAt(data, 'person_count'), '6');
   assert.equal(getTextAt(data, 'person4_name'), 'B');
   assert.equal(isFieldVisible(data, 'person4_name'), false);
-  assert.ok(form.after(data).some((t) => t.includes('foaie separată')));
 });
 
 test('a representative signs, but the declaration keeps the taxpayer\'s data', () => {

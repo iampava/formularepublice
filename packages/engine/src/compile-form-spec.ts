@@ -2,7 +2,7 @@
 // This lets forms move to the spec one at a time. Once every form has moved, the website can read the spec directly.
 import { formatAmount } from './amounts';
 import { convertToText, evaluateExpression, findVariableReads, isTruthy, type ExpressionResult } from './expression';
-import type { ConditionalText, Expression, FormSpec, MultiOption, Option, OptionGroup, Field as SpecField } from './form-spec';
+import type { Expression, FormSpec, MultiOption, Option, OptionGroup, Field as SpecField } from './form-spec';
 import { getAllFields, resolve } from './model';
 import { requireValue } from './required';
 import type { Data, Field, Form, Option as FormOption, Printed, Step, Value, When } from './types';
@@ -174,8 +174,6 @@ export function compileFormSpec(
     ])),
     steps,
     pages: keptPages && ((data) => keptPages.filter((keptPage) => keptPage.when === undefined || isTruthy(evaluate(keptPage.when, data))).map((keptPage) => keptPage.page)),
-    attachments: (data) => selectTexts(formSpec.attachments, (expression) => evaluate(expression, data)),
-    after: (data) => selectTexts(formSpec.after, (expression) => evaluate(expression, data)),
     printed: [
       ...formSpec.printed.map((printedValue): Printed => ('tick' in printedValue
         ? { tick: printedValue.tick, when: createWhen(printedValue.when) }
@@ -364,19 +362,6 @@ function convertToValue(
   return result.map(convertToText);
 }
 
-/** The texts whose condition holds, worked out, leaving out the empty ones. */
-function selectTexts(
-  /** The texts, each with an optional condition. */
-  conditionalTexts: ConditionalText[],
-  /** Works out an expression against the answers. */
-  evaluate: (expression: Expression) => ExpressionResult,
-): string[] {
-  return conditionalTexts
-    .filter((conditionalText) => conditionalText.when === undefined || isTruthy(evaluate(conditionalText.when)))
-    .map((conditionalText) => convertToText(evaluate(conditionalText.text)))
-    .filter((text) => text !== '');
-}
-
 /** Every expression in a form spec that is worked out against the answers, with where it is. Defaults are left out: they are worked out before anything is answered. */
 function listExpressions(
   /** The form spec. */
@@ -410,11 +395,5 @@ function listExpressions(
     else addExpression(`printed.${printedValue.pdf}.value`, printedValue.value);
   }
   for (const keptPage of formSpec.pages ?? []) addExpression(`pages.${keptPage.page}.when`, keptPage.when);
-  for (const [listName, conditionalTexts] of [['attachments', formSpec.attachments], ['after', formSpec.after]] as const) {
-    for (const [index, conditionalText] of conditionalTexts.entries()) {
-      addExpression(`${listName}.${index}.text`, conditionalText.text);
-      addExpression(`${listName}.${index}.when`, conditionalText.when);
-    }
-  }
   return placedExpressions;
 }

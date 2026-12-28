@@ -21,7 +21,7 @@ const fields = Object.entries(layout).map(([key, spot]): Field => ('check' in sp
   ? { key, label: key, type: 'choice', options: [{ value: 'x', label: 'x', pdf: key }] }
   : { key, label: key, pdf: key }));
 const data = Object.fromEntries(Object.entries(layout).map(([key, spot]) => [key, 'check' in spot ? 'x' : 'Șț'.repeat(20).slice(0, spot.cells ?? 6)]));
-const form: Form = { prepare: [], fileName: () => '', defaults: () => ({}), attachments: () => [], after: () => [], steps: [{ group: '', title: '', sections: [{ fields }] }] };
+const form: Form = { prepare: [], fileName: () => '', defaults: () => ({}), steps: [{ group: '', title: '', sections: [{ fields }] }] };
 
 // The engine's imports have no file extensions, so it needs Vite to load.
 const vite = await createServer({ root: join(ROOT, 'packages/importer'), configFile: false, logLevel: 'error', appType: 'custom', server: { middlewareMode: true, ws: false } });
