@@ -84,6 +84,8 @@ export const expressionSchema = z.union([
   // [isoDate, format]
   z.strictObject({ get formatDate() { return z.tuple([expressionSchema, dateFormatSchema]); } }),
   z.strictObject({ get parseAmount() { return createUnaryOperandsSchema(); } }),
+  // [number]: written as amounts are on Romanian papers, like "2500" or "2500,50", for an amount inside a sentence
+  z.strictObject({ get formatAmount() { return createUnaryOperandsSchema(); } }),
   // [number]: written with a decimal comma and up to 6 decimals, like "0,75" for a mass in tonnes. A number printed as it is gets the 2 decimals of an amount instead
   z.strictObject({ get formatNumber() { return createUnaryOperandsSchema(); } }),
   // [amount]: a typed amount of lei in words, like "douăsprezece mii cinci sute de lei", as contracts want it; `null` when it is not an amount, or from a billion up
@@ -96,6 +98,8 @@ export const expressionSchema = z.union([
   z.strictObject({ get repeat() { return createBinaryOperandsSchema(); } }),
   // [taxId]: whether a Romanian company's tax ID (CUI/CIF) has the right check digit, typed with or without "RO" and spaces
   z.strictObject({ get isCompanyTaxId() { return createUnaryOperandsSchema(); } }),
+  // [cnp]: the date of birth in a valid CNP, as an ISO date, for people born from 1900 to 2099; `null` for any other CNP
+  z.strictObject({ get birthDateFromCnp() { return createUnaryOperandsSchema(); } }),
   // [iban]: the bank's name, or "" for a bank we do not know, so a suggestion made from an earlier IBAN is cleared
   z.strictObject({ get bankFromIban() { return createUnaryOperandsSchema(); } }),
 ]);
@@ -204,6 +208,8 @@ const questionBaseSchema = fieldBaseSchema.extend({
   required: expressionSchema.optional(),
   /** Work the answer out instead of asking, in some cases. */
   calculate: calculateSchema.optional(),
+  /** Answers this one suggests for other questions; for example the bank's name from an IBAN, or the size of the family from the number of children. */
+  fills: fillsSchema.optional(),
 });
 
 /** A question answered by typing. */
@@ -219,8 +225,6 @@ export const textFieldSchema = questionBaseSchema.extend({
   autocomplete: z.string().min(1).optional(),
   /** Common answers, offered as the user types. Any other answer is still accepted. */
   suggestions: z.array(z.string().min(1)).optional(),
-  /** Answers this one suggests for other questions; for example the bank's name from an IBAN. */
-  fills: fillsSchema.optional(),
 });
 
 /** A question answered with a date. Saved as an ISO date, like "2026-12-28". */
@@ -232,8 +236,6 @@ export const dateFieldSchema = questionBaseSchema.extend({
   format: z.enum(['boxes', 'line']).optional(),
   /** The key of another date this one cannot be before, like the end of a period and its start. */
   notBefore: answerKeySchema.optional(),
-  /** Answers this one suggests for other questions; for example the date of a contract from the date of the sale. */
-  fills: fillsSchema.optional(),
 });
 
 /** A question answered by picking one option from a dropdown, for long lists. */

@@ -76,11 +76,18 @@ export function compileFormSpec(
       return filledAnswer == null && nullAnswer === 'skip' ? [] : [[answerKey, convertToText(filledAnswer)]];
     }));
   };
-  /** The suggestions a question makes for others, worked out from the answers, which already hold the one just typed. */
-  const compileFills = (expressionsByKey: Record<string, Expression> | undefined): Field['fills'] => {
-    if (expressionsByKey == null) return undefined;
-    const fillAnswers = createAnswerFiller(expressionsByKey, 'skip');
-    return (_typedAnswer, data) => fillAnswers(data);
+  /**
+   * The suggestions a question makes for others, worked out from the answers. For a question answered with text, the text just typed
+   * is put in its place; ticks and lists are read from the answers, since only they keep their type.
+   */
+  const compileFills = (
+    /** The question that makes the suggestions. */
+    questionField: QuestionSpecField,
+  ): Field['fills'] => {
+    if (questionField.fills == null) return undefined;
+    const fillAnswers = createAnswerFiller(questionField.fills, 'skip');
+    const isAnsweredWithText = questionField.type !== 'check' && questionField.type !== 'multi';
+    return (typedAnswer, data) => fillAnswers(isAnsweredWithText ? { ...data, [questionField.key]: typedAnswer } : data);
   };
   const compileOption = (option: Option | MultiOption): FormOption => ({
     value: option.value, label: option.label, hint: option.hint, pdf: option.tick, show: option.show === undefined ? undefined : createWhen(option.show),
@@ -94,14 +101,15 @@ export function compileFormSpec(
       key: questionField.key, label: questionField.label, hint: questionField.hint, w: questionField.width, show,
       req: required === undefined || typeof required === 'boolean' ? required : createWhen(required),
       derive: calculate && { when: createWhen(calculate.when), get: (data: Data) => convertToValue(evaluate(calculate.value, data)) },
+      fills: compileFills(questionField),
     };
     switch (questionField.type) {
       case 'text': return {
         ...questionBase, type: 'text', pdf: questionField.pdf, check: questionField.validate, suggest: questionField.suggestions, auto: questionField.autocomplete,
-        numeric: questionField.inputMode === 'numeric' || undefined, tel: questionField.inputMode === 'tel' || undefined, fills: compileFills(questionField.fills),
+        numeric: questionField.inputMode === 'numeric' || undefined, tel: questionField.inputMode === 'tel' || undefined,
       };
       case 'date': return {
-        ...questionBase, type: 'date', pdf: questionField.pdf, long: questionField.format === 'line' || undefined, notBefore: questionField.notBefore, fills: compileFills(questionField.fills),
+        ...questionBase, type: 'date', pdf: questionField.pdf, long: questionField.format === 'line' || undefined, notBefore: questionField.notBefore,
       };
       case 'select': {
         const { options } = questionField;
@@ -283,13 +291,13 @@ function listFilledKeys(
   specField: SpecField,
 ): string[] {
   switch (specField.type) {
-    case 'text': return Object.keys(specField.fills ?? {});
     case 'quick': return Object.keys(specField.set);
-    case 'date': return [...Object.keys(specField.fills ?? {}), ...(specField.notBefore === undefined ? [] : [specField.notBefore])];
+    case 'date': return [...Object.keys(specField.fills ?? {}), ...(specField.notBefore == null ? [] : [specField.notBefore])];
+    case 'text':
     case 'select':
     case 'choice':
     case 'multi':
-    case 'check':
+    case 'check': return Object.keys(specField.fills ?? {});
     case 'heading':
     case 'note': return [];
     default: {
@@ -392,9 +400,7 @@ function listExpressions(
         addExpression(`${fieldPlace}.required`, specField.required);
         addExpression(`${fieldPlace}.calculate.when`, specField.calculate?.when);
         addExpression(`${fieldPlace}.calculate.value`, specField.calculate?.value);
-        if (specField.type === 'text' || specField.type === 'date') {
-          for (const [answerKey, expression] of Object.entries(specField.fills ?? {})) addExpression(`${fieldPlace}.fills.${answerKey}`, expression);
-        }
+        for (const [answerKey, expression] of Object.entries(specField.fills ?? {})) addExpression(`${fieldPlace}.fills.${answerKey}`, expression);
         for (const option of listSpecOptions(specField)) addExpression(`${fieldPlace}.options.${option.value}.show`, option.show);
       }
     }

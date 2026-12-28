@@ -1,12 +1,12 @@
 // Works out the value of an expression of the form spec, following JSON Logic (https://jsonlogic.com/operations.html)
 // except where `expressionSchema` lists a difference.
 import { spellAmount, writeAmountInFigures } from './amount-words';
-import { parseAmount } from './amounts';
+import { formatAmount, parseAmount } from './amounts';
 import { getToday } from './dates';
 import { createMatchPattern, type Expression } from './form-spec';
 import { getBankFromIban } from './kit';
 import { fillLines } from './text';
-import { isCompanyTaxId, validateDate } from './validators';
+import { getBirthDateFromCnp, isCompanyTaxId, validateDate } from './validators';
 
 /** What an expression gives. */
 export type ExpressionResult = string | number | boolean | null | ExpressionResult[];
@@ -195,6 +195,11 @@ export function evaluateExpression(
     const [operand] = expression.parseAmount;
     return parseAmount(evaluate(operand));
   }
+  if ('formatAmount' in expression) {
+    const [operand] = expression.formatAmount;
+    const value = convertToNumber(evaluate(operand));
+    return value == null ? null : formatAmount(value);
+  }
   if ('formatNumber' in expression) {
     const [operand] = expression.formatNumber;
     const value = convertToNumber(evaluate(operand));
@@ -224,6 +229,10 @@ export function evaluateExpression(
   if ('isCompanyTaxId' in expression) {
     const [taxIdOperand] = expression.isCompanyTaxId;
     return isCompanyTaxId(convertToText(evaluate(taxIdOperand)));
+  }
+  if ('birthDateFromCnp' in expression) {
+    const [cnpOperand] = expression.birthDateFromCnp;
+    return getBirthDateFromCnp(convertToText(evaluate(cnpOperand)));
   }
   if ('bankFromIban' in expression) {
     const [ibanOperand] = expression.bankFromIban;
@@ -358,6 +367,7 @@ function listOperands(
     return inSameScope([dateOperand]);
   }
   if ('parseAmount' in operation) return inSameScope(operation.parseAmount);
+  if ('formatAmount' in operation) return inSameScope(operation.formatAmount);
   if ('formatNumber' in operation) return inSameScope(operation.formatNumber);
   if ('amountInWords' in operation) return inSameScope(operation.amountInWords);
   if ('amountInFigures' in operation) return inSameScope(operation.amountInFigures);
@@ -365,6 +375,7 @@ function listOperands(
   if ('ceil' in operation) return inSameScope(operation.ceil);
   if ('repeat' in operation) return inSameScope(operation.repeat);
   if ('isCompanyTaxId' in operation) return inSameScope(operation.isCompanyTaxId);
+  if ('birthDateFromCnp' in operation) return inSameScope(operation.birthDateFromCnp);
   if ('bankFromIban' in operation) return inSameScope(operation.bankFromIban);
   const unhandledOperation = operation satisfies never;
   throw new Error(`Unhandled operation: ${JSON.stringify(unhandledOperation)}`);

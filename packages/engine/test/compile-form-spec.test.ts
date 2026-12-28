@@ -115,6 +115,15 @@ describe('compileFormSpec', () => {
     ] }] };
     const saleForm = compileFormSpec(createFormSpec([saleStep]));
     assert.equal(applyAnswer(getCompiledField(saleForm, 'soldOn'), '2026-03-05', { reason: 'sold' }).contractDate, '2026-03-05');
+    // The typed answer counts even when the answers do not hold it yet.
+    assert.deepEqual(getCompiledField(saleForm, 'soldOn').fills?.('2026-03-06', { reason: 'sold' }), { contractDate: '2026-03-06' });
+    const consentStep: Step = { ...accountStep, sections: [{ fields: [
+      { type: 'check', key: 'sameName', label: 'Același nume', fills: { holder: { if: [{ var: ['sameName'] }, 'Ana', ''] } } },
+      { type: 'text', key: 'holder', label: 'Titular' },
+    ] }] };
+    const consentForm = compileFormSpec(createFormSpec([consentStep]));
+    // A tick keeps its type: unticking it is not read as the text "false".
+    assert.equal(applyAnswer(getCompiledField(consentForm, 'sameName'), false, { sameName: true, holder: 'Ana' }).holder, '');
     // null suggests nothing.
     assert.equal(applyAnswer(getCompiledField(saleForm, 'soldOn'), '2026-03-05', { reason: 'scrapped' }).contractDate, undefined);
   });

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'vitest';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('iasi-youth-housing'), 'the form iasi-youth-housing');
 
 const single: Data = { ...form.defaults(), applicant_name: 'Ana Popescu', applicant_cnp: '2900101221144', married: 'no', papers: ['identity', 'workContract'] };
 const married: Data = { ...single, married: 'yes', spouse_name: 'Ion Popescu', papers: ['identity', 'spouseIdentity', 'marriage'] };
