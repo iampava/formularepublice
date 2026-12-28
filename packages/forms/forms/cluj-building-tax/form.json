@@ -4,6 +4,12 @@
   "fileName": { "cat": ["impozit-locuinta-", { "or": [{ "var": ["owner1_lastName"] }, "declaratie"] }] },
   "defaults": { "owner1_idType": "CI", "representative_idType": "CI" },
   "calculations": {
+    "owner2Exists": { ">=": [{ "var": ["coowners"] }, 1] },
+    "owner3Exists": { ">=": [{ "var": ["coowners"] }, 2] },
+    "owner1CountyIsBucharest": { "match": [{ "var": ["owner1_county"] }, "^\\s*bucure[sșş]ti\\s*$"] },
+    "owner2CountyIsBucharest": { "match": [{ "var": ["owner2_county"] }, "^\\s*bucure[sșş]ti\\s*$"] },
+    "owner3CountyIsBucharest": { "match": [{ "var": ["owner3_county"] }, "^\\s*bucure[sșş]ti\\s*$"] },
+    "representativeCountyIsBucharest": { "match": [{ "var": ["representative_county"] }, "^\\s*bucure[sșş]ti\\s*$"] },
     "owner1Own_street": { "if": [{ "===": [{ "var": ["owner1_lives"] }, "home"] }, { "var": ["home_street"] }, { "===": [{ "var": ["owner1_lives"] }, "other"] }, { "var": ["owner1_street"] }, null] },
     "owner1Own_number": { "if": [{ "===": [{ "var": ["owner1_lives"] }, "home"] }, { "var": ["home_number"] }, { "===": [{ "var": ["owner1_lives"] }, "other"] }, { "var": ["owner1_number"] }, null] },
     "owner1Own_building": {
@@ -48,7 +54,7 @@
         { "===": [{ "var": ["owner1_lives"] }, "home"] },
         "Cluj-Napoca",
         { "===": [{ "var": ["owner1_lives"] }, "other"] },
-        { "if": [{ "match": [{ "var": ["owner1_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "București", { "var": ["owner1_city"] }] },
+        { "if": [{ "var": ["owner1CountyIsBucharest"] }, "București", { "var": ["owner1_city"] }] },
         null
       ]
     },
@@ -57,13 +63,7 @@
         { "===": [{ "var": ["owner1_lives"] }, "home"] },
         "Cluj",
         { "===": [{ "var": ["owner1_lives"] }, "other"] },
-        {
-          "if": [
-            { "match": [{ "var": ["owner1_county"] }, "^\\s*bucure[sșş]ti\\s*$"] },
-            { "if": [{ "var": ["owner1_sector"] }, { "cat": ["Sector ", { "var": ["owner1_sector"] }] }, null] },
-            { "var": ["owner1_county"] }
-          ]
-        },
+        { "if": [{ "var": ["owner1CountyIsBucharest"] }, { "if": [{ "var": ["owner1_sector"] }, { "cat": ["Sector ", { "var": ["owner1_sector"] }] }, null] }, { "var": ["owner1_county"] }] },
         null
       ]
     },
@@ -250,7 +250,7 @@
         { "===": [{ "var": ["owner2_lives"] }, "owner1"] },
         { "var": ["owner1Own_city"] },
         { "===": [{ "var": ["owner2_lives"] }, "other"] },
-        { "if": [{ "match": [{ "var": ["owner2_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "București", { "var": ["owner2_city"] }] },
+        { "if": [{ "var": ["owner2CountyIsBucharest"] }, "București", { "var": ["owner2_city"] }] },
         null
       ]
     },
@@ -261,13 +261,7 @@
         { "===": [{ "var": ["owner2_lives"] }, "owner1"] },
         { "var": ["owner1Own_county"] },
         { "===": [{ "var": ["owner2_lives"] }, "other"] },
-        {
-          "if": [
-            { "match": [{ "var": ["owner2_county"] }, "^\\s*bucure[sșş]ti\\s*$"] },
-            { "if": [{ "var": ["owner2_sector"] }, { "cat": ["Sector ", { "var": ["owner2_sector"] }] }, null] },
-            { "var": ["owner2_county"] }
-          ]
-        },
+        { "if": [{ "var": ["owner2CountyIsBucharest"] }, { "if": [{ "var": ["owner2_sector"] }, { "cat": ["Sector ", { "var": ["owner2_sector"] }] }, null] }, { "var": ["owner2_county"] }] },
         null
       ]
     },
@@ -454,7 +448,7 @@
         { "===": [{ "var": ["owner3_lives"] }, "owner1"] },
         { "var": ["owner1Own_city"] },
         { "===": [{ "var": ["owner3_lives"] }, "other"] },
-        { "if": [{ "match": [{ "var": ["owner3_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "București", { "var": ["owner3_city"] }] },
+        { "if": [{ "var": ["owner3CountyIsBucharest"] }, "București", { "var": ["owner3_city"] }] },
         null
       ]
     },
@@ -465,13 +459,7 @@
         { "===": [{ "var": ["owner3_lives"] }, "owner1"] },
         { "var": ["owner1Own_county"] },
         { "===": [{ "var": ["owner3_lives"] }, "other"] },
-        {
-          "if": [
-            { "match": [{ "var": ["owner3_county"] }, "^\\s*bucure[sșş]ti\\s*$"] },
-            { "if": [{ "var": ["owner3_sector"] }, { "cat": ["Sector ", { "var": ["owner3_sector"] }] }, null] },
-            { "var": ["owner3_county"] }
-          ]
-        },
+        { "if": [{ "var": ["owner3CountyIsBucharest"] }, { "if": [{ "var": ["owner3_sector"] }, { "cat": ["Sector ", { "var": ["owner3_sector"] }] }, null] }, { "var": ["owner3_county"] }] },
         null
       ]
     },
@@ -574,6 +562,21 @@
         null
       ]
     },
+    "homeInstallationsKnown": { ">": [{ "count": [{ "var": ["installations"] }] }, 0] },
+    "homeHasAllInstallations": {
+      "and": [
+        { "in": ["water", { "var": ["installations"] }] },
+        { "in": ["sewage", { "var": ["installations"] }] },
+        { "in": ["electricity", { "var": ["installations"] }] },
+        { "in": ["heating", { "var": ["installations"] }] }
+      ]
+    },
+    "owner1TypesAddress": { "===": [{ "var": ["owner1_lives"] }, "other"] },
+    "owner1TypesMailAddress": { "===": [{ "var": ["owner1_mail"] }, "other"] },
+    "owner2TypesAddress": { "and": [{ "var": ["owner2Exists"] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] },
+    "owner2TypesMailAddress": { "and": [{ "var": ["owner2Exists"] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] },
+    "owner3TypesAddress": { "and": [{ "var": ["owner3Exists"] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] },
+    "owner3TypesMailAddress": { "and": [{ "var": ["owner3Exists"] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] },
     "listedPapers": {
       "filter": [
         [
@@ -883,7 +886,7 @@
               "label": "Ce parte din locuință aveți dvs.?",
               "hint": "Ex.: 1/2. Lăsați gol dacă actul nu spune.",
               "width": 3,
-              "show": { ">=": [{ "var": ["coowners"] }, 1] }
+              "show": { "var": ["owner2Exists"] }
             }
           ]
         },
@@ -917,7 +920,7 @@
               "key": "owner1_county",
               "label": "Județul",
               "width": 3,
-              "show": { "===": [{ "var": ["owner1_lives"] }, "other"] },
+              "show": { "var": ["owner1TypesAddress"] },
               "required": true,
               "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
             },
@@ -926,7 +929,7 @@
               "key": "owner1_city",
               "label": "Localitatea",
               "width": 3,
-              "show": { "and": [{ "===": [{ "var": ["owner1_lives"] }, "other"] }, { "!": [{ "match": [{ "var": ["owner1_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }] },
+              "show": { "and": [{ "var": ["owner1TypesAddress"] }, { "!": [{ "var": ["owner1CountyIsBucharest"] }] }] },
               "required": true
             },
             {
@@ -934,7 +937,7 @@
               "key": "owner1_sector",
               "label": "Sectorul",
               "width": 3,
-              "show": { "and": [{ "===": [{ "var": ["owner1_lives"] }, "other"] }, { "match": [{ "var": ["owner1_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] },
+              "show": { "and": [{ "var": ["owner1TypesAddress"] }, { "var": ["owner1CountyIsBucharest"] }] },
               "required": true,
               "validate": "sector",
               "inputMode": "numeric"
@@ -945,14 +948,14 @@
               "label": "Strada",
               "hint": "Lăsați gol dacă localitatea nu are străzi.",
               "width": 4,
-              "show": { "===": [{ "var": ["owner1_lives"] }, "other"] },
+              "show": { "var": ["owner1TypesAddress"] },
               "autocomplete": "address-line1"
             },
-            { "type": "text", "key": "owner1_number", "label": "Nr.", "width": 2, "show": { "===": [{ "var": ["owner1_lives"] }, "other"] }, "required": true },
-            { "type": "text", "key": "owner1_building", "label": "Bloc", "width": 3, "show": { "===": [{ "var": ["owner1_lives"] }, "other"] } },
-            { "type": "text", "key": "owner1_entrance", "label": "Scara", "width": 3, "show": { "===": [{ "var": ["owner1_lives"] }, "other"] } },
-            { "type": "text", "key": "owner1_floor", "label": "Etaj", "width": 3, "show": { "===": [{ "var": ["owner1_lives"] }, "other"] } },
-            { "type": "text", "key": "owner1_apartment", "label": "Apart.", "width": 3, "show": { "===": [{ "var": ["owner1_lives"] }, "other"] } },
+            { "type": "text", "key": "owner1_number", "label": "Nr.", "width": 2, "show": { "var": ["owner1TypesAddress"] }, "required": true },
+            { "type": "text", "key": "owner1_building", "label": "Bloc", "width": 3, "show": { "var": ["owner1TypesAddress"] } },
+            { "type": "text", "key": "owner1_entrance", "label": "Scara", "width": 3, "show": { "var": ["owner1TypesAddress"] } },
+            { "type": "text", "key": "owner1_floor", "label": "Etaj", "width": 3, "show": { "var": ["owner1TypesAddress"] } },
+            { "type": "text", "key": "owner1_apartment", "label": "Apart.", "width": 3, "show": { "var": ["owner1TypesAddress"] } },
             {
               "type": "text",
               "key": "owner1_postcode",
@@ -984,21 +987,14 @@
                 { "value": "other", "label": "La altă adresă" }
               ]
             },
-            { "type": "text", "key": "owner1_mail_city", "label": "Localitatea", "hint": "Ex.: București, sector 3", "show": { "===": [{ "var": ["owner1_mail"] }, "other"] }, "required": true },
-            {
-              "type": "text",
-              "key": "owner1_mail_street",
-              "label": "Strada",
-              "hint": "Lăsați gol dacă localitatea nu are străzi.",
-              "width": 4,
-              "show": { "===": [{ "var": ["owner1_mail"] }, "other"] }
-            },
-            { "type": "text", "key": "owner1_mail_number", "label": "Nr.", "width": 2, "show": { "===": [{ "var": ["owner1_mail"] }, "other"] }, "required": true },
-            { "type": "text", "key": "owner1_mail_building", "label": "Bloc", "width": 3, "show": { "===": [{ "var": ["owner1_mail"] }, "other"] } },
-            { "type": "text", "key": "owner1_mail_entrance", "label": "Scara", "width": 3, "show": { "===": [{ "var": ["owner1_mail"] }, "other"] } },
-            { "type": "text", "key": "owner1_mail_floor", "label": "Etaj", "width": 3, "show": { "===": [{ "var": ["owner1_mail"] }, "other"] } },
-            { "type": "text", "key": "owner1_mail_apartment", "label": "Apart.", "width": 3, "show": { "===": [{ "var": ["owner1_mail"] }, "other"] } },
-            { "type": "text", "key": "owner1_mail_postcode", "label": "Cod poștal", "width": 3, "show": { "===": [{ "var": ["owner1_mail"] }, "other"] }, "inputMode": "numeric" },
+            { "type": "text", "key": "owner1_mail_city", "label": "Localitatea", "hint": "Ex.: București, sector 3", "show": { "var": ["owner1TypesMailAddress"] }, "required": true },
+            { "type": "text", "key": "owner1_mail_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "show": { "var": ["owner1TypesMailAddress"] } },
+            { "type": "text", "key": "owner1_mail_number", "label": "Nr.", "width": 2, "show": { "var": ["owner1TypesMailAddress"] }, "required": true },
+            { "type": "text", "key": "owner1_mail_building", "label": "Bloc", "width": 3, "show": { "var": ["owner1TypesMailAddress"] } },
+            { "type": "text", "key": "owner1_mail_entrance", "label": "Scara", "width": 3, "show": { "var": ["owner1TypesMailAddress"] } },
+            { "type": "text", "key": "owner1_mail_floor", "label": "Etaj", "width": 3, "show": { "var": ["owner1TypesMailAddress"] } },
+            { "type": "text", "key": "owner1_mail_apartment", "label": "Apart.", "width": 3, "show": { "var": ["owner1TypesMailAddress"] } },
+            { "type": "text", "key": "owner1_mail_postcode", "label": "Cod poștal", "width": 3, "show": { "var": ["owner1TypesMailAddress"] }, "inputMode": "numeric" },
             {
               "type": "choice",
               "key": "owner1_emailOnly",
@@ -1069,31 +1065,24 @@
     {
       "group": "Celălalt proprietar",
       "title": "Cine este celălalt proprietar?",
-      "show": { ">=": [{ "var": ["coowners"] }, 1] },
+      "show": { "var": ["owner2Exists"] },
       "sections": [
         {
           "fields": [
-            { "type": "text", "key": "owner2_lastName", "label": "Numele", "width": 3, "show": { ">=": [{ "var": ["coowners"] }, 1] }, "required": true, "pdf": "owner2_last_name" },
-            { "type": "text", "key": "owner2_firstName", "label": "Prenumele", "width": 3, "show": { ">=": [{ "var": ["coowners"] }, 1] }, "required": true, "pdf": "owner2_first_name" },
+            { "type": "text", "key": "owner2_lastName", "label": "Numele", "width": 3, "show": { "var": ["owner2Exists"] }, "required": true, "pdf": "owner2_last_name" },
+            { "type": "text", "key": "owner2_firstName", "label": "Prenumele", "width": 3, "show": { "var": ["owner2Exists"] }, "required": true, "pdf": "owner2_first_name" },
             {
               "type": "text",
               "key": "owner2_cnp",
               "label": "CNP",
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "!": [{ "var": ["owner2_noCnp"] }] }] },
+              "show": { "and": [{ "var": ["owner2Exists"] }, { "!": [{ "var": ["owner2_noCnp"] }] }] },
               "required": true,
               "validate": "cnp",
               "inputMode": "numeric",
               "pdf": "owner2_cnp"
             },
-            { "type": "check", "key": "owner2_noCnp", "label": "Nu are CNP", "hint": "Veți scrie codul fiscal de mână, pe declarația tipărită.", "show": { ">=": [{ "var": ["coowners"] }, 1] } },
-            {
-              "type": "text",
-              "key": "owner2_share",
-              "label": "Ce parte din locuință are?",
-              "hint": "Ex.: 1/2. Lăsați gol dacă actul nu spune.",
-              "width": 3,
-              "show": { ">=": [{ "var": ["coowners"] }, 1] }
-            }
+            { "type": "check", "key": "owner2_noCnp", "label": "Nu are CNP", "hint": "Veți scrie codul fiscal de mână, pe declarația tipărită.", "show": { "var": ["owner2Exists"] } },
+            { "type": "text", "key": "owner2_share", "label": "Ce parte din locuință are?", "hint": "Ex.: 1/2. Lăsați gol dacă actul nu spune.", "width": 3, "show": { "var": ["owner2Exists"] } }
           ]
         },
         {
@@ -1102,7 +1091,7 @@
               "type": "choice",
               "key": "owner2_lives",
               "label": "Ce adresă are în buletin?",
-              "show": { ">=": [{ "var": ["coowners"] }, 1] },
+              "show": { "var": ["owner2Exists"] },
               "required": true,
               "options": [
                 { "value": "owner1", "label": "Aceeași ca dvs." },
@@ -1119,7 +1108,7 @@
               "key": "owner2_county",
               "label": "Județul",
               "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] },
+              "show": { "var": ["owner2TypesAddress"] },
               "required": true,
               "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
             },
@@ -1128,12 +1117,7 @@
               "key": "owner2_city",
               "label": "Localitatea",
               "width": 3,
-              "show": {
-                "and": [
-                  { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] },
-                  { "!": [{ "match": [{ "var": ["owner2_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }
-                ]
-              },
+              "show": { "and": [{ "var": ["owner2TypesAddress"] }, { "!": [{ "var": ["owner2CountyIsBucharest"] }] }] },
               "required": true
             },
             {
@@ -1141,41 +1125,18 @@
               "key": "owner2_sector",
               "label": "Sectorul",
               "width": 3,
-              "show": {
-                "and": [{ "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] }, { "match": [{ "var": ["owner2_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }]
-              },
+              "show": { "and": [{ "var": ["owner2TypesAddress"] }, { "var": ["owner2CountyIsBucharest"] }] },
               "required": true,
               "validate": "sector",
               "inputMode": "numeric"
             },
-            {
-              "type": "text",
-              "key": "owner2_street",
-              "label": "Strada",
-              "hint": "Lăsați gol dacă localitatea nu are străzi.",
-              "width": 4,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] }
-            },
-            {
-              "type": "text",
-              "key": "owner2_number",
-              "label": "Nr.",
-              "width": 2,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] },
-              "required": true
-            },
-            { "type": "text", "key": "owner2_building", "label": "Bloc", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] } },
-            { "type": "text", "key": "owner2_entrance", "label": "Scara", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] } },
-            { "type": "text", "key": "owner2_floor", "label": "Etaj", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] } },
-            { "type": "text", "key": "owner2_apartment", "label": "Apart.", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] } },
-            {
-              "type": "text",
-              "key": "owner2_postcode",
-              "label": "Cod poștal",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_lives"] }, "other"] }] },
-              "inputMode": "numeric"
-            }
+            { "type": "text", "key": "owner2_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "show": { "var": ["owner2TypesAddress"] } },
+            { "type": "text", "key": "owner2_number", "label": "Nr.", "width": 2, "show": { "var": ["owner2TypesAddress"] }, "required": true },
+            { "type": "text", "key": "owner2_building", "label": "Bloc", "width": 3, "show": { "var": ["owner2TypesAddress"] } },
+            { "type": "text", "key": "owner2_entrance", "label": "Scara", "width": 3, "show": { "var": ["owner2TypesAddress"] } },
+            { "type": "text", "key": "owner2_floor", "label": "Etaj", "width": 3, "show": { "var": ["owner2TypesAddress"] } },
+            { "type": "text", "key": "owner2_apartment", "label": "Apart.", "width": 3, "show": { "var": ["owner2TypesAddress"] } },
+            { "type": "text", "key": "owner2_postcode", "label": "Cod poștal", "width": 3, "show": { "var": ["owner2TypesAddress"] }, "inputMode": "numeric" }
           ]
         }
       ]
@@ -1183,7 +1144,7 @@
     {
       "group": "Celălalt proprietar",
       "title": "Cum poate fi contactat celălalt proprietar?",
-      "show": { ">=": [{ "var": ["coowners"] }, 1] },
+      "show": { "var": ["owner2Exists"] },
       "sections": [
         {
           "fields": [
@@ -1191,7 +1152,7 @@
               "type": "choice",
               "key": "owner2_mail",
               "label": "Unde vrea să primească scrisorile?",
-              "show": { ">=": [{ "var": ["coowners"] }, 1] },
+              "show": { "var": ["owner2Exists"] },
               "required": true,
               "options": [
                 { "value": "own", "label": "La adresa din buletin", "show": { "!==": [{ "var": ["owner2_lives"] }, "abroad"] } },
@@ -1199,66 +1160,20 @@
                 { "value": "other", "label": "La altă adresă" }
               ]
             },
-            {
-              "type": "text",
-              "key": "owner2_mail_city",
-              "label": "Localitatea",
-              "hint": "Ex.: București, sector 3",
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] },
-              "required": true
-            },
-            {
-              "type": "text",
-              "key": "owner2_mail_street",
-              "label": "Strada",
-              "hint": "Lăsați gol dacă localitatea nu are străzi.",
-              "width": 4,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] }
-            },
-            {
-              "type": "text",
-              "key": "owner2_mail_number",
-              "label": "Nr.",
-              "width": 2,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] },
-              "required": true
-            },
-            {
-              "type": "text",
-              "key": "owner2_mail_building",
-              "label": "Bloc",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] }
-            },
-            {
-              "type": "text",
-              "key": "owner2_mail_entrance",
-              "label": "Scara",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] }
-            },
-            { "type": "text", "key": "owner2_mail_floor", "label": "Etaj", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] } },
-            {
-              "type": "text",
-              "key": "owner2_mail_apartment",
-              "label": "Apart.",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] }
-            },
-            {
-              "type": "text",
-              "key": "owner2_mail_postcode",
-              "label": "Cod poștal",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "===": [{ "var": ["owner2_mail"] }, "other"] }] },
-              "inputMode": "numeric"
-            },
+            { "type": "text", "key": "owner2_mail_city", "label": "Localitatea", "hint": "Ex.: București, sector 3", "show": { "var": ["owner2TypesMailAddress"] }, "required": true },
+            { "type": "text", "key": "owner2_mail_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "show": { "var": ["owner2TypesMailAddress"] } },
+            { "type": "text", "key": "owner2_mail_number", "label": "Nr.", "width": 2, "show": { "var": ["owner2TypesMailAddress"] }, "required": true },
+            { "type": "text", "key": "owner2_mail_building", "label": "Bloc", "width": 3, "show": { "var": ["owner2TypesMailAddress"] } },
+            { "type": "text", "key": "owner2_mail_entrance", "label": "Scara", "width": 3, "show": { "var": ["owner2TypesMailAddress"] } },
+            { "type": "text", "key": "owner2_mail_floor", "label": "Etaj", "width": 3, "show": { "var": ["owner2TypesMailAddress"] } },
+            { "type": "text", "key": "owner2_mail_apartment", "label": "Apart.", "width": 3, "show": { "var": ["owner2TypesMailAddress"] } },
+            { "type": "text", "key": "owner2_mail_postcode", "label": "Cod poștal", "width": 3, "show": { "var": ["owner2TypesMailAddress"] }, "inputMode": "numeric" },
             {
               "type": "choice",
               "key": "owner2_emailOnly",
               "label": "Este de acord să primească actele fiscale doar pe e-mail?",
               "hint": "Pe formular: „actele administrative fiscale să-mi fie comunicate exclusiv la adresa de poștă electronică”.",
-              "show": { ">=": [{ "var": ["coowners"] }, 1] },
+              "show": { "var": ["owner2Exists"] },
               "required": true,
               "options": [{ "value": "yes", "label": "Da", "tick": "owner2_email_only_yes" }, { "value": "no", "label": "Nu", "tick": "owner2_email_only_no" }]
             },
@@ -1267,12 +1182,12 @@
               "key": "owner2_email",
               "label": "E-mail",
               "width": 3,
-              "show": { ">=": [{ "var": ["coowners"] }, 1] },
+              "show": { "var": ["owner2Exists"] },
               "required": { "===": [{ "var": ["owner2_emailOnly"] }, "yes"] },
               "validate": "email",
               "pdf": "owner2_email"
             },
-            { "type": "text", "key": "owner2_phone", "label": "Telefon", "width": 3, "show": { ">=": [{ "var": ["coowners"] }, 1] }, "validate": "phone", "inputMode": "tel", "pdf": "owner2_phone" }
+            { "type": "text", "key": "owner2_phone", "label": "Telefon", "width": 3, "show": { "var": ["owner2Exists"] }, "validate": "phone", "inputMode": "tel", "pdf": "owner2_phone" }
           ]
         }
       ]
@@ -1280,31 +1195,24 @@
     {
       "group": "Al treilea proprietar",
       "title": "Cine este al treilea proprietar?",
-      "show": { ">=": [{ "var": ["coowners"] }, 2] },
+      "show": { "var": ["owner3Exists"] },
       "sections": [
         {
           "fields": [
-            { "type": "text", "key": "owner3_lastName", "label": "Numele", "width": 3, "show": { ">=": [{ "var": ["coowners"] }, 2] }, "required": true, "pdf": "owner3_last_name" },
-            { "type": "text", "key": "owner3_firstName", "label": "Prenumele", "width": 3, "show": { ">=": [{ "var": ["coowners"] }, 2] }, "required": true, "pdf": "owner3_first_name" },
+            { "type": "text", "key": "owner3_lastName", "label": "Numele", "width": 3, "show": { "var": ["owner3Exists"] }, "required": true, "pdf": "owner3_last_name" },
+            { "type": "text", "key": "owner3_firstName", "label": "Prenumele", "width": 3, "show": { "var": ["owner3Exists"] }, "required": true, "pdf": "owner3_first_name" },
             {
               "type": "text",
               "key": "owner3_cnp",
               "label": "CNP",
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "!": [{ "var": ["owner3_noCnp"] }] }] },
+              "show": { "and": [{ "var": ["owner3Exists"] }, { "!": [{ "var": ["owner3_noCnp"] }] }] },
               "required": true,
               "validate": "cnp",
               "inputMode": "numeric",
               "pdf": "owner3_cnp"
             },
-            { "type": "check", "key": "owner3_noCnp", "label": "Nu are CNP", "hint": "Veți scrie codul fiscal de mână, pe declarația tipărită.", "show": { ">=": [{ "var": ["coowners"] }, 2] } },
-            {
-              "type": "text",
-              "key": "owner3_share",
-              "label": "Ce parte din locuință are?",
-              "hint": "Ex.: 1/2. Lăsați gol dacă actul nu spune.",
-              "width": 3,
-              "show": { ">=": [{ "var": ["coowners"] }, 2] }
-            }
+            { "type": "check", "key": "owner3_noCnp", "label": "Nu are CNP", "hint": "Veți scrie codul fiscal de mână, pe declarația tipărită.", "show": { "var": ["owner3Exists"] } },
+            { "type": "text", "key": "owner3_share", "label": "Ce parte din locuință are?", "hint": "Ex.: 1/2. Lăsați gol dacă actul nu spune.", "width": 3, "show": { "var": ["owner3Exists"] } }
           ]
         },
         {
@@ -1313,7 +1221,7 @@
               "type": "choice",
               "key": "owner3_lives",
               "label": "Ce adresă are în buletin?",
-              "show": { ">=": [{ "var": ["coowners"] }, 2] },
+              "show": { "var": ["owner3Exists"] },
               "required": true,
               "options": [
                 { "value": "owner1", "label": "Aceeași ca dvs." },
@@ -1330,7 +1238,7 @@
               "key": "owner3_county",
               "label": "Județul",
               "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] },
+              "show": { "var": ["owner3TypesAddress"] },
               "required": true,
               "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
             },
@@ -1339,12 +1247,7 @@
               "key": "owner3_city",
               "label": "Localitatea",
               "width": 3,
-              "show": {
-                "and": [
-                  { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] },
-                  { "!": [{ "match": [{ "var": ["owner3_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }
-                ]
-              },
+              "show": { "and": [{ "var": ["owner3TypesAddress"] }, { "!": [{ "var": ["owner3CountyIsBucharest"] }] }] },
               "required": true
             },
             {
@@ -1352,41 +1255,18 @@
               "key": "owner3_sector",
               "label": "Sectorul",
               "width": 3,
-              "show": {
-                "and": [{ "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] }, { "match": [{ "var": ["owner3_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }]
-              },
+              "show": { "and": [{ "var": ["owner3TypesAddress"] }, { "var": ["owner3CountyIsBucharest"] }] },
               "required": true,
               "validate": "sector",
               "inputMode": "numeric"
             },
-            {
-              "type": "text",
-              "key": "owner3_street",
-              "label": "Strada",
-              "hint": "Lăsați gol dacă localitatea nu are străzi.",
-              "width": 4,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] }
-            },
-            {
-              "type": "text",
-              "key": "owner3_number",
-              "label": "Nr.",
-              "width": 2,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] },
-              "required": true
-            },
-            { "type": "text", "key": "owner3_building", "label": "Bloc", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] } },
-            { "type": "text", "key": "owner3_entrance", "label": "Scara", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] } },
-            { "type": "text", "key": "owner3_floor", "label": "Etaj", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] } },
-            { "type": "text", "key": "owner3_apartment", "label": "Apart.", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] } },
-            {
-              "type": "text",
-              "key": "owner3_postcode",
-              "label": "Cod poștal",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_lives"] }, "other"] }] },
-              "inputMode": "numeric"
-            }
+            { "type": "text", "key": "owner3_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "show": { "var": ["owner3TypesAddress"] } },
+            { "type": "text", "key": "owner3_number", "label": "Nr.", "width": 2, "show": { "var": ["owner3TypesAddress"] }, "required": true },
+            { "type": "text", "key": "owner3_building", "label": "Bloc", "width": 3, "show": { "var": ["owner3TypesAddress"] } },
+            { "type": "text", "key": "owner3_entrance", "label": "Scara", "width": 3, "show": { "var": ["owner3TypesAddress"] } },
+            { "type": "text", "key": "owner3_floor", "label": "Etaj", "width": 3, "show": { "var": ["owner3TypesAddress"] } },
+            { "type": "text", "key": "owner3_apartment", "label": "Apart.", "width": 3, "show": { "var": ["owner3TypesAddress"] } },
+            { "type": "text", "key": "owner3_postcode", "label": "Cod poștal", "width": 3, "show": { "var": ["owner3TypesAddress"] }, "inputMode": "numeric" }
           ]
         }
       ]
@@ -1394,7 +1274,7 @@
     {
       "group": "Al treilea proprietar",
       "title": "Cum poate fi contactat al treilea proprietar?",
-      "show": { ">=": [{ "var": ["coowners"] }, 2] },
+      "show": { "var": ["owner3Exists"] },
       "sections": [
         {
           "fields": [
@@ -1402,7 +1282,7 @@
               "type": "choice",
               "key": "owner3_mail",
               "label": "Unde vrea să primească scrisorile?",
-              "show": { ">=": [{ "var": ["coowners"] }, 2] },
+              "show": { "var": ["owner3Exists"] },
               "required": true,
               "options": [
                 { "value": "own", "label": "La adresa din buletin", "show": { "!==": [{ "var": ["owner3_lives"] }, "abroad"] } },
@@ -1410,66 +1290,20 @@
                 { "value": "other", "label": "La altă adresă" }
               ]
             },
-            {
-              "type": "text",
-              "key": "owner3_mail_city",
-              "label": "Localitatea",
-              "hint": "Ex.: București, sector 3",
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] },
-              "required": true
-            },
-            {
-              "type": "text",
-              "key": "owner3_mail_street",
-              "label": "Strada",
-              "hint": "Lăsați gol dacă localitatea nu are străzi.",
-              "width": 4,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] }
-            },
-            {
-              "type": "text",
-              "key": "owner3_mail_number",
-              "label": "Nr.",
-              "width": 2,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] },
-              "required": true
-            },
-            {
-              "type": "text",
-              "key": "owner3_mail_building",
-              "label": "Bloc",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] }
-            },
-            {
-              "type": "text",
-              "key": "owner3_mail_entrance",
-              "label": "Scara",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] }
-            },
-            { "type": "text", "key": "owner3_mail_floor", "label": "Etaj", "width": 3, "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] } },
-            {
-              "type": "text",
-              "key": "owner3_mail_apartment",
-              "label": "Apart.",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] }
-            },
-            {
-              "type": "text",
-              "key": "owner3_mail_postcode",
-              "label": "Cod poștal",
-              "width": 3,
-              "show": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "===": [{ "var": ["owner3_mail"] }, "other"] }] },
-              "inputMode": "numeric"
-            },
+            { "type": "text", "key": "owner3_mail_city", "label": "Localitatea", "hint": "Ex.: București, sector 3", "show": { "var": ["owner3TypesMailAddress"] }, "required": true },
+            { "type": "text", "key": "owner3_mail_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "show": { "var": ["owner3TypesMailAddress"] } },
+            { "type": "text", "key": "owner3_mail_number", "label": "Nr.", "width": 2, "show": { "var": ["owner3TypesMailAddress"] }, "required": true },
+            { "type": "text", "key": "owner3_mail_building", "label": "Bloc", "width": 3, "show": { "var": ["owner3TypesMailAddress"] } },
+            { "type": "text", "key": "owner3_mail_entrance", "label": "Scara", "width": 3, "show": { "var": ["owner3TypesMailAddress"] } },
+            { "type": "text", "key": "owner3_mail_floor", "label": "Etaj", "width": 3, "show": { "var": ["owner3TypesMailAddress"] } },
+            { "type": "text", "key": "owner3_mail_apartment", "label": "Apart.", "width": 3, "show": { "var": ["owner3TypesMailAddress"] } },
+            { "type": "text", "key": "owner3_mail_postcode", "label": "Cod poștal", "width": 3, "show": { "var": ["owner3TypesMailAddress"] }, "inputMode": "numeric" },
             {
               "type": "choice",
               "key": "owner3_emailOnly",
               "label": "Este de acord să primească actele fiscale doar pe e-mail?",
               "hint": "Pe formular: „actele administrative fiscale să-mi fie comunicate exclusiv la adresa de poștă electronică”.",
-              "show": { ">=": [{ "var": ["coowners"] }, 2] },
+              "show": { "var": ["owner3Exists"] },
               "required": true,
               "options": [{ "value": "yes", "label": "Da", "tick": "owner3_email_only_yes" }, { "value": "no", "label": "Nu", "tick": "owner3_email_only_no" }]
             },
@@ -1478,12 +1312,12 @@
               "key": "owner3_email",
               "label": "E-mail",
               "width": 3,
-              "show": { ">=": [{ "var": ["coowners"] }, 2] },
+              "show": { "var": ["owner3Exists"] },
               "required": { "===": [{ "var": ["owner3_emailOnly"] }, "yes"] },
               "validate": "email",
               "pdf": "owner3_email"
             },
-            { "type": "text", "key": "owner3_phone", "label": "Telefon", "width": 3, "show": { ">=": [{ "var": ["coowners"] }, 2] }, "validate": "phone", "inputMode": "tel", "pdf": "owner3_phone" }
+            { "type": "text", "key": "owner3_phone", "label": "Telefon", "width": 3, "show": { "var": ["owner3Exists"] }, "validate": "phone", "inputMode": "tel", "pdf": "owner3_phone" }
           ]
         }
       ]
@@ -1574,7 +1408,7 @@
               "key": "representative_city",
               "label": "Localitatea",
               "width": 3,
-              "show": { "and": [{ "var": ["represented"] }, { "!": [{ "match": [{ "var": ["representative_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }] },
+              "show": { "and": [{ "var": ["represented"] }, { "!": [{ "var": ["representativeCountyIsBucharest"] }] }] },
               "required": true
             },
             {
@@ -1582,7 +1416,7 @@
               "key": "representative_sector",
               "label": "Sectorul",
               "width": 3,
-              "show": { "and": [{ "var": ["represented"] }, { "match": [{ "var": ["representative_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] },
+              "show": { "and": [{ "var": ["represented"] }, { "var": ["representativeCountyIsBucharest"] }] },
               "required": true,
               "validate": "sector",
               "inputMode": "numeric"
@@ -1683,84 +1517,12 @@
   ],
   "printed": [
     { "tick": "residential", "when": { "var": ["kind"] } },
-    {
-      "tick": "a_installations_yes",
-      "when": {
-        "and": [
-          { "===": [{ "var": ["home_walls"] }, "fired"] },
-          { ">": [{ "count": [{ "var": ["installations"] }] }, 0] },
-          {
-            "and": [
-              { "in": ["water", { "var": ["installations"] }] },
-              { "in": ["sewage", { "var": ["installations"] }] },
-              { "in": ["electricity", { "var": ["installations"] }] },
-              { "in": ["heating", { "var": ["installations"] }] }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "tick": "a_installations_no",
-      "when": {
-        "and": [
-          { "===": [{ "var": ["home_walls"] }, "fired"] },
-          { ">": [{ "count": [{ "var": ["installations"] }] }, 0] },
-          {
-            "!": [
-              {
-                "and": [
-                  { "in": ["water", { "var": ["installations"] }] },
-                  { "in": ["sewage", { "var": ["installations"] }] },
-                  { "in": ["electricity", { "var": ["installations"] }] },
-                  { "in": ["heating", { "var": ["installations"] }] }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    },
+    { "tick": "a_installations_yes", "when": { "and": [{ "===": [{ "var": ["home_walls"] }, "fired"] }, { "var": ["homeInstallationsKnown"] }, { "var": ["homeHasAllInstallations"] }] } },
+    { "tick": "a_installations_no", "when": { "and": [{ "===": [{ "var": ["home_walls"] }, "fired"] }, { "var": ["homeInstallationsKnown"] }, { "!": [{ "var": ["homeHasAllInstallations"] }] }] } },
     { "pdf": "a_usable", "value": { "if": [{ "===": [{ "var": ["home_walls"] }, "fired"] }, { "var": ["home_usable"] }, null] } },
     { "pdf": "a_built", "value": { "if": [{ "===": [{ "var": ["home_walls"] }, "fired"] }, { "var": ["home_built"] }, null] } },
-    {
-      "tick": "b_installations_yes",
-      "when": {
-        "and": [
-          { "===": [{ "var": ["home_walls"] }, "raw"] },
-          { ">": [{ "count": [{ "var": ["installations"] }] }, 0] },
-          {
-            "and": [
-              { "in": ["water", { "var": ["installations"] }] },
-              { "in": ["sewage", { "var": ["installations"] }] },
-              { "in": ["electricity", { "var": ["installations"] }] },
-              { "in": ["heating", { "var": ["installations"] }] }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "tick": "b_installations_no",
-      "when": {
-        "and": [
-          { "===": [{ "var": ["home_walls"] }, "raw"] },
-          { ">": [{ "count": [{ "var": ["installations"] }] }, 0] },
-          {
-            "!": [
-              {
-                "and": [
-                  { "in": ["water", { "var": ["installations"] }] },
-                  { "in": ["sewage", { "var": ["installations"] }] },
-                  { "in": ["electricity", { "var": ["installations"] }] },
-                  { "in": ["heating", { "var": ["installations"] }] }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    },
+    { "tick": "b_installations_yes", "when": { "and": [{ "===": [{ "var": ["home_walls"] }, "raw"] }, { "var": ["homeInstallationsKnown"] }, { "var": ["homeHasAllInstallations"] }] } },
+    { "tick": "b_installations_no", "when": { "and": [{ "===": [{ "var": ["home_walls"] }, "raw"] }, { "var": ["homeInstallationsKnown"] }, { "!": [{ "var": ["homeHasAllInstallations"] }] }] } },
     { "pdf": "b_usable", "value": { "if": [{ "===": [{ "var": ["home_walls"] }, "raw"] }, { "var": ["home_usable"] }, null] } },
     { "pdf": "b_built", "value": { "if": [{ "===": [{ "var": ["home_walls"] }, "raw"] }, { "var": ["home_built"] }, null] } },
     {
@@ -1843,65 +1605,65 @@
       "value": { "if": [{ "match": [{ "var": ["owner1Mail_county"] }, "^sector"] }, { "cat": [{ "var": ["owner1Mail_city"] }, ", ", { "var": ["owner1Mail_county"] }] }, { "var": ["owner1Mail_city"] }] }
     },
     { "tick": "owner1_has_cnp", "when": { "and": [{ "!": [{ "var": ["owner1_noCnp"] }] }, { "var": ["owner1_cnp"] }] } },
-    { "pdf": "owner2_street", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_street"] }, null] } },
-    { "pdf": "owner2_number", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_number"] }, null] } },
-    { "pdf": "owner2_building", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_building"] }, null] } },
-    { "pdf": "owner2_entrance", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_entrance"] }, null] } },
-    { "pdf": "owner2_floor", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_floor"] }, null] } },
-    { "pdf": "owner2_apartment", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_apartment"] }, null] } },
-    { "pdf": "owner2_postcode", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_postcode"] }, null] } },
-    { "pdf": "owner2_city", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_city"] }, null] } },
-    { "pdf": "owner2_county", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Own_county"] }, null] } },
-    { "pdf": "owner2_country", "value": { "if": [{ "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "filled": [{ "var": ["owner2Own_city"] }] }] }, "România", null] } },
-    { "pdf": "owner2_mail_street", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Mail_street"] }, null] } },
-    { "pdf": "owner2_mail_number", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Mail_number"] }, null] } },
-    { "pdf": "owner2_mail_building", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Mail_building"] }, null] } },
-    { "pdf": "owner2_mail_entrance", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Mail_entrance"] }, null] } },
-    { "pdf": "owner2_mail_floor", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Mail_floor"] }, null] } },
-    { "pdf": "owner2_mail_apartment", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Mail_apartment"] }, null] } },
-    { "pdf": "owner2_mail_postcode", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2Mail_postcode"] }, null] } },
+    { "pdf": "owner2_street", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_street"] }, null] } },
+    { "pdf": "owner2_number", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_number"] }, null] } },
+    { "pdf": "owner2_building", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_building"] }, null] } },
+    { "pdf": "owner2_entrance", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_entrance"] }, null] } },
+    { "pdf": "owner2_floor", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_floor"] }, null] } },
+    { "pdf": "owner2_apartment", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_apartment"] }, null] } },
+    { "pdf": "owner2_postcode", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_postcode"] }, null] } },
+    { "pdf": "owner2_city", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_city"] }, null] } },
+    { "pdf": "owner2_county", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Own_county"] }, null] } },
+    { "pdf": "owner2_country", "value": { "if": [{ "and": [{ "var": ["owner2Exists"] }, { "filled": [{ "var": ["owner2Own_city"] }] }] }, "România", null] } },
+    { "pdf": "owner2_mail_street", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Mail_street"] }, null] } },
+    { "pdf": "owner2_mail_number", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Mail_number"] }, null] } },
+    { "pdf": "owner2_mail_building", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Mail_building"] }, null] } },
+    { "pdf": "owner2_mail_entrance", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Mail_entrance"] }, null] } },
+    { "pdf": "owner2_mail_floor", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Mail_floor"] }, null] } },
+    { "pdf": "owner2_mail_apartment", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Mail_apartment"] }, null] } },
+    { "pdf": "owner2_mail_postcode", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2Mail_postcode"] }, null] } },
     {
       "pdf": "owner2_mail_city",
       "value": {
         "if": [
-          { ">=": [{ "var": ["coowners"] }, 1] },
+          { "var": ["owner2Exists"] },
           { "if": [{ "match": [{ "var": ["owner2Mail_county"] }, "^sector"] }, { "cat": [{ "var": ["owner2Mail_city"] }, ", ", { "var": ["owner2Mail_county"] }] }, { "var": ["owner2Mail_city"] }] },
           null
         ]
       }
     },
-    { "tick": "owner2_has_cnp", "when": { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "!": [{ "var": ["owner2_noCnp"] }] }, { "var": ["owner2_cnp"] }] } },
-    { "pdf": "owner3_street", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_street"] }, null] } },
-    { "pdf": "owner3_number", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_number"] }, null] } },
-    { "pdf": "owner3_building", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_building"] }, null] } },
-    { "pdf": "owner3_entrance", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_entrance"] }, null] } },
-    { "pdf": "owner3_floor", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_floor"] }, null] } },
-    { "pdf": "owner3_apartment", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_apartment"] }, null] } },
-    { "pdf": "owner3_postcode", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_postcode"] }, null] } },
-    { "pdf": "owner3_city", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_city"] }, null] } },
-    { "pdf": "owner3_county", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Own_county"] }, null] } },
-    { "pdf": "owner3_country", "value": { "if": [{ "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "filled": [{ "var": ["owner3Own_city"] }] }] }, "România", null] } },
-    { "pdf": "owner3_mail_street", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Mail_street"] }, null] } },
-    { "pdf": "owner3_mail_number", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Mail_number"] }, null] } },
-    { "pdf": "owner3_mail_building", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Mail_building"] }, null] } },
-    { "pdf": "owner3_mail_entrance", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Mail_entrance"] }, null] } },
-    { "pdf": "owner3_mail_floor", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Mail_floor"] }, null] } },
-    { "pdf": "owner3_mail_apartment", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Mail_apartment"] }, null] } },
-    { "pdf": "owner3_mail_postcode", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3Mail_postcode"] }, null] } },
+    { "tick": "owner2_has_cnp", "when": { "and": [{ "var": ["owner2Exists"] }, { "!": [{ "var": ["owner2_noCnp"] }] }, { "var": ["owner2_cnp"] }] } },
+    { "pdf": "owner3_street", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_street"] }, null] } },
+    { "pdf": "owner3_number", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_number"] }, null] } },
+    { "pdf": "owner3_building", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_building"] }, null] } },
+    { "pdf": "owner3_entrance", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_entrance"] }, null] } },
+    { "pdf": "owner3_floor", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_floor"] }, null] } },
+    { "pdf": "owner3_apartment", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_apartment"] }, null] } },
+    { "pdf": "owner3_postcode", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_postcode"] }, null] } },
+    { "pdf": "owner3_city", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_city"] }, null] } },
+    { "pdf": "owner3_county", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Own_county"] }, null] } },
+    { "pdf": "owner3_country", "value": { "if": [{ "and": [{ "var": ["owner3Exists"] }, { "filled": [{ "var": ["owner3Own_city"] }] }] }, "România", null] } },
+    { "pdf": "owner3_mail_street", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Mail_street"] }, null] } },
+    { "pdf": "owner3_mail_number", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Mail_number"] }, null] } },
+    { "pdf": "owner3_mail_building", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Mail_building"] }, null] } },
+    { "pdf": "owner3_mail_entrance", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Mail_entrance"] }, null] } },
+    { "pdf": "owner3_mail_floor", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Mail_floor"] }, null] } },
+    { "pdf": "owner3_mail_apartment", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Mail_apartment"] }, null] } },
+    { "pdf": "owner3_mail_postcode", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3Mail_postcode"] }, null] } },
     {
       "pdf": "owner3_mail_city",
       "value": {
         "if": [
-          { ">=": [{ "var": ["coowners"] }, 2] },
+          { "var": ["owner3Exists"] },
           { "if": [{ "match": [{ "var": ["owner3Mail_county"] }, "^sector"] }, { "cat": [{ "var": ["owner3Mail_city"] }, ", ", { "var": ["owner3Mail_county"] }] }, { "var": ["owner3Mail_city"] }] },
           null
         ]
       }
     },
-    { "tick": "owner3_has_cnp", "when": { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "!": [{ "var": ["owner3_noCnp"] }] }, { "var": ["owner3_cnp"] }] } },
-    { "pdf": "owner1_share", "value": { "if": [{ "===": [{ "var": ["coowners"] }, "0"] }, "100%", { ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner1_share"] }, null] } },
-    { "pdf": "owner2_share", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2_share"] }, null] } },
-    { "pdf": "owner3_share", "value": { "if": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3_share"] }, null] } },
+    { "tick": "owner3_has_cnp", "when": { "and": [{ "var": ["owner3Exists"] }, { "!": [{ "var": ["owner3_noCnp"] }] }, { "var": ["owner3_cnp"] }] } },
+    { "pdf": "owner1_share", "value": { "if": [{ "===": [{ "var": ["coowners"] }, "0"] }, "100%", { "var": ["owner2Exists"] }, { "var": ["owner1_share"] }, null] } },
+    { "pdf": "owner2_share", "value": { "if": [{ "var": ["owner2Exists"] }, { "var": ["owner2_share"] }, null] } },
+    { "pdf": "owner3_share", "value": { "if": [{ "var": ["owner3Exists"] }, { "var": ["owner3_share"] }, null] } },
     { "tick": "email_changes", "when": { "===": [{ "var": ["emailReply"] }, "yes"] } },
     { "tick": "email_consent", "when": { "===": [{ "var": ["emailReply"] }, "yes"] } },
     { "tick": "email_liability", "when": { "===": [{ "var": ["emailReply"] }, "yes"] } },
@@ -1927,10 +1689,7 @@
     { "pdf": "representative_floor", "value": { "if": [{ "var": ["represented"] }, { "var": ["representative_floor"] }, null] } },
     { "pdf": "representative_apartment", "value": { "if": [{ "var": ["represented"] }, { "var": ["representative_apartment"] }, null] } },
     { "pdf": "representative_postcode", "value": { "if": [{ "var": ["represented"] }, { "var": ["representative_postcode"] }, null] } },
-    {
-      "pdf": "representative_city",
-      "value": { "if": [{ "var": ["represented"] }, { "if": [{ "match": [{ "var": ["representative_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "București", { "var": ["representative_city"] }] }, null] }
-    },
+    { "pdf": "representative_city", "value": { "if": [{ "var": ["represented"] }, { "if": [{ "var": ["representativeCountyIsBucharest"] }, "București", { "var": ["representative_city"] }] }, null] } },
     {
       "pdf": "representative_county",
       "value": {
@@ -1938,7 +1697,7 @@
           { "var": ["represented"] },
           {
             "if": [
-              { "match": [{ "var": ["representative_county"] }, "^\\s*bucure[sșş]ti\\s*$"] },
+              { "var": ["representativeCountyIsBucharest"] },
               { "if": [{ "var": ["representative_sector"] }, { "cat": ["Sector ", { "var": ["representative_sector"] }] }, null] },
               { "var": ["representative_county"] }
             ]
@@ -1949,15 +1708,7 @@
     },
     {
       "pdf": "representative_country",
-      "value": {
-        "if": [
-          {
-            "and": [{ "var": ["represented"] }, { "filled": [{ "if": [{ "match": [{ "var": ["representative_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "București", { "var": ["representative_city"] }] }] }]
-          },
-          "România",
-          null
-        ]
-      }
+      "value": { "if": [{ "and": [{ "var": ["represented"] }, { "filled": [{ "if": [{ "var": ["representativeCountyIsBucharest"] }, "București", { "var": ["representative_city"] }] }] }] }, "România", null] }
     },
     { "pdf": "paper1", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 0] }], ", "] } },
     { "pdf": "paper2", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 1] }], ", "] } },
@@ -1983,13 +1734,7 @@
     { "text": { "cat": ["Tipăriți declarația și semnați-o la sfârșitul paginii 2, la „Semnătura ", { "if": [{ "var": ["represented"] }, "împuternicitului", "contribuabilului"] }, "”."] } },
     {
       "text": "Pentru proprietarul fără CNP: bifați de mână ce fel de cod fiscal are și scrieți-l în căsuțele de pe prima pagină.",
-      "when": {
-        "or": [
-          { "and": [{ "var": ["owner1_noCnp"] }] },
-          { "and": [{ ">=": [{ "var": ["coowners"] }, 1] }, { "var": ["owner2_noCnp"] }] },
-          { "and": [{ ">=": [{ "var": ["coowners"] }, 2] }, { "var": ["owner3_noCnp"] }] }
-        ]
-      }
+      "when": { "or": [{ "var": ["owner1_noCnp"] }, { "and": [{ "var": ["owner2Exists"] }, { "var": ["owner2_noCnp"] }] }, { "and": [{ "var": ["owner3Exists"] }, { "var": ["owner3_noCnp"] }] }] }
     },
     { "text": "Certificați copiile atașate: scrieți pe ele „Conform cu originalul” și semnați." },
     { "text": "Depuneți-o la Primăria Cluj-Napoca, împreună cu actele de mai jos." },
