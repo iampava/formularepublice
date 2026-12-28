@@ -1,0 +1,906 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul vânzătorului și al cumpărătorului", "Certificatul de înmatriculare (talonul)", "Cartea de identitate a vehiculului", "Actul cu care vânzătorul a obținut vehiculul, de exemplu contractul vechi", "Pentru firme: codul fiscal și datele persoanei care semnează"],
+  "fileName": { "join": [["contract-auto", { "or": [{ "var": ["plate"] }, { "var": ["brand"] }] }], "-"] },
+  "defaults": { "seller_kind": "person", "buyer_kind": "person" },
+  "calculations": {
+    "sellerInBucharest": { "or": [{ "match": [{ "var": ["seller_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["seller_city"] }, "^\\s*bucure"] }] },
+    "sellerFiscalInBucharest": { "or": [{ "match": [{ "var": ["seller_fiscal_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["seller_fiscal_city"] }, "^\\s*bucure"] }] },
+    "buyerInBucharest": { "or": [{ "match": [{ "var": ["buyer_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["buyer_city"] }, "^\\s*bucure"] }] },
+    "buyerFiscalInBucharest": { "or": [{ "match": [{ "var": ["buyer_fiscal_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["buyer_fiscal_city"] }, "^\\s*bucure"] }] },
+    "sellerPlace": {
+      "if": [
+        { "and": [{ "!": [{ "var": ["seller_abroad"] }] }, { "var": ["sellerInBucharest"] }] },
+        { "if": [{ "var": ["seller_sector"] }, { "cat": ["Sector ", { "var": ["seller_sector"] }] }, null] },
+        { "var": ["seller_village"] }
+      ]
+    },
+    "seller_fiscalPlace": {
+      "if": [
+        { "!": [{ "var": ["seller_otherFiscal"] }] },
+        { "var": ["sellerPlace"] },
+        {
+          "if": [
+            { "and": [{ "!": [{ "var": ["seller_fiscal_abroad"] }] }, { "var": ["sellerFiscalInBucharest"] }] },
+            { "if": [{ "var": ["seller_fiscal_sector"] }, { "cat": ["Sector ", { "var": ["seller_fiscal_sector"] }] }, null] },
+            { "var": ["seller_fiscal_village"] }
+          ]
+        }
+      ]
+    },
+    "buyerPlace": {
+      "if": [
+        { "and": [{ "!": [{ "var": ["buyer_abroad"] }] }, { "var": ["buyerInBucharest"] }] },
+        { "if": [{ "var": ["buyer_sector"] }, { "cat": ["Sector ", { "var": ["buyer_sector"] }] }, null] },
+        { "var": ["buyer_village"] }
+      ]
+    },
+    "buyer_fiscalPlace": {
+      "if": [
+        { "!": [{ "var": ["buyer_otherFiscal"] }] },
+        { "var": ["buyerPlace"] },
+        {
+          "if": [
+            { "and": [{ "!": [{ "var": ["buyer_fiscal_abroad"] }] }, { "var": ["buyerFiscalInBucharest"] }] },
+            { "if": [{ "var": ["buyer_fiscal_sector"] }, { "cat": ["Sector ", { "var": ["buyer_fiscal_sector"] }] }, null] },
+            { "var": ["buyer_fiscal_village"] }
+          ]
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "group": "Vânzătorul",
+      "title": "Cine vinde?",
+      "intro": "Contractul are loc pentru un singur vânzător și un singur cumpărător. Dacă sunt mai mulți, întrebați la taxe locale ce model folosiți.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "seller_kind",
+              "label": "Vânzătorul este",
+              "required": true,
+              "options": [{ "value": "person", "label": "O persoană" }, { "value": "company", "label": "O firmă" }]
+            },
+            {
+              "type": "text",
+              "key": "seller_personName",
+              "label": "Numele și prenumele",
+              "hint": "Ca în buletin",
+              "show": { "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] },
+              "required": true
+            },
+            { "type": "text", "key": "seller_companyName", "label": "Denumirea firmei", "show": { "===": [{ "var": ["seller_kind"] }, "company"] }, "required": true },
+            {
+              "type": "text",
+              "key": "seller_cnp",
+              "label": "CNP",
+              "show": { "and": [{ "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] }, { "!": [{ "var": ["seller_hasNif"] }] }] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "seller_nif",
+              "label": "NIF",
+              "show": { "and": [{ "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] }, { "var": ["seller_hasNif"] }] },
+              "required": true,
+              "inputMode": "numeric"
+            },
+            { "type": "text", "key": "seller_cui", "label": "Codul fiscal al firmei (CUI)", "show": { "===": [{ "var": ["seller_kind"] }, "company"] }, "required": true },
+            {
+              "type": "text",
+              "key": "seller_idSeries",
+              "label": "Seria actului",
+              "hint": "Ex.: MZ",
+              "width": 2,
+              "show": { "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] },
+              "pdf": "seller_idSeries"
+            },
+            {
+              "type": "text",
+              "key": "seller_idNumber",
+              "label": "Numărul actului",
+              "hint": "Din buletin sau pașaport",
+              "width": 4,
+              "show": { "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] },
+              "required": true,
+              "pdf": "seller_idNumber"
+            },
+            { "type": "text", "key": "seller_phone", "label": "Telefon", "width": 3, "validate": "phone", "inputMode": "tel", "pdf": "seller_phone" },
+            { "type": "text", "key": "seller_email", "label": "E-mail", "width": 3, "validate": "email", "pdf": "seller_email" }
+          ]
+        },
+        {
+          "title": "Doar dacă este cazul",
+          "fields": [
+            {
+              "type": "check",
+              "key": "seller_isHeir",
+              "label": "Vinde un vehicul moștenit",
+              "hint": "Pe contract scriem că vinde în calitate de moștenitor.",
+              "show": { "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] }
+            },
+            {
+              "type": "check",
+              "key": "seller_represented",
+              "label": "Semnează altcineva în locul său",
+              "hint": "Notele contractului vorbesc despre reprezentant doar la firme. Întrebați înainte la taxe locale.",
+              "show": { "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] }
+            },
+            { "type": "check", "key": "seller_hasNif", "label": "Nu are CNP, are număr de identificare fiscală (NIF)", "show": { "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] } }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Vânzătorul",
+      "title": "Ce adresă are vânzătorul?",
+      "intro": "Adresa din buletin. La firme, sediul.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "seller_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "!": [{ "var": ["seller_abroad"] }] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "seller_county"
+            },
+            {
+              "type": "text",
+              "key": "seller_city",
+              "label": "Orașul sau comuna",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "and": [{ "!": [{ "var": ["seller_abroad"] }] }, { "match": [{ "var": ["seller_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }, "value": "București" },
+              "pdf": "seller_city"
+            },
+            {
+              "type": "text",
+              "key": "seller_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "!": [{ "var": ["seller_abroad"] }] }, { "var": ["sellerInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "seller_village",
+              "label": "Satul",
+              "hint": "Doar la comune",
+              "width": 3,
+              "show": { "!": [{ "and": [{ "!": [{ "var": ["seller_abroad"] }] }, { "var": ["sellerInBucharest"] }] }] }
+            },
+            { "type": "text", "key": "seller_postcode", "label": "Codul poștal", "width": 3, "pdf": "seller_postcode" },
+            { "type": "text", "key": "seller_street", "label": "Strada", "hint": "Lăsați gol dacă nu există străzi.", "width": 4, "required": false, "pdf": "seller_street" },
+            { "type": "text", "key": "seller_number", "label": "Nr.", "width": 2, "pdf": "seller_number" },
+            { "type": "text", "key": "seller_building", "label": "Bloc", "width": 2, "pdf": "seller_building" },
+            { "type": "text", "key": "seller_entrance", "label": "Scara", "width": 2, "pdf": "seller_entrance" },
+            { "type": "text", "key": "seller_floor", "label": "Etaj", "width": 2, "pdf": "seller_floor" },
+            { "type": "text", "key": "seller_apartment", "label": "Apart.", "width": 2, "pdf": "seller_apartment" },
+            { "type": "check", "key": "seller_abroad", "label": "Adresa este în altă țară" },
+            { "type": "text", "key": "seller_country", "label": "Țara", "show": { "var": ["seller_abroad"] }, "required": true, "pdf": "seller_country" },
+            { "type": "check", "key": "seller_otherFiscal", "label": "Domiciliul fiscal este la altă adresă" }
+          ]
+        },
+        {
+          "title": "Domiciliul fiscal",
+          "fields": [
+            {
+              "type": "text",
+              "key": "seller_fiscal_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "!": [{ "var": ["seller_fiscal_abroad"] }] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "seller_fiscal_county"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_city",
+              "label": "Orașul sau comuna",
+              "width": 3,
+              "required": true,
+              "calculate": {
+                "when": {
+                  "or": [
+                    { "!": [{ "var": ["seller_otherFiscal"] }] },
+                    { "and": [{ "!": [{ "var": ["seller_fiscal_abroad"] }] }, { "match": [{ "var": ["seller_fiscal_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }
+                  ]
+                },
+                "value": { "if": [{ "!": [{ "var": ["seller_otherFiscal"] }] }, { "var": ["seller_city"] }, "București"] }
+              },
+              "pdf": "seller_fiscal_city"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "!": [{ "var": ["seller_fiscal_abroad"] }] }, { "var": ["sellerFiscalInBucharest"] }] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_village",
+              "label": "Satul",
+              "hint": "Doar la comune",
+              "width": 3,
+              "show": { "!": [{ "and": [{ "!": [{ "var": ["seller_fiscal_abroad"] }] }, { "var": ["sellerFiscalInBucharest"] }] }] },
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_village"] } }
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_postcode",
+              "label": "Codul poștal",
+              "width": 3,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_postcode"] } },
+              "pdf": "seller_fiscal_postcode"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă nu există străzi.",
+              "width": 4,
+              "required": false,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_street"] } },
+              "pdf": "seller_fiscal_street"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_number",
+              "label": "Nr.",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_number"] } },
+              "pdf": "seller_fiscal_number"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_building",
+              "label": "Bloc",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_building"] } },
+              "pdf": "seller_fiscal_building"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_entrance",
+              "label": "Scara",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_entrance"] } },
+              "pdf": "seller_fiscal_entrance"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_floor",
+              "label": "Etaj",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_floor"] } },
+              "pdf": "seller_fiscal_floor"
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_apartment"] } },
+              "pdf": "seller_fiscal_apartment"
+            },
+            {
+              "type": "check",
+              "key": "seller_fiscal_abroad",
+              "label": "Adresa este în altă țară",
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_abroad"] } }
+            },
+            {
+              "type": "text",
+              "key": "seller_fiscal_country",
+              "label": "Țara",
+              "show": { "var": ["seller_fiscal_abroad"] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "var": ["seller_otherFiscal"] }] }, "value": { "var": ["seller_country"] } },
+              "pdf": "seller_fiscal_country"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Vânzătorul",
+      "title": "Cine semnează pentru vânzător?",
+      "show": { "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "seller_repName",
+              "label": "Numele și prenumele",
+              "show": { "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] },
+              "required": true,
+              "pdf": "seller_rep_name"
+            },
+            {
+              "type": "text",
+              "key": "seller_repCnp",
+              "label": "CNP",
+              "show": { "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "seller_rep_taxId"
+            },
+            {
+              "type": "text",
+              "key": "seller_repIdSeries",
+              "label": "Seria actului",
+              "hint": "Ex.: MZ",
+              "width": 2,
+              "show": { "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] },
+              "pdf": "seller_rep_idSeries"
+            },
+            {
+              "type": "text",
+              "key": "seller_repIdNumber",
+              "label": "Numărul actului",
+              "hint": "Din buletin sau pașaport",
+              "width": 4,
+              "show": { "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] },
+              "required": true,
+              "pdf": "seller_rep_idNumber"
+            },
+            {
+              "type": "text",
+              "key": "seller_repPhone",
+              "label": "Telefon",
+              "width": 3,
+              "show": { "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] },
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "seller_rep_phone"
+            },
+            {
+              "type": "text",
+              "key": "seller_repEmail",
+              "label": "E-mail",
+              "width": 3,
+              "show": { "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] },
+              "validate": "email",
+              "pdf": "seller_rep_email"
+            },
+            {
+              "type": "text",
+              "key": "seller_repRole",
+              "label": "În ce calitate semnează?",
+              "hint": "Ex.: administrator",
+              "show": { "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] },
+              "required": true,
+              "suggestions": ["Administrator", "Împuternicit", "Mandatar"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Cumpărătorul",
+      "title": "Cine cumpără?",
+      "intro": "Acum, datele cumpărătorului.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "buyer_kind",
+              "label": "Cumpărătorul este",
+              "required": true,
+              "options": [{ "value": "person", "label": "O persoană" }, { "value": "company", "label": "O firmă" }]
+            },
+            {
+              "type": "text",
+              "key": "buyer_personName",
+              "label": "Numele și prenumele",
+              "hint": "Ca în buletin",
+              "show": { "!": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }] },
+              "required": true
+            },
+            { "type": "text", "key": "buyer_companyName", "label": "Denumirea firmei", "show": { "===": [{ "var": ["buyer_kind"] }, "company"] }, "required": true },
+            {
+              "type": "text",
+              "key": "buyer_cnp",
+              "label": "CNP",
+              "show": { "and": [{ "!": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }] }, { "!": [{ "var": ["buyer_hasNif"] }] }] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "buyer_nif",
+              "label": "NIF",
+              "show": { "and": [{ "!": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }] }, { "var": ["buyer_hasNif"] }] },
+              "required": true,
+              "inputMode": "numeric"
+            },
+            { "type": "text", "key": "buyer_cui", "label": "Codul fiscal al firmei (CUI)", "show": { "===": [{ "var": ["buyer_kind"] }, "company"] }, "required": true },
+            {
+              "type": "text",
+              "key": "buyer_idSeries",
+              "label": "Seria actului",
+              "hint": "Ex.: MZ",
+              "width": 2,
+              "show": { "!": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }] },
+              "pdf": "buyer_idSeries"
+            },
+            {
+              "type": "text",
+              "key": "buyer_idNumber",
+              "label": "Numărul actului",
+              "hint": "Din buletin sau pașaport",
+              "width": 4,
+              "show": { "!": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }] },
+              "required": true,
+              "pdf": "buyer_idNumber"
+            },
+            { "type": "text", "key": "buyer_phone", "label": "Telefon", "width": 3, "validate": "phone", "inputMode": "tel", "pdf": "buyer_phone" },
+            { "type": "text", "key": "buyer_email", "label": "E-mail", "width": 3, "validate": "email", "pdf": "buyer_email" }
+          ]
+        },
+        {
+          "title": "Doar dacă este cazul",
+          "fields": [
+            {
+              "type": "check",
+              "key": "buyer_represented",
+              "label": "Semnează altcineva în locul său",
+              "hint": "Notele contractului vorbesc despre reprezentant doar la firme. Întrebați înainte la taxe locale.",
+              "show": { "!": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }] }
+            },
+            { "type": "check", "key": "buyer_hasNif", "label": "Nu are CNP, are număr de identificare fiscală (NIF)", "show": { "!": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }] } }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Cumpărătorul",
+      "title": "Ce adresă are cumpărătorul?",
+      "intro": "Adresa din buletin. La firme, sediul.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "buyer_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "!": [{ "var": ["buyer_abroad"] }] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "buyer_county"
+            },
+            {
+              "type": "text",
+              "key": "buyer_city",
+              "label": "Orașul sau comuna",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "and": [{ "!": [{ "var": ["buyer_abroad"] }] }, { "match": [{ "var": ["buyer_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }, "value": "București" },
+              "pdf": "buyer_city"
+            },
+            {
+              "type": "text",
+              "key": "buyer_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "!": [{ "var": ["buyer_abroad"] }] }, { "var": ["buyerInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "buyer_village",
+              "label": "Satul",
+              "hint": "Doar la comune",
+              "width": 3,
+              "show": { "!": [{ "and": [{ "!": [{ "var": ["buyer_abroad"] }] }, { "var": ["buyerInBucharest"] }] }] }
+            },
+            { "type": "text", "key": "buyer_postcode", "label": "Codul poștal", "width": 3, "pdf": "buyer_postcode" },
+            { "type": "text", "key": "buyer_street", "label": "Strada", "hint": "Lăsați gol dacă nu există străzi.", "width": 4, "required": false, "pdf": "buyer_street" },
+            { "type": "text", "key": "buyer_number", "label": "Nr.", "width": 2, "pdf": "buyer_number" },
+            { "type": "text", "key": "buyer_building", "label": "Bloc", "width": 2, "pdf": "buyer_building" },
+            { "type": "text", "key": "buyer_entrance", "label": "Scara", "width": 2, "pdf": "buyer_entrance" },
+            { "type": "text", "key": "buyer_floor", "label": "Etaj", "width": 2, "pdf": "buyer_floor" },
+            { "type": "text", "key": "buyer_apartment", "label": "Apart.", "width": 2, "pdf": "buyer_apartment" },
+            { "type": "check", "key": "buyer_abroad", "label": "Adresa este în altă țară" },
+            { "type": "text", "key": "buyer_country", "label": "Țara", "show": { "var": ["buyer_abroad"] }, "required": true, "pdf": "buyer_country" },
+            { "type": "check", "key": "buyer_otherFiscal", "label": "Domiciliul fiscal este la altă adresă" }
+          ]
+        },
+        {
+          "title": "Domiciliul fiscal",
+          "fields": [
+            {
+              "type": "text",
+              "key": "buyer_fiscal_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "!": [{ "var": ["buyer_fiscal_abroad"] }] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "buyer_fiscal_county"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_city",
+              "label": "Orașul sau comuna",
+              "width": 3,
+              "required": true,
+              "calculate": {
+                "when": {
+                  "or": [
+                    { "!": [{ "var": ["buyer_otherFiscal"] }] },
+                    { "and": [{ "!": [{ "var": ["buyer_fiscal_abroad"] }] }, { "match": [{ "var": ["buyer_fiscal_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }
+                  ]
+                },
+                "value": { "if": [{ "!": [{ "var": ["buyer_otherFiscal"] }] }, { "var": ["buyer_city"] }, "București"] }
+              },
+              "pdf": "buyer_fiscal_city"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "!": [{ "var": ["buyer_fiscal_abroad"] }] }, { "var": ["buyerFiscalInBucharest"] }] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_village",
+              "label": "Satul",
+              "hint": "Doar la comune",
+              "width": 3,
+              "show": { "!": [{ "and": [{ "!": [{ "var": ["buyer_fiscal_abroad"] }] }, { "var": ["buyerFiscalInBucharest"] }] }] },
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_village"] } }
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_postcode",
+              "label": "Codul poștal",
+              "width": 3,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_postcode"] } },
+              "pdf": "buyer_fiscal_postcode"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă nu există străzi.",
+              "width": 4,
+              "required": false,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_street"] } },
+              "pdf": "buyer_fiscal_street"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_number",
+              "label": "Nr.",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_number"] } },
+              "pdf": "buyer_fiscal_number"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_building",
+              "label": "Bloc",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_building"] } },
+              "pdf": "buyer_fiscal_building"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_entrance",
+              "label": "Scara",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_entrance"] } },
+              "pdf": "buyer_fiscal_entrance"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_floor",
+              "label": "Etaj",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_floor"] } },
+              "pdf": "buyer_fiscal_floor"
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_apartment"] } },
+              "pdf": "buyer_fiscal_apartment"
+            },
+            {
+              "type": "check",
+              "key": "buyer_fiscal_abroad",
+              "label": "Adresa este în altă țară",
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_abroad"] } }
+            },
+            {
+              "type": "text",
+              "key": "buyer_fiscal_country",
+              "label": "Țara",
+              "show": { "var": ["buyer_fiscal_abroad"] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "var": ["buyer_otherFiscal"] }] }, "value": { "var": ["buyer_country"] } },
+              "pdf": "buyer_fiscal_country"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Cumpărătorul",
+      "title": "Cine semnează pentru cumpărător?",
+      "show": { "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "buyer_repName",
+              "label": "Numele și prenumele",
+              "show": { "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] },
+              "required": true,
+              "pdf": "buyer_rep_name"
+            },
+            {
+              "type": "text",
+              "key": "buyer_repCnp",
+              "label": "CNP",
+              "show": { "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "buyer_rep_taxId"
+            },
+            {
+              "type": "text",
+              "key": "buyer_repIdSeries",
+              "label": "Seria actului",
+              "hint": "Ex.: MZ",
+              "width": 2,
+              "show": { "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] },
+              "pdf": "buyer_rep_idSeries"
+            },
+            {
+              "type": "text",
+              "key": "buyer_repIdNumber",
+              "label": "Numărul actului",
+              "hint": "Din buletin sau pașaport",
+              "width": 4,
+              "show": { "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] },
+              "required": true,
+              "pdf": "buyer_rep_idNumber"
+            },
+            {
+              "type": "text",
+              "key": "buyer_repPhone",
+              "label": "Telefon",
+              "width": 3,
+              "show": { "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] },
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "buyer_rep_phone"
+            },
+            {
+              "type": "text",
+              "key": "buyer_repEmail",
+              "label": "E-mail",
+              "width": 3,
+              "show": { "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] },
+              "validate": "email",
+              "pdf": "buyer_rep_email"
+            },
+            {
+              "type": "text",
+              "key": "buyer_repRole",
+              "label": "În ce calitate semnează?",
+              "hint": "Ex.: administrator",
+              "show": { "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] },
+              "required": true,
+              "suggestions": ["Administrator", "Împuternicit", "Mandatar"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Vehiculul",
+      "title": "Ce vehicul se vinde?",
+      "intro": "Datele sunt în certificatul de înmatriculare (talon). Lângă fiecare scriem litera rubricii.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "brand", "label": "Marca", "hint": "Rubrica D.1", "width": 3, "required": true, "pdf": "vehicle_brand" },
+            { "type": "text", "key": "type", "label": "Tipul", "hint": "Rubrica D.2", "width": 3, "required": true, "pdf": "vehicle_type" },
+            { "type": "text", "key": "vin", "label": "Numărul de identificare (seria de șasiu)", "hint": "Rubrica E", "required": true, "pdf": "vehicle_vin" },
+            {
+              "type": "note",
+              "key": "vinLengthNote",
+              "text": { "cat": ["De obicei are 17 caractere. Ați scris ", { "length": [{ "var": ["vin"] }] }, "."] },
+              "show": { "and": [{ ">": [{ "length": [{ "var": ["vin"] }] }, 0] }, { "!==": [{ "length": [{ "var": ["vin"] }] }, 17] }] }
+            },
+            { "type": "text", "key": "plate", "label": "Numărul de înmatriculare", "hint": "Rubrica A. Ex.: IS 12 ABC", "width": 3, "pdf": "vehicle_plate" },
+            {
+              "type": "text",
+              "key": "capacity",
+              "label": "Capacitatea cilindrică (cm³)",
+              "hint": "Rubrica P.1. La electrice, puterea de la P.2, de exemplu 100 kW.",
+              "width": 3,
+              "show": { "!": [{ "var": ["isTrailer"] }] },
+              "required": true,
+              "pdf": "vehicle_capacity"
+            },
+            { "type": "date", "key": "inspectionDate", "label": "Până când este valabil ITP-ul?", "width": 3, "format": "line", "pdf": "vehicle_inspectionDate" },
+            { "type": "check", "key": "isTrailer", "label": "Este remorcă sau semiremorcă" },
+            {
+              "type": "text",
+              "key": "mass",
+              "label": "Masa maximă admisă (kg)",
+              "hint": "Rubrica F.1. Pe contract o trecem în tone.",
+              "width": 3,
+              "show": { "var": ["isTrailer"] },
+              "required": true,
+              "validate": "amount",
+              "inputMode": "numeric"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Vehiculul",
+      "title": "Ce scrie în cartea de identitate a vehiculului?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "identityCardNumber", "label": "Seria și numărul cărții", "hint": "Ex.: M123456", "width": 3, "required": true, "pdf": "vehicle_identityCardNumber" },
+            { "type": "text", "key": "year", "label": "Anul fabricației", "width": 3, "required": true, "inputMode": "numeric", "pdf": "vehicle_year" },
+            { "type": "text", "key": "engineNumber", "label": "Seria motorului", "width": 3, "show": { "!": [{ "var": ["isTrailer"] }] }, "pdf": "vehicle_engineNumber" },
+            { "type": "text", "key": "euro", "label": "Norma Euro", "hint": "Ex.: 6", "width": 3, "show": { "!": [{ "var": ["isTrailer"] }] }, "pdf": "vehicle_euro" }
+          ]
+        },
+        {
+          "title": "Cum a ajuns la vânzător?",
+          "fields": [
+            { "type": "date", "key": "acquiredOn", "label": "De când îl are?", "width": 3, "required": true, "format": "line", "pdf": "vehicle_acquiredOn" },
+            {
+              "type": "text",
+              "key": "acquiredBy",
+              "label": "Cu ce act?",
+              "hint": "Ex.: contract de vânzare din 05.03.2020, factură, certificat de moștenitor",
+              "required": true,
+              "pdf": "vehicle_acquiredBy"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Prețul",
+      "title": "Cu ce preț se vinde?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "price", "label": "Prețul, în lei", "hint": "Doar cifre. Îl scriem noi și în litere.", "width": 3, "required": true, "validate": "amount", "inputMode": "numeric" },
+            {
+              "type": "note",
+              "key": "priceNote",
+              "text": { "cat": ["Pe contract va scrie: ", { "amountInFigures": [{ "var": ["price"] }] }, " lei, adică ", { "amountInWords": [{ "var": ["price"] }] }, "."] },
+              "show": { "filled": [{ "amountInWords": [{ "var": ["price"] }] }] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați contractul",
+      "final": true,
+      "sections": [
+        {
+          "title": "Ultimele detalii",
+          "fields": [
+            { "type": "quick", "key": "signingToday", "label": "Semnăm astăzi", "set": { "signingDate": { "today": [] } } },
+            { "type": "date", "key": "signingDate", "label": "Data contractului", "width": 3, "required": true, "format": "line", "pdf": "contract_date" },
+            { "type": "text", "key": "signingPlace", "label": "Localitatea unde semnați", "width": 3, "required": true, "pdf": "contract_place" },
+            {
+              "type": "choice",
+              "key": "annexes",
+              "label": "Contractul are anexe?",
+              "hint": "Alte foi pe care le atașați la contract.",
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "annexes_no" }, { "value": "yes", "label": "Da", "tick": "annexes_yes" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "printed": [
+    { "pdf": "seller_name", "value": { "if": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_companyName"] }, { "var": ["seller_personName"] }] } },
+    {
+      "pdf": "seller_taxId",
+      "value": { "if": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_cui"] }, { "var": ["seller_hasNif"] }, { "var": ["seller_nif"] }, { "var": ["seller_cnp"] }] }
+    },
+    { "pdf": "seller_place", "value": { "var": ["sellerPlace"] } },
+    { "pdf": "seller_fiscal_place", "value": { "var": ["seller_fiscalPlace"] } },
+    {
+      "pdf": "seller_role",
+      "value": {
+        "join": [
+          [
+            { "if": [{ "and": [{ "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] }, { "var": ["seller_isHeir"] }] }, "moștenitor", null] },
+            { "if": [{ "or": [{ "===": [{ "var": ["seller_kind"] }, "company"] }, { "var": ["seller_represented"] }] }, { "var": ["seller_repRole"] }, null] }
+          ],
+          " / "
+        ]
+      }
+    },
+    { "pdf": "buyer_name", "value": { "if": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_companyName"] }, { "var": ["buyer_personName"] }] } },
+    {
+      "pdf": "buyer_taxId",
+      "value": { "if": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_cui"] }, { "var": ["buyer_hasNif"] }, { "var": ["buyer_nif"] }, { "var": ["buyer_cnp"] }] }
+    },
+    { "pdf": "buyer_place", "value": { "var": ["buyerPlace"] } },
+    { "pdf": "buyer_fiscal_place", "value": { "var": ["buyer_fiscalPlace"] } },
+    {
+      "pdf": "buyer_role",
+      "value": { "join": [[null, { "if": [{ "or": [{ "===": [{ "var": ["buyer_kind"] }, "company"] }, { "var": ["buyer_represented"] }] }, { "var": ["buyer_repRole"] }, null] }], " / "] }
+    },
+    { "pdf": "vehicle_mass", "value": { "if": [{ "var": ["isTrailer"] }, { "formatNumber": [{ "/": [{ "parseAmount": [{ "var": ["mass"] }] }, 1000] }] }, null] } },
+    { "pdf": "price", "value": { "amountInFigures": [{ "var": ["price"] }] } },
+    { "pdf": "price_words", "value": { "amountInWords": [{ "var": ["price"] }] } }
+  ],
+  "attachments": [
+    {
+      "text": "Certificatul de moștenitor sau, dacă nu există, sentința judecătorească",
+      "when": { "and": [{ "!": [{ "===": [{ "var": ["seller_kind"] }, "company"] }] }, { "var": ["seller_isHeir"] }] }
+    },
+    { "text": "Anexele contractului", "when": { "===": [{ "var": ["annexes"] }, "yes"] } }
+  ],
+  "after": [
+    { "text": "Tipăriți contractul: un original și copii. Formularul prevede copii numerotate de la 1 la 4. Întrebați la taxe locale de câte aveți nevoie." },
+    {
+      "text": "Citiți punctul 5 înainte să semnați. Vânzătorul declară acolo că vehiculul este al lui, liber de sarcini, că l-a predat cu chei și acte și că a primit banii. Cumpărătorul declară că le-a primit și că a plătit."
+    },
+    { "text": "Semnați amândoi, fiecare în dreptul său. Doar pe copii, semnați și în dreapta jos, sub „Conform cu originalul”." },
+    {
+      "text": "Nu scrieți în casetele A, B, C și D. Pe A și B le completează biroul de taxe locale al vânzătorului, pe C și D cel al cumpărătorului. În B și D confirmă că vânzătorul, respectiv cumpărătorul, nu are datorii."
+    },
+    { "text": "Originalul rămâne la cumpărător. O copie însoțește declarația lui de impunere, iar alta se depune la serviciul de înmatriculări." },
+    { "text": "Cumpărătorul trebuie să treacă vehiculul pe numele său în cel mult 90 de zile de la data contractului." }
+  ],
+  "unused": ["office_a_number", "office_a_date", "office_a_year", "office_a_role_number", "office_a_original", "office_a_copy", "office_b_first_name", "office_b_last_name", "office_b_position", "office_c_siruta", "office_c_address", "office_c_number", "office_c_date", "office_c_year", "office_c_role_number", "office_d_first_name", "office_d_last_name", "office_d_position", "signature_seller", "signature_buyer", "copy_signature_seller", "copy_signature_buyer"]
+}

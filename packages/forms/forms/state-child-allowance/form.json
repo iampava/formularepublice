@@ -1,0 +1,1066 @@
+{
+  "specVersion": 1,
+  "prepare": ["actul dvs. de identitate", "certificatul de naștere al copilului", "actul de identitate al celuilalt părinte, dacă există", "IBAN-ul, dacă vreți banii în cont"],
+  "fileName": { "join": [["cerere-alocatie", { "var": ["applicant_lastName"] }, { "var": ["applicant_firstName"] }], "-"] },
+  "defaults": {
+    "child1_idType": "CN",
+    "child2_idType": "CN",
+    "child3_idType": "CN",
+    "child4_idType": "CN",
+    "childCount": "1",
+    "applicant_idType": "CI",
+    "otherParent_idType": "CI",
+    "otherParent_sameAddress": true,
+    "signatureDate": { "today": [] }
+  },
+  "calculations": {
+    "applicantInBucharest": { "or": [{ "match": [{ "var": ["applicant_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["applicant_city"] }, "^\\s*bucure"] }] },
+    "otherParentInBucharest": { "or": [{ "match": [{ "var": ["otherParent_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["otherParent_city"] }, "^\\s*bucure"] }] },
+    "isParent": {
+      "or": [
+        { "in": [{ "var": ["child1_role"] }, ["naturalParent", "adoptiveParent"]] },
+        { "in": [{ "var": ["child2_role"] }, ["naturalParent", "adoptiveParent"]] },
+        { "in": [{ "var": ["child3_role"] }, ["naturalParent", "adoptiveParent"]] },
+        { "in": [{ "var": ["child4_role"] }, ["naturalParent", "adoptiveParent"]] }
+      ]
+    },
+    "isInPlacement": {
+      "or": [
+        { "in": [{ "var": ["child1_role"] }, ["placement", "fosterCarer"]] },
+        { "in": [{ "var": ["child2_role"] }, ["placement", "fosterCarer"]] },
+        { "in": [{ "var": ["child3_role"] }, ["placement", "fosterCarer"]] },
+        { "in": [{ "var": ["child4_role"] }, ["placement", "fosterCarer"]] }
+      ]
+    },
+    "hasDisability": {
+      "or": [
+        { "===": [{ "var": ["child1_disability"] }, "yes"] },
+        { "===": [{ "var": ["child2_disability"] }, "yes"] },
+        { "===": [{ "var": ["child3_disability"] }, "yes"] },
+        { "===": [{ "var": ["child4_disability"] }, "yes"] }
+      ]
+    },
+    "hasOtherParent": { "and": [{ "var": ["isParent"] }, { "===": [{ "var": ["otherParent"] }, "yes"] }] },
+    "otherParentDied": { "and": [{ "var": ["isParent"] }, { "===": [{ "var": ["otherParent"] }, "deceased"] }] },
+    "hasSameAddress": { "and": [{ "var": ["hasOtherParent"] }, { "var": ["otherParent_sameAddress"] }] },
+    "isPaidByAccount": { "in": [{ "var": ["payment"] }, ["account", "card"]] },
+    "derivedPapers": {
+      "join": [
+        [
+          { "if": [{ "and": [{ "var": ["childCount"] }, { "var": ["role"] }] }, "Copia certificatului de naștere al copilului", null] },
+          { "if": [{ "and": [{ "var": ["childCount"] }, { "var": ["role"] }] }, "Copia actului dvs. de identitate", null] },
+          {
+            "if": [
+              {
+                "or": [
+                  { "in": [{ "var": ["child1_role"] }, ["preAdoption"]] },
+                  { "in": [{ "var": ["child2_role"] }, ["preAdoption"]] },
+                  { "in": [{ "var": ["child3_role"] }, ["preAdoption"]] },
+                  { "in": [{ "var": ["child4_role"] }, ["preAdoption"]] }
+                ]
+              },
+              "Hotărârea judecătorească de încredințare în vederea adopției",
+              null
+            ]
+          },
+          {
+            "if": [
+              {
+                "or": [
+                  { "in": [{ "var": ["child1_role"] }, ["adoptiveParent"]] },
+                  { "in": [{ "var": ["child2_role"] }, ["adoptiveParent"]] },
+                  { "in": [{ "var": ["child3_role"] }, ["adoptiveParent"]] },
+                  { "in": [{ "var": ["child4_role"] }, ["adoptiveParent"]] }
+                ]
+              },
+              "Hotărârea judecătorească de încuviințare a adopției",
+              null
+            ]
+          },
+          {
+            "if": [
+              {
+                "or": [
+                  { "in": [{ "var": ["child1_role"] }, ["guardian"]] },
+                  { "in": [{ "var": ["child2_role"] }, ["guardian"]] },
+                  { "in": [{ "var": ["child3_role"] }, ["guardian"]] },
+                  { "in": [{ "var": ["child4_role"] }, ["guardian"]] }
+                ]
+              },
+              "Hotărârea judecătorească de instituire a tutelei (sau dispoziția autorității tutelare emisă până la 31 decembrie 2004)",
+              null
+            ]
+          },
+          {
+            "if": [
+              {
+                "or": [
+                  { "in": [{ "var": ["child1_role"] }, ["curator"]] },
+                  { "in": [{ "var": ["child2_role"] }, ["curator"]] },
+                  { "in": [{ "var": ["child3_role"] }, ["curator"]] },
+                  { "in": [{ "var": ["child4_role"] }, ["curator"]] }
+                ]
+              },
+              "Dispoziția autorității tutelare de instituire a curatelei",
+              null
+            ]
+          },
+          { "if": [{ "var": ["otherParentDied"] }, "Actul de deces al unuia dintre părinți", null] },
+          { "if": [{ "var": ["hasDisability"] }, "Certificatul de handicap al copilului", null] }
+        ],
+        "; "
+      ]
+    }
+  },
+  "steps": [
+    {
+      "group": "Cererea",
+      "title": "Pentru cine cereți alocația?",
+      "intro": "Dacă cereți acum și indemnizația de creștere a copilului, folosiți cererea pentru indemnizație: alocația se bifează acolo.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "childCount",
+              "label": "Pentru câți copii?",
+              "required": true,
+              "options": [{ "value": "1", "label": "1" }, { "value": "2", "label": "2" }, { "value": "3", "label": "3" }, { "value": "4", "label": "4" }]
+            },
+            {
+              "type": "choice",
+              "key": "role",
+              "label": "Ce sunteți pentru copil?",
+              "required": true,
+              "options": [
+                { "value": "naturalParent", "label": "Părinte" },
+                { "value": "adoptiveParent", "label": "Părinte adoptiv" },
+                { "value": "guardian", "label": "Tutore" },
+                { "value": "curator", "label": "Curator" },
+                { "value": "placement", "label": "Persoană sau familie de plasament" },
+                { "value": "fosterCarer", "label": "Asistent maternal" },
+                { "value": "preAdoption", "label": "Persoană căreia i s-a încredințat copilul în vederea adopției" },
+                { "value": "varies", "label": "Diferă de la un copil la altul", "show": { ">": [{ "var": ["childCount"] }, 1] } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Datele din buletin",
+      "intro": "Ale dvs., exact cum sunt scrise acolo.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "applicant_lastName",
+              "label": "Nume",
+              "width": 3,
+              "required": true,
+              "autocomplete": "family-name",
+              "fills": {
+                "child1_lastName": {
+                  "if": [
+                    {
+                      "if": [
+                        { "===": [{ "var": ["role"] }, "varies"] },
+                        { "in": [{ "var": ["child1_role"] }, ["naturalParent", "adoptiveParent"]] },
+                        { "in": [{ "var": ["role"] }, ["naturalParent", "adoptiveParent"]] }
+                      ]
+                    },
+                    { "or": [{ "var": ["applicant_lastName"] }, ""] },
+                    null
+                  ]
+                },
+                "child2_lastName": {
+                  "if": [
+                    {
+                      "if": [
+                        { "===": [{ "var": ["role"] }, "varies"] },
+                        { "in": [{ "var": ["child2_role"] }, ["naturalParent", "adoptiveParent"]] },
+                        { "in": [{ "var": ["role"] }, ["naturalParent", "adoptiveParent"]] }
+                      ]
+                    },
+                    { "or": [{ "var": ["applicant_lastName"] }, ""] },
+                    null
+                  ]
+                },
+                "child3_lastName": {
+                  "if": [
+                    {
+                      "if": [
+                        { "===": [{ "var": ["role"] }, "varies"] },
+                        { "in": [{ "var": ["child3_role"] }, ["naturalParent", "adoptiveParent"]] },
+                        { "in": [{ "var": ["role"] }, ["naturalParent", "adoptiveParent"]] }
+                      ]
+                    },
+                    { "or": [{ "var": ["applicant_lastName"] }, ""] },
+                    null
+                  ]
+                },
+                "child4_lastName": {
+                  "if": [
+                    {
+                      "if": [
+                        { "===": [{ "var": ["role"] }, "varies"] },
+                        { "in": [{ "var": ["child4_role"] }, ["naturalParent", "adoptiveParent"]] },
+                        { "in": [{ "var": ["role"] }, ["naturalParent", "adoptiveParent"]] }
+                      ]
+                    },
+                    { "or": [{ "var": ["applicant_lastName"] }, ""] },
+                    null
+                  ]
+                }
+              },
+              "pdf": "applicant.lastName"
+            },
+            { "type": "text", "key": "applicant_firstName", "label": "Prenume", "width": 3, "required": true, "autocomplete": "given-name", "pdf": "applicant.firstName" },
+            {
+              "type": "text",
+              "key": "applicant_cnp",
+              "label": "CNP",
+              "required": { "!": [{ "in": [{ "var": ["applicant_idType"] }, ["LST", "DI"]] }] },
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "applicant.cnp"
+            },
+            {
+              "type": "select",
+              "key": "applicant_idType",
+              "label": "Tipul actului",
+              "required": true,
+              "pdf": "applicant.idType",
+              "options": [
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [{ "value": "LST", "label": "LST – legitimație de ședere temporară" }, { "value": "DI", "label": "DI – document de identitate" }]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "applicant_idSeries",
+              "label": "Seria",
+              "hint": "Ex.: MZ",
+              "width": 2,
+              "required": { "in": [{ "var": ["applicant_idType"] }, ["CI", "BI"]] },
+              "pdf": "applicant.idSeries"
+            },
+            { "type": "text", "key": "applicant_idNumber", "label": "Numărul", "hint": "Ex.: 123456", "width": 4, "required": true, "pdf": "applicant.idNumber" },
+            { "type": "text", "key": "applicant_idIssuer", "label": "Emis de", "hint": "Ex.: SPCLEP Iași", "required": true, "pdf": "applicant.idIssuer" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Unde locuiți?",
+      "intro": "Adresa din buletin.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "applicant_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "applicant.county"
+            },
+            { "type": "text", "key": "applicant_city", "label": "Municipiul, orașul sau comuna", "width": 3, "required": true, "pdf": "applicant.town" },
+            {
+              "type": "text",
+              "key": "applicant_village",
+              "label": "Satul",
+              "hint": "Doar dacă locuiți într-un sat.",
+              "width": 3,
+              "show": { "!": [{ "var": ["applicantInBucharest"] }] },
+              "pdf": "applicant.village"
+            },
+            {
+              "type": "text",
+              "key": "applicant_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "var": ["applicantInBucharest"] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "applicant.sector"
+            },
+            { "type": "text", "key": "applicant_street", "label": "Strada", "width": 4, "required": true, "pdf": "applicant.street" },
+            { "type": "text", "key": "applicant_number", "label": "Nr.", "width": 2, "pdf": "applicant.number" },
+            { "type": "text", "key": "applicant_building", "label": "Bloc", "width": 2, "pdf": "applicant.building" },
+            { "type": "text", "key": "applicant_entrance", "label": "Scara", "width": 2, "pdf": "applicant.entrance" },
+            { "type": "text", "key": "applicant_apartment", "label": "Apart.", "width": 2, "pdf": "applicant.apartment" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Cum vă putem contacta?",
+      "intro": "Instituția vă caută aici dacă lipsește ceva din dosar.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "applicant_phone", "label": "Telefon", "required": true, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "applicant.phone" },
+            { "type": "text", "key": "applicant_email", "label": "E-mail", "validate": "email", "autocomplete": "email", "pdf": "applicant.email" },
+            { "type": "check", "key": "applicant_hasFax", "label": "Am și fax" },
+            { "type": "text", "key": "applicant_fax", "label": "Fax", "show": { "var": ["applicant_hasFax"] }, "required": true, "validate": "phone", "inputMode": "tel", "pdf": "applicant.fax" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Datele copilului",
+      "intro": "Le găsiți în certificatul de naștere.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "child1_lastName", "label": "Nume", "width": 3, "required": true },
+            { "type": "text", "key": "child1_firstName", "label": "Prenume", "width": 3, "required": true },
+            { "type": "text", "key": "child1_cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "child1.cnp" },
+            {
+              "type": "select",
+              "key": "child1_idType",
+              "label": "Tipul actului",
+              "required": true,
+              "pdf": "child1.idType",
+              "options": [
+                { "label": "Cel mai des", "options": [{ "value": "CN", "label": "CN – certificat de naștere" }] },
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [{ "value": "LST", "label": "LST – legitimație de ședere temporară" }, { "value": "DI", "label": "DI – document de identitate" }]
+                }
+              ]
+            },
+            { "type": "text", "key": "child1_idSeries", "label": "Seria", "width": 2, "pdf": "child1.idSeries" },
+            { "type": "text", "key": "child1_idNumber", "label": "Numărul", "width": 4, "required": true, "pdf": "child1.idNumber" },
+            {
+              "type": "select",
+              "key": "child1_role",
+              "label": "Ce sunteți pentru acest copil?",
+              "required": true,
+              "calculate": { "when": { "!": [{ "===": [{ "var": ["role"] }, "varies"] }] }, "value": { "var": ["role"] } },
+              "options": [
+                { "value": "naturalParent", "label": "Părinte", "tick": "child1.role.naturalParent" },
+                { "value": "adoptiveParent", "label": "Părinte adoptiv", "tick": "child1.role.adoptiveParent" },
+                { "value": "guardian", "label": "Tutore", "tick": "child1.role.guardian" },
+                { "value": "curator", "label": "Curator", "tick": "child1.role.curator" },
+                { "value": "placement", "label": "Persoană sau familie de plasament", "tick": "child1.role.placement" },
+                { "value": "fosterCarer", "label": "Asistent maternal", "tick": "child1.role.fosterCarer" },
+                { "value": "preAdoption", "label": "Persoană căreia i s-a încredințat copilul în vederea adopției", "tick": "child1.role.preAdoption" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "child1_disability",
+              "label": "Copilul are certificat de handicap?",
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "child1.disability.no" }, { "value": "yes", "label": "Da", "tick": "child1.disability.yes" }]
+            },
+            {
+              "type": "text",
+              "key": "child1_certificateNumber",
+              "label": "Numărul certificatului de handicap",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["child1_disability"] }, "yes"] }] },
+              "required": true,
+              "pdf": "child1.certificateNumber"
+            },
+            {
+              "type": "text",
+              "key": "child1_certificateIssuer",
+              "label": "Certificat emis de",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["child1_disability"] }, "yes"] }] },
+              "required": true,
+              "pdf": "child1.certificateIssuer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Datele copilului 2",
+      "intro": "Le găsiți în certificatul de naștere.",
+      "show": { ">=": [{ "var": ["childCount"] }, 2] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "child2_lastName", "label": "Nume", "width": 3, "show": { ">=": [{ "var": ["childCount"] }, 2] }, "required": true },
+            { "type": "text", "key": "child2_firstName", "label": "Prenume", "width": 3, "show": { ">=": [{ "var": ["childCount"] }, 2] }, "required": true },
+            { "type": "text", "key": "child2_cnp", "label": "CNP", "show": { ">=": [{ "var": ["childCount"] }, 2] }, "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "child2.cnp" },
+            {
+              "type": "select",
+              "key": "child2_idType",
+              "label": "Tipul actului",
+              "show": { ">=": [{ "var": ["childCount"] }, 2] },
+              "required": true,
+              "pdf": "child2.idType",
+              "options": [
+                { "label": "Cel mai des", "options": [{ "value": "CN", "label": "CN – certificat de naștere" }] },
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [{ "value": "LST", "label": "LST – legitimație de ședere temporară" }, { "value": "DI", "label": "DI – document de identitate" }]
+                }
+              ]
+            },
+            { "type": "text", "key": "child2_idSeries", "label": "Seria", "width": 2, "show": { ">=": [{ "var": ["childCount"] }, 2] }, "pdf": "child2.idSeries" },
+            { "type": "text", "key": "child2_idNumber", "label": "Numărul", "width": 4, "show": { ">=": [{ "var": ["childCount"] }, 2] }, "required": true, "pdf": "child2.idNumber" },
+            {
+              "type": "select",
+              "key": "child2_role",
+              "label": "Ce sunteți pentru acest copil?",
+              "show": { ">=": [{ "var": ["childCount"] }, 2] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "===": [{ "var": ["role"] }, "varies"] }] }, "value": { "if": [{ ">=": [{ "var": ["childCount"] }, 2] }, { "var": ["role"] }, null] } },
+              "options": [
+                { "value": "naturalParent", "label": "Părinte", "tick": "child2.role.naturalParent" },
+                { "value": "adoptiveParent", "label": "Părinte adoptiv", "tick": "child2.role.adoptiveParent" },
+                { "value": "guardian", "label": "Tutore", "tick": "child2.role.guardian" },
+                { "value": "curator", "label": "Curator", "tick": "child2.role.curator" },
+                { "value": "placement", "label": "Persoană sau familie de plasament", "tick": "child2.role.placement" },
+                { "value": "fosterCarer", "label": "Asistent maternal", "tick": "child2.role.fosterCarer" },
+                { "value": "preAdoption", "label": "Persoană căreia i s-a încredințat copilul în vederea adopției", "tick": "child2.role.preAdoption" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "child2_disability",
+              "label": "Copilul are certificat de handicap?",
+              "show": { ">=": [{ "var": ["childCount"] }, 2] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "child2.disability.no" }, { "value": "yes", "label": "Da", "tick": "child2.disability.yes" }]
+            },
+            {
+              "type": "text",
+              "key": "child2_certificateNumber",
+              "label": "Numărul certificatului de handicap",
+              "width": 3,
+              "show": { "and": [{ ">=": [{ "var": ["childCount"] }, 2] }, { "===": [{ "var": ["child2_disability"] }, "yes"] }] },
+              "required": true,
+              "pdf": "child2.certificateNumber"
+            },
+            {
+              "type": "text",
+              "key": "child2_certificateIssuer",
+              "label": "Certificat emis de",
+              "width": 3,
+              "show": { "and": [{ ">=": [{ "var": ["childCount"] }, 2] }, { "===": [{ "var": ["child2_disability"] }, "yes"] }] },
+              "required": true,
+              "pdf": "child2.certificateIssuer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Datele copilului 3",
+      "intro": "Le găsiți în certificatul de naștere.",
+      "show": { ">=": [{ "var": ["childCount"] }, 3] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "child3_lastName", "label": "Nume", "width": 3, "show": { ">=": [{ "var": ["childCount"] }, 3] }, "required": true },
+            { "type": "text", "key": "child3_firstName", "label": "Prenume", "width": 3, "show": { ">=": [{ "var": ["childCount"] }, 3] }, "required": true },
+            { "type": "text", "key": "child3_cnp", "label": "CNP", "show": { ">=": [{ "var": ["childCount"] }, 3] }, "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "child3.cnp" },
+            {
+              "type": "select",
+              "key": "child3_idType",
+              "label": "Tipul actului",
+              "show": { ">=": [{ "var": ["childCount"] }, 3] },
+              "required": true,
+              "pdf": "child3.idType",
+              "options": [
+                { "label": "Cel mai des", "options": [{ "value": "CN", "label": "CN – certificat de naștere" }] },
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [{ "value": "LST", "label": "LST – legitimație de ședere temporară" }, { "value": "DI", "label": "DI – document de identitate" }]
+                }
+              ]
+            },
+            { "type": "text", "key": "child3_idSeries", "label": "Seria", "width": 2, "show": { ">=": [{ "var": ["childCount"] }, 3] }, "pdf": "child3.idSeries" },
+            { "type": "text", "key": "child3_idNumber", "label": "Numărul", "width": 4, "show": { ">=": [{ "var": ["childCount"] }, 3] }, "required": true, "pdf": "child3.idNumber" },
+            {
+              "type": "select",
+              "key": "child3_role",
+              "label": "Ce sunteți pentru acest copil?",
+              "show": { ">=": [{ "var": ["childCount"] }, 3] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "===": [{ "var": ["role"] }, "varies"] }] }, "value": { "if": [{ ">=": [{ "var": ["childCount"] }, 3] }, { "var": ["role"] }, null] } },
+              "options": [
+                { "value": "naturalParent", "label": "Părinte", "tick": "child3.role.naturalParent" },
+                { "value": "adoptiveParent", "label": "Părinte adoptiv", "tick": "child3.role.adoptiveParent" },
+                { "value": "guardian", "label": "Tutore", "tick": "child3.role.guardian" },
+                { "value": "curator", "label": "Curator", "tick": "child3.role.curator" },
+                { "value": "placement", "label": "Persoană sau familie de plasament", "tick": "child3.role.placement" },
+                { "value": "fosterCarer", "label": "Asistent maternal", "tick": "child3.role.fosterCarer" },
+                { "value": "preAdoption", "label": "Persoană căreia i s-a încredințat copilul în vederea adopției", "tick": "child3.role.preAdoption" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "child3_disability",
+              "label": "Copilul are certificat de handicap?",
+              "show": { ">=": [{ "var": ["childCount"] }, 3] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "child3.disability.no" }, { "value": "yes", "label": "Da", "tick": "child3.disability.yes" }]
+            },
+            {
+              "type": "text",
+              "key": "child3_certificateNumber",
+              "label": "Numărul certificatului de handicap",
+              "width": 3,
+              "show": { "and": [{ ">=": [{ "var": ["childCount"] }, 3] }, { "===": [{ "var": ["child3_disability"] }, "yes"] }] },
+              "required": true,
+              "pdf": "child3.certificateNumber"
+            },
+            {
+              "type": "text",
+              "key": "child3_certificateIssuer",
+              "label": "Certificat emis de",
+              "width": 3,
+              "show": { "and": [{ ">=": [{ "var": ["childCount"] }, 3] }, { "===": [{ "var": ["child3_disability"] }, "yes"] }] },
+              "required": true,
+              "pdf": "child3.certificateIssuer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Datele copilului 4",
+      "intro": "Le găsiți în certificatul de naștere.",
+      "show": { ">=": [{ "var": ["childCount"] }, 4] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "child4_lastName", "label": "Nume", "width": 3, "show": { ">=": [{ "var": ["childCount"] }, 4] }, "required": true },
+            { "type": "text", "key": "child4_firstName", "label": "Prenume", "width": 3, "show": { ">=": [{ "var": ["childCount"] }, 4] }, "required": true },
+            { "type": "text", "key": "child4_cnp", "label": "CNP", "show": { ">=": [{ "var": ["childCount"] }, 4] }, "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "child4.cnp" },
+            {
+              "type": "select",
+              "key": "child4_idType",
+              "label": "Tipul actului",
+              "show": { ">=": [{ "var": ["childCount"] }, 4] },
+              "required": true,
+              "pdf": "child4.idType",
+              "options": [
+                { "label": "Cel mai des", "options": [{ "value": "CN", "label": "CN – certificat de naștere" }] },
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [{ "value": "LST", "label": "LST – legitimație de ședere temporară" }, { "value": "DI", "label": "DI – document de identitate" }]
+                }
+              ]
+            },
+            { "type": "text", "key": "child4_idSeries", "label": "Seria", "width": 2, "show": { ">=": [{ "var": ["childCount"] }, 4] }, "pdf": "child4.idSeries" },
+            { "type": "text", "key": "child4_idNumber", "label": "Numărul", "width": 4, "show": { ">=": [{ "var": ["childCount"] }, 4] }, "required": true, "pdf": "child4.idNumber" },
+            {
+              "type": "select",
+              "key": "child4_role",
+              "label": "Ce sunteți pentru acest copil?",
+              "show": { ">=": [{ "var": ["childCount"] }, 4] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "===": [{ "var": ["role"] }, "varies"] }] }, "value": { "if": [{ ">=": [{ "var": ["childCount"] }, 4] }, { "var": ["role"] }, null] } },
+              "options": [
+                { "value": "naturalParent", "label": "Părinte", "tick": "child4.role.naturalParent" },
+                { "value": "adoptiveParent", "label": "Părinte adoptiv", "tick": "child4.role.adoptiveParent" },
+                { "value": "guardian", "label": "Tutore", "tick": "child4.role.guardian" },
+                { "value": "curator", "label": "Curator", "tick": "child4.role.curator" },
+                { "value": "placement", "label": "Persoană sau familie de plasament", "tick": "child4.role.placement" },
+                { "value": "fosterCarer", "label": "Asistent maternal", "tick": "child4.role.fosterCarer" },
+                { "value": "preAdoption", "label": "Persoană căreia i s-a încredințat copilul în vederea adopției", "tick": "child4.role.preAdoption" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "child4_disability",
+              "label": "Copilul are certificat de handicap?",
+              "show": { ">=": [{ "var": ["childCount"] }, 4] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "child4.disability.no" }, { "value": "yes", "label": "Da", "tick": "child4.disability.yes" }]
+            },
+            {
+              "type": "text",
+              "key": "child4_certificateNumber",
+              "label": "Numărul certificatului de handicap",
+              "width": 3,
+              "show": { "and": [{ ">=": [{ "var": ["childCount"] }, 4] }, { "===": [{ "var": ["child4_disability"] }, "yes"] }] },
+              "required": true,
+              "pdf": "child4.certificateNumber"
+            },
+            {
+              "type": "text",
+              "key": "child4_certificateIssuer",
+              "label": "Certificat emis de",
+              "width": 3,
+              "show": { "and": [{ ">=": [{ "var": ["childCount"] }, 4] }, { "===": [{ "var": ["child4_disability"] }, "yes"] }] },
+              "required": true,
+              "pdf": "child4.certificateIssuer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Celălalt părinte",
+      "title": "Cine este celălalt părinte?",
+      "show": { "var": ["isParent"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "otherParent",
+              "label": "Copilul mai are un părinte în acte?",
+              "show": { "var": ["isParent"] },
+              "required": true,
+              "options": [
+                { "value": "yes", "label": "Da", "hint": "Va semna și el cererea." },
+                { "value": "deceased", "label": "Da, dar a decedat", "hint": "Atașați actul de deces." },
+                { "value": "no", "label": "Nu" }
+              ]
+            },
+            { "type": "text", "key": "otherParent_lastName", "label": "Nume", "width": 3, "show": { "var": ["hasOtherParent"] }, "required": true, "pdf": "otherParent.lastName" },
+            { "type": "text", "key": "otherParent_firstName", "label": "Prenume", "width": 3, "show": { "var": ["hasOtherParent"] }, "required": true, "pdf": "otherParent.firstName" },
+            {
+              "type": "text",
+              "key": "otherParent_cnp",
+              "label": "CNP",
+              "show": { "var": ["hasOtherParent"] },
+              "required": { "!": [{ "in": [{ "var": ["otherParent_idType"] }, ["LST", "DI"]] }] },
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "otherParent.cnp"
+            },
+            {
+              "type": "select",
+              "key": "otherParent_idType",
+              "label": "Tipul actului",
+              "show": { "var": ["hasOtherParent"] },
+              "required": true,
+              "pdf": "otherParent.idType",
+              "options": [
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [{ "value": "LST", "label": "LST – legitimație de ședere temporară" }, { "value": "DI", "label": "DI – document de identitate" }]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "otherParent_idSeries",
+              "label": "Seria",
+              "hint": "Ex.: MZ",
+              "width": 2,
+              "show": { "var": ["hasOtherParent"] },
+              "required": { "in": [{ "var": ["otherParent_idType"] }, ["CI", "BI"]] },
+              "pdf": "otherParent.idSeries"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_idNumber",
+              "label": "Numărul",
+              "hint": "Ex.: 123456",
+              "width": 4,
+              "show": { "var": ["hasOtherParent"] },
+              "required": true,
+              "pdf": "otherParent.idNumber"
+            },
+            { "type": "text", "key": "otherParent_idIssuer", "label": "Emis de", "hint": "Ex.: SPCLEP Iași", "show": { "var": ["hasOtherParent"] }, "required": true, "pdf": "otherParent.idIssuer" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Celălalt părinte",
+      "title": "Adresa și contactul celuilalt părinte",
+      "show": { "var": ["hasOtherParent"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "check", "key": "otherParent_sameAddress", "label": "Are în buletin aceeași adresă ca mine", "show": { "var": ["hasOtherParent"] } },
+            {
+              "type": "text",
+              "key": "otherParent_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "var": ["hasOtherParent"] },
+              "required": true,
+              "calculate": { "when": { "var": ["hasSameAddress"] }, "value": { "var": ["applicant_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "otherParent.county"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "var": ["hasOtherParent"] },
+              "required": true,
+              "calculate": {
+                "when": { "var": ["hasSameAddress"] },
+                "value": { "join": [[{ "if": [{ "var": ["applicantInBucharest"] }, "", { "var": ["applicant_village"] }] }, { "var": ["applicant_city"] }], ", "] }
+              },
+              "pdf": "otherParent.locality"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "var": ["hasOtherParent"] }, { "var": ["otherParentInBucharest"] }] },
+              "required": true,
+              "calculate": { "when": { "var": ["hasSameAddress"] }, "value": { "var": ["applicant_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "otherParent.sector"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_street",
+              "label": "Strada",
+              "width": 4,
+              "show": { "var": ["hasOtherParent"] },
+              "required": true,
+              "calculate": { "when": { "var": ["hasSameAddress"] }, "value": { "var": ["applicant_street"] } },
+              "pdf": "otherParent.street"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "var": ["hasOtherParent"] },
+              "calculate": { "when": { "var": ["hasSameAddress"] }, "value": { "var": ["applicant_number"] } },
+              "pdf": "otherParent.number"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "var": ["hasOtherParent"] },
+              "calculate": { "when": { "var": ["hasSameAddress"] }, "value": { "var": ["applicant_building"] } },
+              "pdf": "otherParent.building"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "var": ["hasOtherParent"] },
+              "calculate": { "when": { "var": ["hasSameAddress"] }, "value": { "var": ["applicant_entrance"] } },
+              "pdf": "otherParent.entrance"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "var": ["hasOtherParent"] },
+              "calculate": { "when": { "var": ["hasSameAddress"] }, "value": { "var": ["applicant_apartment"] } },
+              "pdf": "otherParent.apartment"
+            },
+            {
+              "type": "text",
+              "key": "otherParent_phone",
+              "label": "Telefon",
+              "show": { "var": ["hasOtherParent"] },
+              "required": false,
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "otherParent.phone"
+            },
+            { "type": "text", "key": "otherParent_email", "label": "E-mail", "show": { "var": ["hasOtherParent"] }, "validate": "email", "pdf": "otherParent.email" },
+            { "type": "check", "key": "otherParent_hasFax", "label": "Are și fax", "show": { "var": ["hasOtherParent"] } },
+            {
+              "type": "text",
+              "key": "otherParent_fax",
+              "label": "Fax",
+              "show": { "and": [{ "var": ["hasOtherParent"] }, { "var": ["otherParent_hasFax"] }] },
+              "required": true,
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "otherParent.fax"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Plata",
+      "title": "Cum doriți să primiți banii?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "payment",
+              "label": "Doresc banii",
+              "required": true,
+              "options": [
+                { "value": "account", "label": "În cont personal", "tick": "payment.account" },
+                { "value": "card", "label": "În cont de card", "tick": "payment.card" },
+                { "value": "postal", "label": "Acasă, prin mandat poștal", "tick": "payment.postal" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "iban",
+              "label": "IBAN",
+              "hint": "Îl găsiți în aplicația băncii. Începe cu RO.",
+              "show": { "var": ["isPaidByAccount"] },
+              "required": true,
+              "validate": "iban",
+              "fills": { "bank": { "bankFromIban": [{ "var": ["iban"] }] } }
+            },
+            { "type": "text", "key": "bank", "label": "Banca", "show": { "var": ["isPaidByAccount"] }, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Actele",
+      "title": "Ce alte acte puneți la dosar?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "note",
+              "key": "papersNote",
+              "text": { "cat": ["Bifăm deja în cerere, din răspunsurile dvs.: ", { "var": ["derivedPapers"] }, "."] },
+              "show": { "filled": [{ "var": ["derivedPapers"] }] }
+            },
+            {
+              "type": "multi",
+              "key": "placementPaper",
+              "label": "Ce act aveți pentru plasament?",
+              "show": { "var": ["isInPlacement"] },
+              "required": true,
+              "options": [
+                { "value": "regular", "label": "Hotărâre de plasament", "hint": "De la instanță sau de la comisia pentru protecția copilului." },
+                { "value": "emergency", "label": "Act pentru plasament în regim de urgență", "hint": "Dispoziție a DGASPC sau hotărâre a instanței." }
+              ]
+            },
+            {
+              "type": "multi",
+              "key": "extraPapers",
+              "label": "Mai adăugați ceva din listă?",
+              "required": true,
+              "options": [
+                { "value": "none", "label": "Nimic din listă", "exclusive": true },
+                { "value": "familyBooklet", "label": "Livretul de familie" },
+                { "value": "divorceRuling", "label": "Hotărârea de încredințare a copilului, după divorț", "show": { "var": ["isParent"] } },
+                { "value": "deathCertificate", "label": "Actul de deces al unuia dintre părinți", "show": { "!": [{ "var": ["isParent"] }] } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [{ "title": "Ultimul detaliu", "fields": [{ "type": "date", "key": "signatureDate", "label": "Data semnării", "required": true, "format": "line", "pdf": "signature.date" }] }]
+    }
+  ],
+  "printed": [
+    { "pdf": "child1.name", "value": { "join": [[{ "var": ["child1_lastName"] }, { "var": ["child1_firstName"] }], " "] } },
+    { "pdf": "child2.name", "value": { "if": [{ ">=": [{ "var": ["childCount"] }, 2] }, { "join": [[{ "var": ["child2_lastName"] }, { "var": ["child2_firstName"] }], " "] }, null] } },
+    { "pdf": "child3.name", "value": { "if": [{ ">=": [{ "var": ["childCount"] }, 3] }, { "join": [[{ "var": ["child3_lastName"] }, { "var": ["child3_firstName"] }], " "] }, null] } },
+    { "pdf": "child4.name", "value": { "if": [{ ">=": [{ "var": ["childCount"] }, 4] }, { "join": [[{ "var": ["child4_lastName"] }, { "var": ["child4_firstName"] }], " "] }, null] } },
+    { "pdf": "payment.account.iban", "value": { "if": [{ "===": [{ "var": ["payment"] }, "account"] }, { "var": ["iban"] }, null] }, "writtenAs": "iban" },
+    { "pdf": "payment.account.bank", "value": { "if": [{ "===": [{ "var": ["payment"] }, "account"] }, { "var": ["bank"] }, null] } },
+    { "pdf": "payment.card.iban", "value": { "if": [{ "===": [{ "var": ["payment"] }, "card"] }, { "var": ["iban"] }, null] }, "writtenAs": "iban" },
+    { "pdf": "payment.card.bank", "value": { "if": [{ "===": [{ "var": ["payment"] }, "card"] }, { "var": ["bank"] }, null] } },
+    { "tick": "attached.birthCertificate", "when": { "and": [{ "var": ["childCount"] }, { "var": ["role"] }] } },
+    { "tick": "attached.applicantId", "when": { "and": [{ "var": ["childCount"] }, { "var": ["role"] }] } },
+    { "tick": "attached.familyBooklet", "when": { "in": ["familyBooklet", { "var": ["extraPapers"] }] } },
+    { "tick": "attached.divorceRuling", "when": { "and": [{ "var": ["isParent"] }, { "in": ["divorceRuling", { "var": ["extraPapers"] }] }] } },
+    {
+      "tick": "attached.preAdoptionRuling",
+      "when": {
+        "or": [
+          { "in": [{ "var": ["child1_role"] }, ["preAdoption"]] },
+          { "in": [{ "var": ["child2_role"] }, ["preAdoption"]] },
+          { "in": [{ "var": ["child3_role"] }, ["preAdoption"]] },
+          { "in": [{ "var": ["child4_role"] }, ["preAdoption"]] }
+        ]
+      }
+    },
+    {
+      "tick": "attached.adoptionRuling",
+      "when": {
+        "or": [
+          { "in": [{ "var": ["child1_role"] }, ["adoptiveParent"]] },
+          { "in": [{ "var": ["child2_role"] }, ["adoptiveParent"]] },
+          { "in": [{ "var": ["child3_role"] }, ["adoptiveParent"]] },
+          { "in": [{ "var": ["child4_role"] }, ["adoptiveParent"]] }
+        ]
+      }
+    },
+    { "tick": "attached.placementRuling", "when": { "and": [{ "var": ["isInPlacement"] }, { "in": ["regular", { "var": ["placementPaper"] }] }] } },
+    { "tick": "attached.emergencyPlacement", "when": { "and": [{ "var": ["isInPlacement"] }, { "in": ["emergency", { "var": ["placementPaper"] }] }] } },
+    {
+      "tick": "attached.guardianshipRuling",
+      "when": {
+        "or": [
+          { "in": [{ "var": ["child1_role"] }, ["guardian"]] },
+          { "in": [{ "var": ["child2_role"] }, ["guardian"]] },
+          { "in": [{ "var": ["child3_role"] }, ["guardian"]] },
+          { "in": [{ "var": ["child4_role"] }, ["guardian"]] }
+        ]
+      }
+    },
+    {
+      "tick": "attached.curatorship",
+      "when": {
+        "or": [
+          { "in": [{ "var": ["child1_role"] }, ["curator"]] },
+          { "in": [{ "var": ["child2_role"] }, ["curator"]] },
+          { "in": [{ "var": ["child3_role"] }, ["curator"]] },
+          { "in": [{ "var": ["child4_role"] }, ["curator"]] }
+        ]
+      }
+    },
+    {
+      "tick": "attached.deathCertificate",
+      "when": { "or": [{ "var": ["otherParentDied"] }, { "and": [{ "!": [{ "var": ["isParent"] }] }, { "in": ["deathCertificate", { "var": ["extraPapers"] }] }] }] }
+    },
+    { "tick": "attached.disabilityCertificate", "when": { "var": ["hasDisability"] } }
+  ],
+  "attachments": [
+    { "text": "Copia certificatului de naștere al copilului", "when": { "and": [{ "var": ["childCount"] }, { "var": ["role"] }] } },
+    { "text": "Copia actului dvs. de identitate", "when": { "and": [{ "var": ["childCount"] }, { "var": ["role"] }] } },
+    { "text": "Livretul de familie", "when": { "in": ["familyBooklet", { "var": ["extraPapers"] }] } },
+    { "text": "Hotărârea judecătorească de încredințare a copilului în caz de divorț", "when": { "and": [{ "var": ["isParent"] }, { "in": ["divorceRuling", { "var": ["extraPapers"] }] }] } },
+    {
+      "text": "Hotărârea judecătorească de încredințare în vederea adopției",
+      "when": {
+        "or": [
+          { "in": [{ "var": ["child1_role"] }, ["preAdoption"]] },
+          { "in": [{ "var": ["child2_role"] }, ["preAdoption"]] },
+          { "in": [{ "var": ["child3_role"] }, ["preAdoption"]] },
+          { "in": [{ "var": ["child4_role"] }, ["preAdoption"]] }
+        ]
+      }
+    },
+    {
+      "text": "Hotărârea judecătorească de încuviințare a adopției",
+      "when": {
+        "or": [
+          { "in": [{ "var": ["child1_role"] }, ["adoptiveParent"]] },
+          { "in": [{ "var": ["child2_role"] }, ["adoptiveParent"]] },
+          { "in": [{ "var": ["child3_role"] }, ["adoptiveParent"]] },
+          { "in": [{ "var": ["child4_role"] }, ["adoptiveParent"]] }
+        ]
+      }
+    },
+    {
+      "text": "Hotărârea instanței sau a comisiei pentru protecția copilului privind plasamentul",
+      "when": { "and": [{ "var": ["isInPlacement"] }, { "in": ["regular", { "var": ["placementPaper"] }] }] }
+    },
+    {
+      "text": "Dispoziția DGASPC sau hotărârea instanței privind plasamentul în regim de urgență",
+      "when": { "and": [{ "var": ["isInPlacement"] }, { "in": ["emergency", { "var": ["placementPaper"] }] }] }
+    },
+    {
+      "text": "Hotărârea judecătorească de instituire a tutelei (sau dispoziția autorității tutelare emisă până la 31 decembrie 2004)",
+      "when": {
+        "or": [
+          { "in": [{ "var": ["child1_role"] }, ["guardian"]] },
+          { "in": [{ "var": ["child2_role"] }, ["guardian"]] },
+          { "in": [{ "var": ["child3_role"] }, ["guardian"]] },
+          { "in": [{ "var": ["child4_role"] }, ["guardian"]] }
+        ]
+      }
+    },
+    {
+      "text": "Dispoziția autorității tutelare de instituire a curatelei",
+      "when": {
+        "or": [
+          { "in": [{ "var": ["child1_role"] }, ["curator"]] },
+          { "in": [{ "var": ["child2_role"] }, ["curator"]] },
+          { "in": [{ "var": ["child3_role"] }, ["curator"]] },
+          { "in": [{ "var": ["child4_role"] }, ["curator"]] }
+        ]
+      }
+    },
+    {
+      "text": "Actul de deces al unuia dintre părinți",
+      "when": { "or": [{ "var": ["otherParentDied"] }, { "and": [{ "!": [{ "var": ["isParent"] }] }, { "in": ["deathCertificate", { "var": ["extraPapers"] }] }] }] }
+    },
+    { "text": "Certificatul de handicap al copilului", "when": { "var": ["hasDisability"] } },
+    { "text": "Actul de identitate al celuilalt părinte (cerut de DAS Iași)", "when": { "var": ["hasOtherParent"] } },
+    { "text": "Certificatul de căsătorie, dacă sunteți căsătoriți (cerut de DAS Iași)", "when": { "var": ["isParent"] } },
+    { "text": "Extrasul de cont", "when": { "var": ["isPaidByAccount"] } },
+    { "text": "Notificarea privind prelucrarea datelor personale (cerută de DAS Iași, formular separat de pe site-ul lor)" }
+  ],
+  "after": [
+    { "text": "Tipăriți cererea și semnați-o la pagina 3." },
+    { "text": "Celălalt părinte semnează și el, sub semnătura dvs.", "when": { "var": ["hasOtherParent"] } },
+    { "text": "Dacă nu sunteți căsătoriți, DAS Iași cere să fie prezenți ambii părinți la depunere.", "when": { "var": ["hasOtherParent"] } },
+    { "text": "La depunere, DAS Iași cere actele și în original." },
+    { "text": "Prin semnătură vă obligați să anunțați în 15 zile orice schimbare în situația copilului care poate duce la încetarea alocației." }
+  ]
+}

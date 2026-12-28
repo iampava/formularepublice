@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 import { compileFormSpec, findFormSpecProblems } from '../src/compile-form-spec';
 import { formSpecSchema, type FormSpec, type Step } from '../src/form-spec';
-import { getAllFields, getErrorFor, isVisible, resolve } from '../src/model';
+import { applyAnswer, getAllFields, getErrorFor, isVisible, resolve } from '../src/model';
 import { planMarks } from '../src/pdf';
 import { requireValue } from '../src/required';
 import type { Field } from '../src/types';
@@ -97,11 +97,26 @@ describe('compileFormSpec', () => {
     assert.deepEqual(fullForm.pages?.({ accountIsMine: false }), [0]);
   });
 
-  test('printed phone numbers lose their separators, and e-mails are written as typed', () => {
+  test('printed phone numbers and IBANs lose their separators, and e-mails are written as typed', () => {
     const contactForm = compileFormSpec(createFormSpec([accountStep], { printed: [
-      { pdf: 'phone', value: '0722 123-456', writtenAs: 'phone' }, { pdf: 'email', value: 'Ana@Example.com', writtenAs: 'email' }, { pdf: 'name', value: 'Ana' },
+      { pdf: 'phone', value: '0722 123-456', writtenAs: 'phone' }, { pdf: 'iban', value: 'ro49 aaaa 1b31', writtenAs: 'iban' },
+      { pdf: 'email', value: 'Ana@Example.com', writtenAs: 'email' }, { pdf: 'name', value: 'Ana' },
     ] }));
-    assert.deepEqual(planMarks(contactForm, {}), [{ target: 'phone', text: '0722123456' }, { target: 'email', text: 'Ana@Example.com' }, { target: 'name', text: 'ANA' }]);
+    assert.deepEqual(planMarks(contactForm, {}), [
+      { target: 'phone', text: '0722123456' }, { target: 'iban', text: 'RO49AAAA1B31' }, { target: 'email', text: 'Ana@Example.com' }, { target: 'name', text: 'ANA' },
+    ]);
+  });
+
+  test('a date can suggest another answer, and null suggests nothing', () => {
+    const saleStep: Step = { ...accountStep, sections: [{ fields: [
+      { type: 'choice', key: 'reason', label: 'Motivul', options: [{ value: 'sold', label: 'Vândută' }, { value: 'scrapped', label: 'Casată' }] },
+      { type: 'date', key: 'soldOn', label: 'Vândută la', fills: { contractDate: { if: [{ '===': [{ var: ['reason'] }, 'sold'] }, { var: ['soldOn'] }, null] } } },
+      { type: 'date', key: 'contractDate', label: 'Data contractului' },
+    ] }] };
+    const saleForm = compileFormSpec(createFormSpec([saleStep]));
+    assert.equal(applyAnswer(getCompiledField(saleForm, 'soldOn'), '2026-03-05', { reason: 'sold' }).contractDate, '2026-03-05');
+    // null suggests nothing.
+    assert.equal(applyAnswer(getCompiledField(saleForm, 'soldOn'), '2026-03-05', { reason: 'scrapped' }).contractDate, undefined);
   });
 
   test('numbers are written as amounts are on Romanian papers', () => {
@@ -149,6 +164,13 @@ describe('findFormSpecProblems', () => {
       'name.show reads "title", which is neither a question nor a calculation',
       'defaults.name reads "title", but defaults are filled in before anything is answered',
     ]);
+  });
+
+  test('only the last step can have no sections', () => {
+    const downloadStep: Step = { group: 'Gata', title: 'Descărcați', final: true, sections: [] };
+    assert.deepEqual(findFormSpecProblems(createFormSpec([accountStep, downloadStep].map((step) => ({ ...step, final: step === downloadStep })))), []);
+    const emptyStep: Step = { group: 'A', title: 'Gol', sections: [] };
+    assert.deepEqual(findFormSpecProblems(createFormSpec([emptyStep, accountStep])), ['The step "Gol" has no sections, which only the last step can do']);
   });
 
   test('finds reads of answers that do not exist, keys used twice and a missing last step', () => {

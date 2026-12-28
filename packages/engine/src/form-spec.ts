@@ -49,6 +49,7 @@ export const expressionSchema = z.union([
   // Arithmetic
   z.strictObject({ get '+'() { return z.array(expressionSchema); } }),
   z.strictObject({ get '-'() { return createBinaryOperandsSchema(); } }),
+  z.strictObject({ get '/'() { return createBinaryOperandsSchema(); } }),
   // Text
   z.strictObject({ get cat() { return z.array(expressionSchema); } }),
   // [text]: how many characters it has, without the spaces around it
@@ -81,11 +82,17 @@ export const expressionSchema = z.union([
   // [isoDate, format]
   z.strictObject({ get formatDate() { return z.tuple([expressionSchema, dateFormatSchema]); } }),
   z.strictObject({ get parseAmount() { return createUnaryOperandsSchema(); } }),
+  // [number]: written with a decimal comma and up to 6 decimals, like "0,75" for a mass in tonnes. A number printed as it is gets the 2 decimals of an amount instead
+  z.strictObject({ get formatNumber() { return createUnaryOperandsSchema(); } }),
+  // [amount]: a typed amount of lei in words, like "douăsprezece mii cinci sute de lei", as contracts want it; `null` when it is not an amount, or from a billion up
+  z.strictObject({ get amountInWords() { return createUnaryOperandsSchema(); } }),
+  // [amount]: a typed amount of lei with the thousands marked, like "12.500,50"; `null` when it is not an amount, or from a billion up
+  z.strictObject({ get amountInFigures() { return createUnaryOperandsSchema(); } }),
   z.strictObject({ get round() { return createUnaryOperandsSchema(); } }),
   z.strictObject({ get ceil() { return createUnaryOperandsSchema(); } }),
   // [text, times]
   z.strictObject({ get repeat() { return createBinaryOperandsSchema(); } }),
-  // [iban]
+  // [iban]: the bank's name, or "" for a bank we do not know, so a suggestion made from an earlier IBAN is cleared
   z.strictObject({ get bankFromIban() { return createUnaryOperandsSchema(); } }),
 ]);
 export type Expression = z.infer<typeof expressionSchema>;
@@ -151,6 +158,13 @@ export const optionGroupSchema = z.strictObject({
 /** A check, beyond "is it filled in", that a typed answer must pass. Dates are always checked, so they have none. */
 export const validatorNameSchema = z.enum(['cnp', 'iban', 'phone', 'email', 'sector', 'amount', 'number'] as const satisfies readonly Exclude<keyof typeof validators, 'date'>[]);
 
+/**
+ * Answers a question suggests for other questions, by their key, worked out again each time it is answered.
+ * A suggestion replaces the other answer only while that answer is empty or still the previous suggestion.
+ * `null` suggests nothing, leaving the other answer as it is; `""` clears an earlier suggestion.
+ */
+export const fillsSchema = z.record(answerKeySchema, expressionSchema);
+
 /** Instead of asking, the answer is worked out, for as long as `when` holds. */
 export const calculateSchema = z.strictObject({
   /** When to work the answer out instead of asking. While it holds, the question is hidden. */
@@ -196,11 +210,8 @@ export const textFieldSchema = questionBaseSchema.extend({
   autocomplete: z.string().min(1).optional(),
   /** Common answers, offered as the user types. Any other answer is still accepted. */
   suggestions: z.array(z.string().min(1)).optional(),
-  /**
-   * Answers this one suggests for other questions, by their key; for example the bank's name from an IBAN.
-   * A suggestion is only written while the user has not changed the other answer themselves.
-   */
-  fills: z.record(answerKeySchema, expressionSchema).optional(),
+  /** Answers this one suggests for other questions; for example the bank's name from an IBAN. */
+  fills: fillsSchema.optional(),
 });
 
 /** A question answered with a date. Saved as an ISO date, like "2026-12-28". */
@@ -212,6 +223,8 @@ export const dateFieldSchema = questionBaseSchema.extend({
   format: z.enum(['boxes', 'line']).optional(),
   /** The key of another date this one cannot be before, like the end of a period and its start. */
   notBefore: answerKeySchema.optional(),
+  /** Answers this one suggests for other questions; for example the date of a contract from the date of the sale. */
+  fills: fillsSchema.optional(),
 });
 
 /** A question answered by picking one option from a dropdown, for long lists. */
@@ -299,8 +312,8 @@ export const stepSchema = z.strictObject({
   show: expressionSchema.optional(),
   /** The last step, where the user downloads the PDF. Exactly one step of a form is the last. */
   final: z.boolean().optional(),
-  /** The sections, in order. */
-  sections: z.array(sectionSchema).min(1),
+  /** The sections, in order. Only the last step can have none, when there is nothing left to ask before the download. */
+  sections: z.array(sectionSchema),
 });
 
 /** Text written on the paper that is not simply an answer, like a name joined into one line. */
