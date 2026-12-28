@@ -54,6 +54,25 @@ export function isCompanyTaxId(
   return ((weightedSum * 10) % 11) % 10 === Number(bareTaxId.at(-1));
 }
 
+/** The first two digits of the year of birth, by the first digit of a CNP, for people born from 1900 to 2099. */
+const CENTURIES_BY_FIRST_CNP_DIGIT = new Map([['1', '19'], ['2', '19'], ['5', '20'], ['6', '20']]);
+
+/**
+ * The date of birth in a CNP, as "YYYY-MM-DD", for people born from 1900 to 2099: the first digit is 1 or 2 for the 1900s, 5 or 6 for the 2000s.
+ * Null when the CNP is not valid, or is of someone else, like a foreign resident.
+ */
+export function getBirthDateFromCnp(
+  /** The CNP as typed. */
+  typedCnp: string,
+): string | null {
+  const cnp = typedCnp.trim();
+  if (validateCnp(cnp) !== '') return null;
+  const century = CENTURIES_BY_FIRST_CNP_DIGIT.get(cnp.charAt(0));
+  if (century == null) return null;
+  const birthDate = `${century}${cnp.slice(1, 3)}-${cnp.slice(3, 5)}-${cnp.slice(5, 7)}`;
+  return validateDate(birthDate) === '' ? birthDate : null;
+}
+
 /** The names a form uses in `check`. */
 export const validators = {
   cnp: validateCnp,

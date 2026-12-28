@@ -1,0 +1,307 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul dvs.", "Dacă sunteți căsătorit(ă): buletinul soțului sau al soției", "Actele pe care le depuneți cu cererea, ca să le bifați. Lista o vedeți și la final."],
+  "fileName": { "join": [["cerere-locuinta-anl", { "var": ["applicant_name"] }], "-"] },
+  "defaults": { "spouse_sameAddress": true, "signedOn": { "today": [] } },
+  "calculations": {},
+  "steps": [
+    {
+      "group": "Despre dvs.",
+      "title": "Cine cere locuința?",
+      "intro": "Datele dvs., exact ca în buletin.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "applicant_name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name" },
+            { "type": "text", "key": "applicant_cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric" },
+            { "type": "text", "key": "applicant_idSeries", "label": "Seria buletinului", "hint": "Ex.: MZ", "width": 3, "required": true },
+            { "type": "text", "key": "applicant_idNumber", "label": "Numărul buletinului", "hint": "Ex.: 123456", "width": 3, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Ce adresă aveți în buletin?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "applicant_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
+            },
+            { "type": "text", "key": "applicant_city", "label": "Localitatea", "width": 3, "show": { "!": [{ "match": [{ "var": ["applicant_county"] }, "^\\s*bucure"] }] }, "required": true },
+            {
+              "type": "text",
+              "key": "applicant_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "match": [{ "var": ["applicant_county"] }, "^\\s*bucure"] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            { "type": "text", "key": "applicant_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "required": false, "autocomplete": "address-line1" },
+            { "type": "text", "key": "applicant_number", "label": "Nr.", "width": 2 },
+            { "type": "text", "key": "applicant_building", "label": "Bloc", "width": 2 },
+            { "type": "text", "key": "applicant_entrance", "label": "Scara", "width": 2 },
+            { "type": "text", "key": "applicant_floor", "label": "Etaj", "width": 2 },
+            { "type": "text", "key": "applicant_apartment", "label": "Apart.", "width": 2 }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Cum vă poate contacta primăria?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "applicant_phone", "label": "Telefon", "validate": "phone", "inputMode": "tel", "autocomplete": "tel" },
+            { "type": "text", "key": "email", "label": "E-mail", "validate": "email", "autocomplete": "email", "pdf": "email" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Soțul sau soția",
+      "title": "Aveți soț sau soție?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "married",
+              "label": "Sunteți căsătorit(ă)?",
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu" }, { "value": "yes", "label": "Da", "hint": "Cererea are loc și pentru datele soțului sau ale soției." }]
+            }
+          ]
+        },
+        {
+          "title": "Datele soțului sau ale soției",
+          "fields": [
+            { "type": "text", "key": "spouse_name", "label": "Numele și prenumele", "hint": "Ca în buletin", "show": { "===": [{ "var": ["married"] }, "yes"] }, "required": true },
+            { "type": "text", "key": "spouse_cnp", "label": "CNP", "show": { "===": [{ "var": ["married"] }, "yes"] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            { "type": "text", "key": "spouse_idSeries", "label": "Seria buletinului", "hint": "Ex.: MZ", "width": 3, "show": { "===": [{ "var": ["married"] }, "yes"] }, "required": true },
+            { "type": "text", "key": "spouse_idNumber", "label": "Numărul buletinului", "hint": "Ex.: 123456", "width": 3, "show": { "===": [{ "var": ["married"] }, "yes"] }, "required": true },
+            { "type": "text", "key": "spouse_phone", "label": "Telefon", "show": { "===": [{ "var": ["married"] }, "yes"] }, "validate": "phone", "inputMode": "tel" },
+            { "type": "check", "key": "spouse_sameAddress", "label": "Are în buletin aceeași adresă ca mine", "show": { "===": [{ "var": ["married"] }, "yes"] } }
+          ]
+        },
+        {
+          "title": "Adresa din buletinul soțului sau al soției",
+          "fields": [
+            {
+              "type": "text",
+              "key": "spouse_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
+            },
+            {
+              "type": "text",
+              "key": "spouse_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] }, { "!": [{ "match": [{ "var": ["spouse_county"] }, "^\\s*bucure"] }] }] },
+              "required": true
+            },
+            {
+              "type": "text",
+              "key": "spouse_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] }, { "match": [{ "var": ["spouse_county"] }, "^\\s*bucure"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "spouse_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] },
+              "required": false
+            },
+            { "type": "text", "key": "spouse_number", "label": "Nr.", "width": 2, "show": { "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] } },
+            { "type": "text", "key": "spouse_building", "label": "Bloc", "width": 2, "show": { "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] } },
+            { "type": "text", "key": "spouse_entrance", "label": "Scara", "width": 2, "show": { "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] } },
+            { "type": "text", "key": "spouse_floor", "label": "Etaj", "width": 2, "show": { "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] } },
+            { "type": "text", "key": "spouse_apartment", "label": "Apart.", "width": 2, "show": { "and": [{ "===": [{ "var": ["married"] }, "yes"] }, { "!": [{ "var": ["spouse_sameAddress"] }] }] } }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Actele",
+      "title": "Ce acte depuneți cu cererea?",
+      "intro": "Pe cerere apare „DA” la actele bifate și „NU” la celelalte.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "papers",
+              "label": "Bifați actele pe care le aveți",
+              "required": true,
+              "options": [
+                { "value": "identity", "label": "Copie după buletinul meu" },
+                { "value": "spouseIdentity", "label": "Copie după buletinul soțului sau al soției", "show": { "===": [{ "var": ["married"] }, "yes"] } },
+                { "value": "birth", "label": "Copie legalizată după certificatul meu de naștere" },
+                { "value": "spouseBirth", "label": "Copie după certificatul de naștere al soțului sau al soției", "hint": "Nu trebuie legalizată.", "show": { "===": [{ "var": ["married"] }, "yes"] } },
+                { "value": "marriage", "label": "Certificatul de căsătorie", "show": { "===": [{ "var": ["married"] }, "yes"] } },
+                { "value": "divorce", "label": "Sentința de divorț", "hint": "Doar dacă este cazul. Definitivă și irevocabilă." },
+                {
+                  "value": "housingDeclaration",
+                  "label": "Declarația autentificată despre locuințe",
+                  "hint": "Că nu ați înstrăinat, nu ați avut și nu aveți o locuință și nici nu stați cu chirie la stat, la municipiu sau la angajator. O dau toți adulții din familie."
+                },
+                { "value": "workContract", "label": "Copie după contractul meu de muncă", "hint": "Conformă cu originalul." },
+                { "value": "employerCertificate", "label": "Adeverința mea de salariat", "hint": "Locul de muncă trebuie să fie în municipiul Iași." },
+                { "value": "none", "label": "Nu am încă niciunul", "exclusive": true }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [{ "title": "Ultimul detaliu", "fields": [{ "type": "date", "key": "signedOn", "label": "Data semnării", "required": true }] }]
+    }
+  ],
+  "printed": [
+    { "pdf": "signingDate", "value": { "formatDate": [{ "var": ["signedOn"] }, "DDMMYYYY"] } },
+    { "pdf": "applicant_name", "value": { "var": ["applicant_name"] } },
+    { "pdf": "applicant_cnp", "value": { "var": ["applicant_cnp"] } },
+    { "pdf": "applicant_idSeries", "value": { "var": ["applicant_idSeries"] } },
+    { "pdf": "applicant_idNumber", "value": { "var": ["applicant_idNumber"] } },
+    { "pdf": "applicant_county", "value": { "var": ["applicant_county"] } },
+    {
+      "pdf": "applicant_city",
+      "value": {
+        "if": [
+          { "match": [{ "var": ["applicant_county"] }, "^\\s*bucure"] },
+          { "if": [{ "var": ["applicant_sector"] }, { "cat": ["Sector ", { "var": ["applicant_sector"] }] }, null] },
+          { "var": ["applicant_city"] }
+        ]
+      }
+    },
+    { "pdf": "applicant_street", "value": { "var": ["applicant_street"] } },
+    { "pdf": "applicant_number", "value": { "var": ["applicant_number"] } },
+    { "pdf": "applicant_building", "value": { "var": ["applicant_building"] } },
+    { "pdf": "applicant_entrance", "value": { "var": ["applicant_entrance"] } },
+    { "pdf": "applicant_floor", "value": { "var": ["applicant_floor"] } },
+    { "pdf": "applicant_apartment", "value": { "var": ["applicant_apartment"] } },
+    { "pdf": "applicant_phone", "value": { "var": ["applicant_phone"] }, "writtenAs": "phone" },
+    { "pdf": "spouse_name", "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "var": ["spouse_name"] }, null] } },
+    { "pdf": "spouse_cnp", "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "var": ["spouse_cnp"] }, null] } },
+    { "pdf": "spouse_idSeries", "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "var": ["spouse_idSeries"] }, null] } },
+    { "pdf": "spouse_idNumber", "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "var": ["spouse_idNumber"] }, null] } },
+    {
+      "pdf": "spouse_county",
+      "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "if": [{ "var": ["spouse_sameAddress"] }, { "var": ["applicant_county"] }, { "var": ["spouse_county"] }] }, null] }
+    },
+    {
+      "pdf": "spouse_city",
+      "value": {
+        "if": [
+          { "===": [{ "var": ["married"] }, "yes"] },
+          {
+            "if": [
+              { "var": ["spouse_sameAddress"] },
+              {
+                "if": [
+                  { "match": [{ "var": ["applicant_county"] }, "^\\s*bucure"] },
+                  { "if": [{ "var": ["applicant_sector"] }, { "cat": ["Sector ", { "var": ["applicant_sector"] }] }, null] },
+                  { "var": ["applicant_city"] }
+                ]
+              },
+              {
+                "if": [
+                  { "match": [{ "var": ["spouse_county"] }, "^\\s*bucure"] },
+                  { "if": [{ "var": ["spouse_sector"] }, { "cat": ["Sector ", { "var": ["spouse_sector"] }] }, null] },
+                  { "var": ["spouse_city"] }
+                ]
+              }
+            ]
+          },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "spouse_street",
+      "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "if": [{ "var": ["spouse_sameAddress"] }, { "var": ["applicant_street"] }, { "var": ["spouse_street"] }] }, null] }
+    },
+    {
+      "pdf": "spouse_number",
+      "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "if": [{ "var": ["spouse_sameAddress"] }, { "var": ["applicant_number"] }, { "var": ["spouse_number"] }] }, null] }
+    },
+    {
+      "pdf": "spouse_building",
+      "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "if": [{ "var": ["spouse_sameAddress"] }, { "var": ["applicant_building"] }, { "var": ["spouse_building"] }] }, null] }
+    },
+    {
+      "pdf": "spouse_entrance",
+      "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "if": [{ "var": ["spouse_sameAddress"] }, { "var": ["applicant_entrance"] }, { "var": ["spouse_entrance"] }] }, null] }
+    },
+    {
+      "pdf": "spouse_floor",
+      "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "if": [{ "var": ["spouse_sameAddress"] }, { "var": ["applicant_floor"] }, { "var": ["spouse_floor"] }] }, null] }
+    },
+    {
+      "pdf": "spouse_apartment",
+      "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "if": [{ "var": ["spouse_sameAddress"] }, { "var": ["applicant_apartment"] }, { "var": ["spouse_apartment"] }] }, null] }
+    },
+    { "pdf": "spouse_phone", "value": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, { "var": ["spouse_phone"] }, null] }, "writtenAs": "phone" },
+    { "pdf": "paper_identity", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["identity", { "var": ["papers"] }] }, "DA", "NU"] }, null] } },
+    { "pdf": "paper_spouseIdentity", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["spouseIdentity", { "var": ["papers"] }] }, "DA", "NU"] }, null] } },
+    { "pdf": "paper_birth", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["birth", { "var": ["papers"] }] }, "DA", "NU"] }, null] } },
+    { "pdf": "paper_spouseBirth", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["spouseBirth", { "var": ["papers"] }] }, "DA", "NU"] }, null] } },
+    { "pdf": "paper_marriage", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["marriage", { "var": ["papers"] }] }, "DA", "NU"] }, null] } },
+    { "pdf": "paper_divorce", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["divorce", { "var": ["papers"] }] }, "DA", "NU"] }, null] } },
+    {
+      "pdf": "paper_housingDeclaration",
+      "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["housingDeclaration", { "var": ["papers"] }] }, "DA", "NU"] }, null] }
+    },
+    { "pdf": "paper_workContract", "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["workContract", { "var": ["papers"] }] }, "DA", "NU"] }, null] } },
+    {
+      "pdf": "paper_employerCertificate",
+      "value": { "if": [{ ">": [{ "count": [{ "var": ["papers"] }] }, 0] }, { "if": [{ "in": ["employerCertificate", { "var": ["papers"] }] }, "DA", "NU"] }, null] }
+    }
+  ],
+  "attachments": [
+    { "text": "Copie după actul dvs. de identitate" },
+    { "text": "Copie după actul de identitate al soțului sau al soției", "when": { "===": [{ "var": ["married"] }, "yes"] } },
+    { "text": "Copie legalizată după certificatul dvs. de naștere" },
+    { "text": "Copie după certificatul de naștere al soțului sau al soției (nelegalizată)", "when": { "===": [{ "var": ["married"] }, "yes"] } },
+    { "text": "Certificatul de căsătorie", "when": { "===": [{ "var": ["married"] }, "yes"] } },
+    { "text": { "if": [{ "in": ["divorce", { "var": ["papers"] }] }, "Sentința definitivă și irevocabilă de divorț", "Dacă este cazul: sentința definitivă și irevocabilă de divorț"] } },
+    {
+      "text": "Declarație autentificată, a dvs. și a tuturor adulților din familie: că nu ați înstrăinat, nu ați deținut și nu dețineți o locuință în proprietate și că nu aveți altă locuință cu chirie de la stat, de la municipiul Iași sau, în Iași, de la angajator"
+    },
+    { "text": "Copie după contractul dvs. de muncă, conformă cu originalul" },
+    { "text": "Adeverință de salariat pentru dvs., cu locul de muncă în municipiul Iași" }
+  ],
+  "after": [
+    {
+      "text": { "if": [{ "===": [{ "var": ["married"] }, "yes"] }, "Tipăriți cererea. O semnați amândoi, dvs. și soțul sau soția, în josul paginii.", "Tipăriți cererea și semnați-o în josul paginii."] }
+    },
+    { "text": "Lăsați liber numărul de înregistrare de sus. Îl completează primăria (Direcția Fond Locativ)." },
+    { "text": "Pentru punctaj se adaugă și alte acte. Lista este în Anexa 2 la HCL Iași 13/2019, afișată la Direcția Fond Locativ, șos. Națională nr. 43, etajul 1." },
+    { "text": "În fiecare an trebuie să dovediți că lucrați în municipiul Iași." },
+    { "text": "Anunțați schimbările (locuință, loc de muncă, membri ai familiei, studii, venituri) și înlocuiți actele care expiră." }
+  ]
+}

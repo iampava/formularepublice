@@ -4,10 +4,12 @@ import { applyAnswer, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { validators } from '@formulare/engine/validators';
-import form from './form';
-import { wrap } from './text';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('emergency-aid'), 'the form emergency-aid');
 
 const findField = (key: string) => getFieldByKey(form, key);
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
@@ -44,7 +46,8 @@ test('the description is wrapped over the lines without losing words', () => {
   assert.match(getSituationPreview(data), /Data decesului: 03\.12\.2026\./);
   assert.ok(isVisible(findField('situationLong'), data));
   assert.ok(!getSituationPreview({ ...data, aid: ['money'] }).includes('Ion Pop')); // hidden answers stay out
-  assert.deepEqual(wrap('', 6, 66), []);
+  // An empty description writes none of the lines.
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((i) => getTextAt({}, `situation_line${i}`)), Array(6).fill(undefined));
 });
 
 test('a represented person is named in the description', () => {
@@ -90,7 +93,8 @@ test('the child document is suggested from the age in the CNP', () => {
   const year = new Date().getFullYear() % 100;
   const { fills } = findField('child1_cnp');
   assert.ok(fills);
-  const suggest = (yy: number) => fills(addChecksum(`5${String(yy).padStart(2, '0')}010122001`), {}).child1_idType;
+  // The CNP is typed on the screen of a child, which is shown for a family with children.
+  const suggest = (yy: number) => fills(addChecksum(`5${String(yy).padStart(2, '0')}010122001`), { forWhom: 'family', childCount: '1' }).child1_idType;
   assert.equal(suggest(year - 5), 'CN');
   assert.equal(suggest(year - 15), 'CI');
 });

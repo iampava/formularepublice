@@ -139,6 +139,15 @@ describe('evaluateExpression', () => {
     assert.equal(evaluateWithAnswers({ isCompanyTaxId: [null] }), false);
   });
 
+  test('formatAmount writes an amount as papers do, and birthDateFromCnp reads the date of birth', () => {
+    assert.equal(evaluateWithAnswers({ cat: [{ formatAmount: [{ parseAmount: [{ var: ['salary'] }] }] }, ' lei'] }, { salary: '2.500,5' }), '2500,50 lei');
+    assert.equal(evaluateWithAnswers({ formatAmount: [3] }), '3');
+    assert.equal(evaluateWithAnswers({ birthDateFromCnp: ['5011215123456'] }), '2001-12-15');
+    assert.equal(evaluateWithAnswers({ birthDateFromCnp: ['1800101221144'] }), '1980-01-01');
+    assert.equal(evaluateWithAnswers({ birthDateFromCnp: ['1800101221145'] }), null);
+    assert.equal(evaluateWithAnswers({ birthDateFromCnp: [null] }), null);
+  });
+
   test('length counts the characters of an answer, without the spaces around it', () => {
     assert.equal(evaluateWithAnswers({ length: [{ var: ['vin'] }] }, { vin: ' UU1234 ' }), 6);
     assert.equal(evaluateWithAnswers({ length: [{ var: ['vin'] }] }), 0);
