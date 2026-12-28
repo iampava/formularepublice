@@ -1,0 +1,517 @@
+{
+  "specVersion": 1,
+  "prepare": ["cartea de identitate", "numele, codul fiscal (CIF) și IBAN-ul organizației pe care o susțineți"],
+  "fileName": { "join": [["formular-230", { "var": ["year"] }, { "var": ["lastName"] }, { "var": ["firstName"] }], "-"] },
+  "defaults": {
+    "year": {
+      "if": [
+        { ">": [{ "cat": [{ "formatDate": [{ "today": [] }, "month"] }, { "formatDate": [{ "today": [] }, "day"] }] }, "0525"] },
+        { "formatDate": [{ "today": [] }, "year"] },
+        { "-": [{ "formatDate": [{ "today": [] }, "year"] }, 1] }
+      ]
+    }
+  },
+  "calculations": {
+    "homeInBucharest": { "or": [{ "match": [{ "var": ["home_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["home_city"] }, "^\\s*bucure"] }] },
+    "proxyHomeInBucharest": { "or": [{ "match": [{ "var": ["proxyHome_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["proxyHome_city"] }, "^\\s*bucure"] }] },
+    "hasOrg": {
+      "and": [
+        { ">": [{ "count": [{ "var": ["special"] }] }, 0] },
+        { "or": [{ "!": [{ "in": ["scholarship", { "var": ["special"] }] }] }, { "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["alsoOrg"] }, "yes"] }] }
+      ]
+    },
+    "isSingle": { "and": [{ "var": ["hasOrg"] }, { "!": [{ "in": ["split", { "var": ["special"] }] }] }] }
+  },
+  "steps": [
+    {
+      "group": "Cererea",
+      "title": "Pentru ce an direcționați impozitul?",
+      "intro": "Formularul este pentru cine a avut venituri din salarii și nu a făcut deja această alegere prin angajator.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "year",
+              "label": "Anul în care ați primit salariul",
+              "required": true,
+              "pdf": "year",
+              "options": [
+                { "value": "2025", "label": "2025", "hint": "Se depune până la 25 mai 2026 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2025", "2026"]] } },
+                { "value": "2026", "label": "2026", "hint": "Se depune până la 25 mai 2027 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2026", "2027"]] } },
+                { "value": "2027", "label": "2027", "hint": "Se depune până la 25 mai 2028 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2027", "2028"]] } },
+                { "value": "2028", "label": "2028", "hint": "Se depune până la 25 mai 2029 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2028", "2029"]] } },
+                { "value": "2029", "label": "2029", "hint": "Se depune până la 25 mai 2030 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2029", "2030"]] } },
+                { "value": "2030", "label": "2030", "hint": "Se depune până la 25 mai 2031 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2030", "2031"]] } },
+                { "value": "2031", "label": "2031", "hint": "Se depune până la 25 mai 2032 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2031", "2032"]] } },
+                { "value": "2032", "label": "2032", "hint": "Se depune până la 25 mai 2033 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2032", "2033"]] } },
+                { "value": "2033", "label": "2033", "hint": "Se depune până la 25 mai 2034 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2033", "2034"]] } },
+                { "value": "2034", "label": "2034", "hint": "Se depune până la 25 mai 2035 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2034", "2035"]] } },
+                { "value": "2035", "label": "2035", "hint": "Se depune până la 25 mai 2036 inclusiv.", "show": { "in": [{ "formatDate": [{ "today": [] }, "year"] }, ["2035", "2036"]] } }
+              ]
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "special",
+              "label": "Vi se potrivește ceva din listă?",
+              "required": true,
+              "options": [
+                { "value": "none", "label": "Nimic din listă", "hint": "Susțin o singură organizație și depun cererea în numele meu.", "exclusive": true },
+                { "value": "split", "label": "Vreau să împart suma între două organizații" },
+                { "value": "scholarship", "label": "Am plătit o bursă privată și cer banii înapoi" },
+                { "value": "proxy", "label": "Cererea este făcută prin împuternicit", "hint": "Altcineva se ocupă de ea în numele meu." },
+                { "value": "nif", "label": "Nu am CNP, ci număr de identificare fiscală (NIF)" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "alsoOrg",
+              "label": "Pe lângă bursă, susțineți și o organizație?",
+              "show": { "and": [{ "in": ["scholarship", { "var": ["special"] }] }, { "!": [{ "in": ["split", { "var": ["special"] }] }] }] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Organizația",
+      "title": "Pe cine susțineți?",
+      "intro": "Un ONG sau o unitate de cult. Cereți-i datele de mai jos sau căutați-le pe site-ul ei.",
+      "show": { "var": ["hasOrg"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "orgName", "label": "Numele organizației", "hint": "Numele complet, cum apare în acte.", "show": { "var": ["hasOrg"] }, "required": true, "pdf": "orgName" },
+            { "type": "text", "key": "orgTaxIdInput", "label": "Codul fiscal (CIF)", "show": { "var": ["hasOrg"] }, "required": true, "inputMode": "numeric" },
+            { "type": "text", "key": "orgIban", "label": "Contul bancar (IBAN)", "show": { "var": ["hasOrg"] }, "required": true, "validate": "iban", "pdf": "orgIban" },
+            {
+              "type": "note",
+              "key": "orgTaxIdWarning",
+              "text": "Codul fiscal nu pare corect. Verificați cifrele.",
+              "show": { "and": [{ "var": ["hasOrg"] }, { "filled": [{ "var": ["orgTaxIdInput"] }] }, { "filled": [{ "var": ["orgIban"] }] }, { "!": [{ "isCompanyTaxId": [{ "var": ["orgTaxIdInput"] }] }] }] }
+            }
+          ]
+        },
+        {
+          "title": "A doua organizație",
+          "fields": [
+            {
+              "type": "text",
+              "key": "org2Name",
+              "label": "Numele organizației",
+              "hint": "Numele complet, cum apare în acte.",
+              "show": { "in": ["split", { "var": ["special"] }] },
+              "required": true,
+              "pdf": "org2Name"
+            },
+            { "type": "text", "key": "org2TaxIdInput", "label": "Codul fiscal (CIF)", "show": { "in": ["split", { "var": ["special"] }] }, "required": true, "inputMode": "numeric" },
+            { "type": "text", "key": "org2Iban", "label": "Contul bancar (IBAN)", "show": { "in": ["split", { "var": ["special"] }] }, "required": true, "validate": "iban", "pdf": "org2Iban" },
+            {
+              "type": "note",
+              "key": "org2TaxIdWarning",
+              "text": "Codul fiscal nu pare corect. Verificați cifrele.",
+              "show": {
+                "and": [
+                  { "in": ["split", { "var": ["special"] }] },
+                  { "filled": [{ "var": ["org2TaxIdInput"] }] },
+                  { "filled": [{ "var": ["org2Iban"] }] },
+                  { "!": [{ "isCompanyTaxId": [{ "var": ["org2TaxIdInput"] }] }] }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Organizația",
+      "title": "Cât și pentru cât timp?",
+      "show": { "var": ["hasOrg"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "percent",
+              "label": "Cât din impozit direcționați?",
+              "show": { "var": ["isSingle"] },
+              "required": true,
+              "options": [{ "value": "max", "label": "3,5%", "hint": "Maximul permis." }, { "value": "less", "label": "Mai puțin" }]
+            },
+            {
+              "type": "select",
+              "key": "percentLess",
+              "label": "Ce procent?",
+              "show": { "and": [{ "var": ["isSingle"] }, { "===": [{ "var": ["percent"] }, "less"] }] },
+              "required": true,
+              "options": [
+                { "value": "3", "label": "3%" },
+                { "value": "2,5", "label": "2,5%" },
+                { "value": "2", "label": "2%" },
+                { "value": "1,5", "label": "1,5%" },
+                { "value": "1", "label": "1%" },
+                { "value": "0,5", "label": "0,5%" }
+              ]
+            },
+            {
+              "type": "select",
+              "key": "percentSplit",
+              "label": "Cum împărțiți cei 3,5%?",
+              "hint": "Prima organizație, apoi a doua.",
+              "show": { "in": ["split", { "var": ["special"] }] },
+              "required": true,
+              "options": [
+                { "value": "1,75+1,75", "label": "1,75% și 1,75%" },
+                { "value": "3+0,5", "label": "3% și 0,5%" },
+                { "value": "2,5+1", "label": "2,5% și 1%" },
+                { "value": "2+1,5", "label": "2% și 1,5%" },
+                { "value": "1,5+2", "label": "1,5% și 2%" },
+                { "value": "1+2,5", "label": "1% și 2,5%" },
+                { "value": "0,5+3", "label": "0,5% și 3%" }
+              ]
+            },
+            { "type": "check", "key": "knowsAmount", "label": "Știu și suma în lei", "hint": "Nu e nevoie de ea: dacă nu o puteți calcula, rubrica rămâne goală.", "show": { "var": ["hasOrg"] } },
+            {
+              "type": "text",
+              "key": "orgAmount",
+              "label": "Suma (lei)",
+              "show": { "and": [{ "var": ["hasOrg"] }, { "var": ["knowsAmount"] }] },
+              "required": true,
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "orgAmount"
+            },
+            {
+              "type": "text",
+              "key": "org2Amount",
+              "label": "Suma pentru a doua organizație (lei)",
+              "show": { "and": [{ "in": ["split", { "var": ["special"] }] }, { "var": ["knowsAmount"] }] },
+              "required": true,
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "org2Amount"
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "orgYears",
+              "label": "Pentru câți ani?",
+              "hint": "După 2 ani, opțiunea poate fi reînnoită.",
+              "show": { "var": ["hasOrg"] },
+              "required": true,
+              "options": [{ "value": "one", "label": "Un an" }, { "value": "two", "label": "2 ani", "tick": "orgTwoYears" }]
+            },
+            {
+              "type": "choice",
+              "key": "orgConsent",
+              "label": "Sunteți de acord ca organizația să afle numele, CNP-ul (sau NIF-ul) dvs. și suma direcționată?",
+              "show": { "var": ["hasOrg"] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da", "tick": "orgConsent" }, { "value": "no", "label": "Nu" }]
+            }
+          ]
+        },
+        {
+          "title": "A doua organizație",
+          "fields": [
+            {
+              "type": "choice",
+              "key": "org2Years",
+              "label": "Pentru câți ani?",
+              "hint": "După 2 ani, opțiunea poate fi reînnoită.",
+              "show": { "in": ["split", { "var": ["special"] }] },
+              "required": true,
+              "options": [{ "value": "one", "label": "Un an" }, { "value": "two", "label": "2 ani", "tick": "org2TwoYears" }]
+            },
+            {
+              "type": "choice",
+              "key": "org2Consent",
+              "label": "Sunteți de acord ca organizația să afle numele, CNP-ul (sau NIF-ul) dvs. și suma direcționată?",
+              "show": { "in": ["split", { "var": ["special"] }] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da", "tick": "org2Consent" }, { "value": "no", "label": "Nu" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Bursa privată",
+      "title": "Ce bursă ați plătit?",
+      "show": { "in": ["scholarship", { "var": ["special"] }] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "scholarshipContract",
+              "label": "Numărul și data contractului",
+              "hint": "Ex.: 12/05.03.2025",
+              "show": { "in": ["scholarship", { "var": ["special"] }] },
+              "required": true,
+              "pdf": "scholarshipContract"
+            },
+            {
+              "type": "text",
+              "key": "scholarshipAmount",
+              "label": "Suma plătită în acel an (lei)",
+              "show": { "in": ["scholarship", { "var": ["special"] }] },
+              "required": true,
+              "validate": "amount",
+              "inputMode": "numeric",
+              "pdf": "scholarshipAmount"
+            },
+            {
+              "type": "text",
+              "key": "scholarshipPayments",
+              "label": "Numărul și data documentelor de plată",
+              "hint": "Ex.: OP 45/10.03.2025",
+              "show": { "in": ["scholarship", { "var": ["special"] }] },
+              "required": true,
+              "pdf": "scholarshipPayments"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Cum vă numiți?",
+      "intro": "Exact ca în actul de identitate.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "lastName", "label": "Nume", "width": 3, "required": true, "autocomplete": "family-name", "pdf": "lastName" },
+            { "type": "text", "key": "firstName", "label": "Prenume", "width": 3, "required": true, "autocomplete": "given-name", "pdf": "firstName" },
+            { "type": "text", "key": "fatherInitial", "label": "Inițiala tatălui", "hint": "Ex.: I.", "width": 2, "required": true, "pdf": "fatherInitial" },
+            { "type": "text", "key": "cnp", "label": "CNP", "width": 4, "show": { "!": [{ "in": ["nif", { "var": ["special"] }] }] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "nif",
+              "label": "NIF",
+              "hint": "Numărul primit de la ANAF la înregistrarea fiscală.",
+              "width": 4,
+              "show": { "in": ["nif", { "var": ["special"] }] },
+              "required": true,
+              "inputMode": "numeric"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Unde locuiți?",
+      "intro": "Adresa din actul de identitate sau, dacă locuiți efectiv în altă parte, adresa aceea.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "home_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "fills": { "home_city": { "if": [{ "match": [{ "var": ["home_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "București", ""] } }
+            },
+            { "type": "text", "key": "home_city", "label": "Localitatea", "width": 3, "required": true, "pdf": "city" },
+            { "type": "text", "key": "home_sector", "label": "Sectorul", "width": 3, "show": { "var": ["homeInBucharest"] }, "required": true, "validate": "sector", "inputMode": "numeric" },
+            { "type": "text", "key": "home_street", "label": "Strada", "width": 4, "required": true, "autocomplete": "address-line1", "pdf": "street" },
+            { "type": "text", "key": "home_number", "label": "Nr.", "width": 2, "pdf": "number" },
+            { "type": "text", "key": "home_building", "label": "Bloc", "width": 2, "pdf": "building" },
+            { "type": "text", "key": "home_entrance", "label": "Scara", "width": 2, "pdf": "entrance" },
+            { "type": "text", "key": "home_floor", "label": "Etaj", "width": 2, "pdf": "floor" },
+            { "type": "text", "key": "home_apartment", "label": "Apart.", "width": 2, "pdf": "apartment" },
+            { "type": "text", "key": "home_postal", "label": "Cod poștal", "width": 4, "inputMode": "numeric", "pdf": "postalCode" }
+          ]
+        },
+        {
+          "title": "Contact",
+          "fields": [
+            { "type": "text", "key": "phone", "label": "Telefon", "width": 3, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "phone" },
+            { "type": "text", "key": "email", "label": "E-mail", "width": 3, "validate": "email", "autocomplete": "email", "pdf": "email" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Împuternicitul",
+      "title": "Cine este împuternicitul?",
+      "intro": "Persoana sau firma care se ocupă de cerere în numele dvs.",
+      "show": { "in": ["proxy", { "var": ["special"] }] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "proxyName", "label": "Numele și prenumele sau denumirea", "show": { "in": ["proxy", { "var": ["special"] }] }, "required": true, "pdf": "proxyName" },
+            { "type": "text", "key": "proxyTaxIdInput", "label": "CNP sau cod fiscal", "show": { "in": ["proxy", { "var": ["special"] }] }, "required": true, "inputMode": "numeric" }
+          ]
+        },
+        {
+          "title": "Adresa",
+          "fields": [
+            {
+              "type": "text",
+              "key": "proxyHome_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "in": ["proxy", { "var": ["special"] }] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "fills": { "proxyHome_city": { "if": [{ "match": [{ "var": ["proxyHome_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "București", ""] } }
+            },
+            { "type": "text", "key": "proxyHome_city", "label": "Localitatea", "width": 3, "show": { "in": ["proxy", { "var": ["special"] }] }, "required": true, "pdf": "proxyCity" },
+            {
+              "type": "text",
+              "key": "proxyHome_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "in": ["proxy", { "var": ["special"] }] }, { "var": ["proxyHomeInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            { "type": "text", "key": "proxyHome_street", "label": "Strada", "width": 4, "show": { "in": ["proxy", { "var": ["special"] }] }, "required": true, "pdf": "proxyStreet" },
+            { "type": "text", "key": "proxyHome_number", "label": "Nr.", "width": 2, "show": { "in": ["proxy", { "var": ["special"] }] }, "pdf": "proxyNumber" },
+            { "type": "text", "key": "proxyHome_building", "label": "Bloc", "width": 2, "show": { "in": ["proxy", { "var": ["special"] }] }, "pdf": "proxyBuilding" },
+            { "type": "text", "key": "proxyHome_entrance", "label": "Scara", "width": 2, "show": { "in": ["proxy", { "var": ["special"] }] }, "pdf": "proxyEntrance" },
+            { "type": "text", "key": "proxyHome_floor", "label": "Etaj", "width": 2, "show": { "in": ["proxy", { "var": ["special"] }] }, "pdf": "proxyFloor" },
+            { "type": "text", "key": "proxyHome_apartment", "label": "Apart.", "width": 2, "show": { "in": ["proxy", { "var": ["special"] }] }, "pdf": "proxyApartment" },
+            { "type": "text", "key": "proxyHome_postal", "label": "Cod poștal", "width": 4, "show": { "in": ["proxy", { "var": ["special"] }] }, "inputMode": "numeric", "pdf": "proxyPostalCode" }
+          ]
+        },
+        {
+          "title": "Contact",
+          "fields": [
+            { "type": "text", "key": "proxyPhone", "label": "Telefon", "width": 3, "show": { "in": ["proxy", { "var": ["special"] }] }, "validate": "phone", "inputMode": "tel", "pdf": "proxyPhone" },
+            { "type": "text", "key": "proxyEmail", "label": "E-mail", "width": 3, "show": { "in": ["proxy", { "var": ["special"] }] }, "validate": "email", "pdf": "proxyEmail" }
+          ]
+        }
+      ]
+    },
+    { "group": "Gata", "title": "Descărcați cererea", "final": true, "sections": [] }
+  ],
+  "printed": [
+    { "pdf": "orgTaxId", "value": { "if": [{ "var": ["hasOrg"] }, { "replace": [{ "var": ["orgTaxIdInput"] }, "^\\s*RO|\\s", ""] }, null] } },
+    { "tick": "org", "when": { "var": ["hasOrg"] } },
+    { "pdf": "org2TaxId", "value": { "if": [{ "in": ["split", { "var": ["special"] }] }, { "replace": [{ "var": ["org2TaxIdInput"] }, "^\\s*RO|\\s", ""] }, null] } },
+    { "tick": "org2", "when": { "in": ["split", { "var": ["special"] }] } },
+    {
+      "pdf": "orgPercent",
+      "value": {
+        "if": [
+          { "var": ["isSingle"] },
+          { "if": [{ "===": [{ "var": ["percent"] }, "max"] }, "3,5", { "===": [{ "var": ["percent"] }, "less"] }, { "var": ["percentLess"] }, null] },
+          {
+            "if": [
+              { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "1,75+1,75"] }] },
+              "1,75",
+              { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "3+0,5"] }] },
+              "3",
+              { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "2,5+1"] }] },
+              "2,5",
+              { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "2+1,5"] }] },
+              "2",
+              { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "1,5+2"] }] },
+              "1,5",
+              { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "1+2,5"] }] },
+              "1",
+              { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "0,5+3"] }] },
+              "0,5",
+              null
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "pdf": "org2Percent",
+      "value": {
+        "if": [
+          { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "1,75+1,75"] }] },
+          "1,75",
+          { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "3+0,5"] }] },
+          "0,5",
+          { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "2,5+1"] }] },
+          "1",
+          { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "2+1,5"] }] },
+          "1,5",
+          { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "1,5+2"] }] },
+          "2",
+          { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "1+2,5"] }] },
+          "2,5",
+          { "and": [{ "in": ["split", { "var": ["special"] }] }, { "===": [{ "var": ["percentSplit"] }, "0,5+3"] }] },
+          "3",
+          null
+        ]
+      }
+    },
+    { "tick": "scholarship", "when": { "in": ["scholarship", { "var": ["special"] }] } },
+    { "pdf": "taxId", "value": { "if": [{ "in": ["nif", { "var": ["special"] }] }, { "var": ["nif"] }, { "var": ["cnp"] }] } },
+    {
+      "pdf": "countyOrSector",
+      "value": { "if": [{ "var": ["homeInBucharest"] }, { "if": [{ "var": ["home_sector"] }, { "cat": ["Sector ", { "var": ["home_sector"] }] }, null] }, { "var": ["home_county"] }] }
+    },
+    {
+      "pdf": "proxyCountyOrSector",
+      "value": {
+        "if": [
+          { "in": ["proxy", { "var": ["special"] }] },
+          { "if": [{ "var": ["proxyHomeInBucharest"] }, { "if": [{ "var": ["proxyHome_sector"] }, { "cat": ["Sector ", { "var": ["proxyHome_sector"] }] }, null] }, { "var": ["proxyHome_county"] }] },
+          null
+        ]
+      }
+    },
+    { "pdf": "proxyTaxId", "value": { "if": [{ "in": ["proxy", { "var": ["special"] }] }, { "replace": [{ "var": ["proxyTaxIdInput"] }, "^\\s*RO|\\s", ""] }, null] } },
+    { "pdf": "annexNumber", "value": { "if": [{ "in": ["split", { "var": ["special"] }] }, "1", null] } },
+    { "pdf": "annexFrom", "value": { "if": [{ "in": ["split", { "var": ["special"] }] }, "1", null] } },
+    { "pdf": "annexTo", "value": { "if": [{ "in": ["split", { "var": ["special"] }] }, "1", null] } },
+    { "pdf": "annexYear", "value": { "if": [{ "in": ["split", { "var": ["special"] }] }, { "var": ["year"] }, null] } },
+    { "pdf": "annexTaxId", "value": { "if": [{ "in": ["split", { "var": ["special"] }] }, { "if": [{ "in": ["nif", { "var": ["special"] }] }, { "var": ["nif"] }, { "var": ["cnp"] }] }, null] } }
+  ],
+  "pages": [{ "page": 0 }, { "page": 1, "when": { "in": ["split", { "var": ["special"] }] } }],
+  "attachments": [
+    { "text": "Copie după contractul de bursă, cu mențiunea „conform cu originalul”", "when": { "in": ["scholarship", { "var": ["special"] }] } },
+    { "text": "Copii după documentele de plată a bursei, cu mențiunea „conform cu originalul”", "when": { "in": ["scholarship", { "var": ["special"] }] } }
+  ],
+  "after": [
+    {
+      "text": {
+        "if": [
+          { "in": ["split", { "var": ["special"] }] },
+          "Tipăriți ambele pagini, în două exemplare: unul se depune, celălalt rămâne la dvs.",
+          "Tipăriți cererea în două exemplare: unul se depune, celălalt rămâne la dvs."
+        ]
+      }
+    },
+    {
+      "text": {
+        "if": [
+          { "in": ["proxy", { "var": ["special"] }] },
+          "Semnătura împuternicitului are caseta ei, separată de „Semnătură contribuabil”.",
+          { "cat": ["Semnați în caseta „Semnătură contribuabil”", { "if": [{ "in": ["split", { "var": ["special"] }] }, ", pe fiecare pagină", ""] }, "."] }
+        ]
+      }
+    },
+    {
+      "text": {
+        "cat": [
+          "Depuneți originalul la ANAF, la registratură sau prin poștă, cu confirmare de primire",
+          { "if": [{ "and": [{ "var": ["isSingle"] }, { "!": [{ "in": ["scholarship", { "var": ["special"] }] }] }] }, ". Îl puteți da și direct organizației pe care o susțineți", ""] },
+          "."
+        ]
+      }
+    },
+    { "text": { "cat": ["Termenul este 25 mai ", { "+": [{ "var": ["year"] }, 1] }, " inclusiv."] }, "when": { "var": ["year"] } }
+  ],
+  "unused": ["fax", "proxyFax", "taxpayerSignature", "proxySignature", "annexTaxpayerSignature", "annexProxySignature", "officeNumber", "officeDate", "annexScholarship", "annexScholarshipContract", "annexScholarshipAmount", "annexScholarshipPayments"]
+}

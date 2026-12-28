@@ -4,8 +4,11 @@ import { test } from 'vitest';
 import { getErrorFor, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('bucharest-s5-building-tax'), 'the form bucharest-s5-building-tax');
 
 const typical: Data = {
   ...form.defaults(), kind: 'flat', home_street: 'Rahovei', home_number: '10', home_building: 'B2', home_floor: '3', home_apartment: '14',

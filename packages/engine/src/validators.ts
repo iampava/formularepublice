@@ -41,6 +41,19 @@ export function validateNumber(v: string): string {
   return /^\d+([.,]\d+)?$/.test(v) ? '' : 'Scrieți doar cifre.';
 }
 
+/** Whether a Romanian company's tax ID (CUI/CIF) has the right check digit. It may be typed with "RO" before it and with spaces. */
+export function isCompanyTaxId(
+  /** The tax ID as typed. */
+  typedTaxId: string,
+): boolean {
+  const bareTaxId = typedTaxId.replace(/^\s*RO/i, '').replace(/\s/g, '');
+  if (!/^\d{2,10}$/.test(bareTaxId)) return false;
+  const checkDigitWeights = '753217532';
+  const weightedSum = [...bareTaxId.slice(0, -1).padStart(9, '0')]
+    .reduce((sum, digit, digitIndex) => sum + Number(digit) * Number(checkDigitWeights.charAt(digitIndex)), 0);
+  return ((weightedSum * 10) % 11) % 10 === Number(bareTaxId.at(-1));
+}
+
 /** The names a form uses in `check`. */
 export const validators = {
   cnp: validateCnp,

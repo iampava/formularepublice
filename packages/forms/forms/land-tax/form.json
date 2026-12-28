@@ -1,0 +1,1870 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul", "Actul terenului: contractul, certificatul de moștenitor etc.", "Suprafața terenului în m²", "Dacă terenul este în registrul agricol: volumul și poziția, dacă le știți"],
+  "fileName": { "cat": ["declaratie-teren-", { "or": [{ "var": ["owner_name"] }, "impozit"] }] },
+  "defaults": { "owner_idType": "CI", "proxy_idType": "CI", "signingDate": { "today": [] } },
+  "calculations": {
+    "ownerInBucharest": { "or": [{ "match": [{ "var": ["owner_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["owner_city"] }, "^\\s*bucure"] }] },
+    "proxyInBucharest": { "or": [{ "match": [{ "var": ["proxy_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["proxy_city"] }, "^\\s*bucure"] }] },
+    "plot1InBucharest": { "match": [{ "var": ["plot1_city"] }, "^\\s*bucure"] },
+    "listedPapers": {
+      "filter": [
+        [
+          { "if": [{ "in": ["identity", { "var": ["papers"] }] }, "Copie după actul de identitate", null] },
+          { "if": [{ "in": ["document", { "var": ["papers"] }] }, "Copie după actul terenului", null] },
+          { "if": [{ "in": ["cadastre", { "var": ["papers"] }] }, "Copie după fișa bunului imobil", null] },
+          { "if": [{ "in": ["mandate", { "var": ["papers"] }] }, "Împuternicirea", null] },
+          { "if": [{ "in": ["relief", { "var": ["papers"] }] }, "Copie după actele pentru scutire sau reducere", null] },
+          { "if": [{ "in": ["other", { "var": ["papers"] }] }, { "var": ["otherPaper"] }, null] }
+        ],
+        { "filled": [{ "var": [""] }] }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "group": "Datele dvs.",
+      "title": "Cine sunteți?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "owner_name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name", "pdf": "owner_name" },
+            { "type": "text", "key": "owner_cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "owner_cnp" },
+            {
+              "type": "select",
+              "key": "owner_idType",
+              "label": "Actul de identitate",
+              "required": true,
+              "options": [{ "value": "CI", "label": "Carte de identitate" }, { "value": "BI", "label": "Buletin de identitate (model vechi)" }, { "value": "passport", "label": "Pașaport" }]
+            },
+            { "type": "text", "key": "owner_idSeries", "label": "Seria", "hint": "Dacă are", "width": 2, "pdf": "owner_id_series" },
+            { "type": "text", "key": "owner_idNumber", "label": "Numărul", "width": 4, "required": true, "pdf": "owner_id_number" },
+            { "type": "text", "key": "owner_phone", "label": "Telefon", "width": 3, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "owner_phone" },
+            { "type": "text", "key": "owner_email", "label": "E-mail", "width": 3, "validate": "email", "autocomplete": "email", "pdf": "owner_email" }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "check",
+              "key": "represented",
+              "label": "Completez pentru altcineva, ca împuternicit",
+              "hint": "Scrieți aici și la adresă datele persoanei care are terenul. Pe ale dvs. le cerem separat."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde locuiți?",
+      "intro": "Adresa din buletin. Dacă ați bifat că sunteți împuternicit, adresa persoanei care are terenul.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "owner_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "owner_county"
+            },
+            {
+              "type": "text",
+              "key": "owner_city",
+              "label": "Localitatea",
+              "hint": "Municipiul, orașul sau comuna",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "match": [{ "var": ["owner_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "value": "București" },
+              "pdf": "owner_city"
+            },
+            { "type": "text", "key": "owner_sector", "label": "Sectorul", "width": 3, "show": { "var": ["ownerInBucharest"] }, "required": true, "validate": "sector", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "owner_village",
+              "label": "Satul",
+              "hint": "Doar dacă locuiți într-o comună",
+              "width": 3,
+              "show": { "and": [{ "filled": [{ "var": ["owner_city"] }] }, { "!": [{ "var": ["ownerInBucharest"] }] }] }
+            },
+            {
+              "type": "text",
+              "key": "owner_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "required": false,
+              "autocomplete": "address-line1",
+              "pdf": "owner_street"
+            },
+            { "type": "text", "key": "owner_number", "label": "Nr.", "width": 2, "pdf": "owner_number" },
+            { "type": "text", "key": "owner_building", "label": "Bloc", "width": 2, "pdf": "owner_building" },
+            { "type": "text", "key": "owner_entrance", "label": "Scara", "width": 2, "pdf": "owner_entrance" },
+            { "type": "text", "key": "owner_floor", "label": "Etaj", "width": 2, "pdf": "owner_floor" },
+            { "type": "text", "key": "owner_apartment", "label": "Apart.", "width": 2, "pdf": "owner_apartment" },
+            { "type": "text", "key": "owner_postcode", "label": "Cod poștal", "width": 4, "inputMode": "numeric", "autocomplete": "postal-code", "pdf": "owner_postcode" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Împuternicitul",
+      "title": "Cine este împuternicitul?",
+      "show": { "var": ["represented"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "proxy_name", "label": "Numele și prenumele împuternicitului", "show": { "var": ["represented"] }, "required": true, "pdf": "proxy_name" },
+            {
+              "type": "text",
+              "key": "proxy_cnp",
+              "label": "CNP-ul împuternicitului",
+              "show": { "var": ["represented"] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "proxy_cnp"
+            },
+            {
+              "type": "select",
+              "key": "proxy_idType",
+              "label": "Actul de identitate al împuternicitului",
+              "show": { "var": ["represented"] },
+              "required": true,
+              "options": [{ "value": "CI", "label": "Carte de identitate" }, { "value": "BI", "label": "Buletin de identitate (model vechi)" }, { "value": "passport", "label": "Pașaport" }]
+            },
+            { "type": "text", "key": "proxy_idSeries", "label": "Seria", "hint": "Dacă are", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_id_series" },
+            { "type": "text", "key": "proxy_idNumber", "label": "Numărul", "width": 4, "show": { "var": ["represented"] }, "required": true, "pdf": "proxy_id_number" },
+            {
+              "type": "text",
+              "key": "proxy_phone",
+              "label": "Telefonul împuternicitului",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "proxy_phone"
+            },
+            { "type": "text", "key": "proxy_email", "label": "E-mailul împuternicitului", "width": 3, "show": { "var": ["represented"] }, "validate": "email", "pdf": "proxy_email" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Împuternicitul",
+      "title": "Ce adresă are împuternicitul?",
+      "show": { "var": ["represented"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "proxy_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "proxy_county"
+            },
+            {
+              "type": "text",
+              "key": "proxy_city",
+              "label": "Localitatea",
+              "hint": "Municipiul, orașul sau comuna",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "var": ["represented"] }, { "match": [{ "var": ["proxy_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }, "value": "București" }
+            },
+            {
+              "type": "text",
+              "key": "proxy_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "var": ["represented"] }, { "var": ["proxyInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "proxy_sector"
+            },
+            {
+              "type": "text",
+              "key": "proxy_village",
+              "label": "Satul",
+              "hint": "Doar dacă locuiți într-o comună",
+              "width": 3,
+              "show": { "and": [{ "var": ["represented"] }, { "filled": [{ "var": ["proxy_city"] }] }, { "!": [{ "var": ["proxyInBucharest"] }] }] }
+            },
+            {
+              "type": "text",
+              "key": "proxy_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "var": ["represented"] },
+              "required": false,
+              "pdf": "proxy_street"
+            },
+            { "type": "text", "key": "proxy_number", "label": "Nr.", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_number" },
+            { "type": "text", "key": "proxy_building", "label": "Bloc", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_building" },
+            { "type": "text", "key": "proxy_entrance", "label": "Scara", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_entrance" },
+            { "type": "text", "key": "proxy_floor", "label": "Etaj", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_floor" },
+            { "type": "text", "key": "proxy_apartment", "label": "Apart.", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_apartment" },
+            { "type": "text", "key": "proxy_postcode", "label": "Cod poștal", "width": 4, "show": { "var": ["represented"] }, "inputMode": "numeric", "pdf": "proxy_postcode" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Terenul",
+      "title": "De când aveți terenul?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "plot1_how",
+              "label": "Cum îl aveți?",
+              "required": true,
+              "options": [
+                { "value": "acquired", "label": "Este al meu", "hint": "Cumpărat, primit sau moștenit. Pe formular: „dobândit”" },
+                { "value": "rented", "label": "Îl am cu chirie" },
+                { "value": "concession", "label": "Îl am în concesiune" },
+                { "value": "administration", "label": "Îl am în administrare" },
+                { "value": "use", "label": "Îl am în folosință" }
+              ]
+            },
+            {
+              "type": "date",
+              "key": "plot1_documentDate",
+              "label": "Data actului",
+              "hint": "De exemplu, a contractului sau a certificatului de moștenitor",
+              "width": 3,
+              "required": true,
+              "fills": { "plot1_since": { "or": [{ "var": ["plot1_documentDate"] }, ""] } }
+            },
+            { "type": "text", "key": "plot1_documentNumber", "label": "Numărul actului", "width": 3, "required": true, "pdf": "plot1_document_number" },
+            { "type": "date", "key": "plot1_since", "label": "De când aveți terenul?", "hint": "Schimbați data doar dacă nu este cea din act.", "width": 3, "required": true }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "plot1_ownership",
+              "label": "Mai are și alți proprietari?",
+              "show": { "===": [{ "var": ["plot1_how"] }, "acquired"] },
+              "required": true,
+              "options": [{ "value": "sole", "label": "Nu, este doar al meu" }, { "value": "shared", "label": "Da", "hint": "De exemplu, soțul sau soția, ori ceilalți moștenitori" }]
+            },
+            {
+              "type": "text",
+              "key": "plot1_shareText",
+              "label": "Partea dvs.",
+              "hint": "Ex.: 1/2. Lăsați gol dacă actul nu o spune.",
+              "width": 2,
+              "show": { "and": [{ "===": [{ "var": ["plot1_how"] }, "acquired"] }, { "===": [{ "var": ["plot1_ownership"] }, "shared"] }] }
+            },
+            {
+              "type": "text",
+              "key": "plot1_coOwners",
+              "label": "Numele celorlalți proprietari",
+              "width": 4,
+              "show": { "and": [{ "===": [{ "var": ["plot1_how"] }, "acquired"] }, { "===": [{ "var": ["plot1_ownership"] }, "shared"] }] },
+              "required": true,
+              "pdf": "plot1_co_owners"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Terenul",
+      "title": "Unde este terenul?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "quick",
+              "key": "plot1_isHome",
+              "label": "Este la adresa mea",
+              "show": { "filled": [{ "var": ["owner_city"] }] },
+              "set": {
+                "plot1_city": { "if": [{ "var": ["ownerInBucharest"] }, "București", { "or": [{ "var": ["owner_city"] }, ""] }] },
+                "plot1_sector": { "or": [{ "var": ["owner_sector"] }, ""] },
+                "plot1_village": { "or": [{ "var": ["owner_village"] }, ""] },
+                "plot1_street": { "or": [{ "var": ["owner_street"] }, ""] },
+                "plot1_number": { "or": [{ "var": ["owner_number"] }, ""] }
+              }
+            },
+            { "type": "text", "key": "plot1_city", "label": "Localitatea", "hint": "Municipiul, orașul sau comuna", "width": 3, "required": true, "pdf": "plot1_city" },
+            { "type": "text", "key": "plot1_sector", "label": "Sectorul", "width": 3, "show": { "var": ["plot1InBucharest"] }, "required": true, "validate": "sector", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "plot1_village",
+              "label": "Satul",
+              "hint": "Doar la comune",
+              "width": 3,
+              "show": { "and": [{ "filled": [{ "var": ["plot1_city"] }] }, { "!": [{ "var": ["plot1InBucharest"] }] }] }
+            },
+            { "type": "text", "key": "plot1_street", "label": "Strada", "hint": "Dacă are", "width": 4, "pdf": "plot1_street" },
+            { "type": "text", "key": "plot1_number", "label": "Nr.", "width": 2, "pdf": "plot1_number" },
+            {
+              "type": "text",
+              "key": "plot1_parcel",
+              "label": "Parcela",
+              "hint": "Dacă terenul nu are stradă și număr. Ex.: tarla 12, parcela 34",
+              "show": { "!": [{ "filled": [{ "var": ["plot1_street"] }] }] }
+            },
+            {
+              "type": "choice",
+              "key": "plot1_inside",
+              "label": "Este în localitate sau în afara ei?",
+              "required": true,
+              "options": [
+                { "value": "I", "label": "În localitate", "hint": "În act scrie „intravilan”" },
+                { "value": "E", "label": "În afara localității", "hint": "În act scrie „extravilan”" },
+                { "value": "unknown", "label": "Nu știu" }
+              ]
+            },
+            { "type": "check", "key": "plot1_register", "label": "Am datele din registrul agricol", "hint": "Dacă nu le aveți, treceți mai departe." }
+          ]
+        },
+        {
+          "title": "Registrul agricol",
+          "fields": [
+            { "type": "text", "key": "plot1_registerFrom", "label": "Din anul", "hint": "Ex.: 2025", "width": 3, "show": { "var": ["plot1_register"] }, "validate": "number", "inputMode": "numeric" },
+            { "type": "text", "key": "plot1_registerTo", "label": "Până în anul", "hint": "Ex.: 2029", "width": 3, "show": { "var": ["plot1_register"] }, "validate": "number", "inputMode": "numeric" },
+            { "type": "text", "key": "plot1_registerType", "label": "Tipul", "width": 2, "show": { "var": ["plot1_register"] }, "pdf": "plot1_register_type" },
+            { "type": "text", "key": "plot1_registerVolume", "label": "Volumul", "width": 2, "show": { "var": ["plot1_register"] }, "pdf": "plot1_register_volume" },
+            { "type": "text", "key": "plot1_registerPosition", "label": "Poziția", "width": 2, "show": { "var": ["plot1_register"] }, "pdf": "plot1_register_position" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Terenul",
+      "title": "La ce este folosit terenul?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "plot1_uses",
+              "label": "Bifați tot ce se potrivește",
+              "required": true,
+              "options": [
+                { "value": "buildings", "label": "Casă sau altă construcție", "hint": "Pe formular: „terenuri cu construcții”" },
+                { "value": "arable", "label": "Teren arabil", "hint": "Se ară și se cultivă" },
+                { "value": "pasture", "label": "Pășune" },
+                { "value": "hayfield", "label": "Fâneață" },
+                { "value": "vineyard", "label": "Vie" },
+                { "value": "orchard", "label": "Livadă" },
+                { "value": "forest", "label": "Pădure" },
+                { "value": "other", "label": "Altceva", "hint": "Ape, drumuri sau teren neproductiv" }
+              ]
+            },
+            {
+              "type": "multi",
+              "key": "plot1_rareUses",
+              "label": "Ce anume?",
+              "show": { "in": ["other", { "var": ["plot1_uses"] }] },
+              "required": true,
+              "options": [{ "value": "water", "label": "Teren cu ape" }, { "value": "road", "label": "Drum sau cale ferată" }, { "value": "unproductive", "label": "Teren neproductiv" }]
+            }
+          ]
+        },
+        {
+          "title": "Ce suprafață are?",
+          "fields": [
+            { "type": "note", "key": "plot1_unitNote", "text": "1 ar = 100 m². 1 hectar = 10.000 m².", "show": { ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] } },
+            {
+              "type": "text",
+              "key": "plot1_area_buildings",
+              "label": "Teren cu construcții (m²)",
+              "width": 6,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["buildings", { "var": ["plot1_uses"] }] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_buildings"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_arable",
+              "label": "Teren arabil (m²)",
+              "width": 6,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["arable", { "var": ["plot1_uses"] }] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_arable"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_pasture",
+              "label": "Pășune (m²)",
+              "width": 6,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["pasture", { "var": ["plot1_uses"] }] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_pasture"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_hayfield",
+              "label": "Fâneață (m²)",
+              "width": 6,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["hayfield", { "var": ["plot1_uses"] }] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_hayfield"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_vineyard_bearing",
+              "label": "Vie care rodește (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["vineyard", { "var": ["plot1_uses"] }] }] },
+              "required": { "!": [{ "filled": [{ "var": ["plot1_area_vineyard_young"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_vineyard_bearing"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_vineyard_young",
+              "label": "Vie care nu rodește încă (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["vineyard", { "var": ["plot1_uses"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_vineyard_young"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_orchard_bearing",
+              "label": "Livadă care rodește (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["orchard", { "var": ["plot1_uses"] }] }] },
+              "required": { "!": [{ "filled": [{ "var": ["plot1_area_orchard_young"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_orchard_bearing"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_orchard_young",
+              "label": "Livadă care nu rodește încă (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["orchard", { "var": ["plot1_uses"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_orchard_young"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_forest_young",
+              "label": "Pădure de până la 20 de ani sau cu rol de protecție (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["forest", { "var": ["plot1_uses"] }] }] },
+              "required": { "!": [{ "filled": [{ "var": ["plot1_area_forest_old"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_forest_young"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_forest_old",
+              "label": "Pădure de peste 20 de ani (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "in": ["forest", { "var": ["plot1_uses"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_forest_old"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_water_fish",
+              "label": "Ape cu amenajare piscicolă (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "and": [{ "in": ["other", { "var": ["plot1_uses"] }] }, { "in": ["water", { "var": ["plot1_rareUses"] }] }] }] },
+              "required": { "!": [{ "filled": [{ "var": ["plot1_area_water_other"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_water_fish"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_water_other",
+              "label": "Ape fără amenajare piscicolă (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "and": [{ "in": ["other", { "var": ["plot1_uses"] }] }, { "in": ["water", { "var": ["plot1_rareUses"] }] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_water_other"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_road_free",
+              "label": "Drum, partea liberă (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "and": [{ "in": ["other", { "var": ["plot1_uses"] }] }, { "in": ["road", { "var": ["plot1_rareUses"] }] }] }] },
+              "required": { "!": [{ "filled": [{ "var": ["plot1_area_road_occupied"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_road_free"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_road_occupied",
+              "label": "Drum, partea ocupată (m²)",
+              "width": 3,
+              "show": { "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "and": [{ "in": ["other", { "var": ["plot1_uses"] }] }, { "in": ["road", { "var": ["plot1_rareUses"] }] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_road_occupied"
+            },
+            {
+              "type": "text",
+              "key": "plot1_area_unproductive",
+              "label": "Teren neproductiv (m²)",
+              "width": 6,
+              "show": {
+                "and": [{ ">": [{ "count": [{ "var": ["plot1_uses"] }] }, 0] }, { "and": [{ "in": ["other", { "var": ["plot1_uses"] }] }, { "in": ["unproductive", { "var": ["plot1_rareUses"] }] }] }]
+              },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row1_area_unproductive"
+            },
+            { "type": "check", "key": "plot1_more", "label": "Mai am de declarat un teren în aceeași localitate", "hint": "Pentru terenuri din altă localitate, completați o declarație separată." }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Al doilea teren",
+      "title": "Al doilea teren: de când îl aveți?",
+      "show": { "var": ["plot1_more"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "plot2_how",
+              "label": "Cum îl aveți?",
+              "show": { "var": ["plot1_more"] },
+              "required": true,
+              "options": [
+                { "value": "acquired", "label": "Este al meu", "hint": "Cumpărat, primit sau moștenit. Pe formular: „dobândit”" },
+                { "value": "rented", "label": "Îl am cu chirie" },
+                { "value": "concession", "label": "Îl am în concesiune" },
+                { "value": "administration", "label": "Îl am în administrare" },
+                { "value": "use", "label": "Îl am în folosință" }
+              ]
+            },
+            {
+              "type": "date",
+              "key": "plot2_documentDate",
+              "label": "Data actului",
+              "hint": "De exemplu, a contractului sau a certificatului de moștenitor",
+              "width": 3,
+              "show": { "var": ["plot1_more"] },
+              "required": true,
+              "fills": { "plot2_since": { "or": [{ "var": ["plot2_documentDate"] }, ""] } }
+            },
+            { "type": "text", "key": "plot2_documentNumber", "label": "Numărul actului", "width": 3, "show": { "var": ["plot1_more"] }, "required": true, "pdf": "plot2_document_number" },
+            {
+              "type": "date",
+              "key": "plot2_since",
+              "label": "De când aveți terenul?",
+              "hint": "Schimbați data doar dacă nu este cea din act.",
+              "width": 3,
+              "show": { "var": ["plot1_more"] },
+              "required": true
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "plot2_ownership",
+              "label": "Mai are și alți proprietari?",
+              "show": { "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "acquired"] }] },
+              "required": true,
+              "options": [{ "value": "sole", "label": "Nu, este doar al meu" }, { "value": "shared", "label": "Da", "hint": "De exemplu, soțul sau soția, ori ceilalți moștenitori" }]
+            },
+            {
+              "type": "text",
+              "key": "plot2_shareText",
+              "label": "Partea dvs.",
+              "hint": "Ex.: 1/2. Lăsați gol dacă actul nu o spune.",
+              "width": 2,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "acquired"] }] }, { "===": [{ "var": ["plot2_ownership"] }, "shared"] }] }
+            },
+            {
+              "type": "text",
+              "key": "plot2_coOwners",
+              "label": "Numele celorlalți proprietari",
+              "width": 4,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "acquired"] }] }, { "===": [{ "var": ["plot2_ownership"] }, "shared"] }] },
+              "required": true,
+              "pdf": "plot2_co_owners"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Al doilea teren",
+      "title": "Al doilea teren: unde este?",
+      "intro": "Tot în localitatea primului teren.",
+      "show": { "var": ["plot1_more"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "plot2_village",
+              "label": "Satul",
+              "hint": "Doar la comune",
+              "width": 3,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "and": [{ "filled": [{ "var": ["plot1_city"] }] }, { "!": [{ "var": ["plot1InBucharest"] }] }] }] }
+            },
+            { "type": "text", "key": "plot2_street", "label": "Strada", "hint": "Dacă are", "width": 4, "show": { "var": ["plot1_more"] }, "pdf": "plot2_street" },
+            { "type": "text", "key": "plot2_number", "label": "Nr.", "width": 2, "show": { "var": ["plot1_more"] }, "pdf": "plot2_number" },
+            {
+              "type": "text",
+              "key": "plot2_parcel",
+              "label": "Parcela",
+              "hint": "Dacă terenul nu are stradă și număr. Ex.: tarla 12, parcela 34",
+              "show": { "and": [{ "var": ["plot1_more"] }, { "!": [{ "filled": [{ "var": ["plot2_street"] }] }] }] }
+            },
+            {
+              "type": "choice",
+              "key": "plot2_inside",
+              "label": "Este în localitate sau în afara ei?",
+              "show": { "var": ["plot1_more"] },
+              "required": true,
+              "options": [
+                { "value": "I", "label": "În localitate", "hint": "În act scrie „intravilan”" },
+                { "value": "E", "label": "În afara localității", "hint": "În act scrie „extravilan”" },
+                { "value": "unknown", "label": "Nu știu" }
+              ]
+            },
+            { "type": "check", "key": "plot2_register", "label": "Am datele din registrul agricol", "hint": "Dacă nu le aveți, treceți mai departe.", "show": { "var": ["plot1_more"] } }
+          ]
+        },
+        {
+          "title": "Registrul agricol",
+          "fields": [
+            {
+              "type": "text",
+              "key": "plot2_registerFrom",
+              "label": "Din anul",
+              "hint": "Ex.: 2025",
+              "width": 3,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_register"] }] },
+              "validate": "number",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "plot2_registerTo",
+              "label": "Până în anul",
+              "hint": "Ex.: 2029",
+              "width": 3,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_register"] }] },
+              "validate": "number",
+              "inputMode": "numeric"
+            },
+            { "type": "text", "key": "plot2_registerType", "label": "Tipul", "width": 2, "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_register"] }] }, "pdf": "plot2_register_type" },
+            {
+              "type": "text",
+              "key": "plot2_registerVolume",
+              "label": "Volumul",
+              "width": 2,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_register"] }] },
+              "pdf": "plot2_register_volume"
+            },
+            {
+              "type": "text",
+              "key": "plot2_registerPosition",
+              "label": "Poziția",
+              "width": 2,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_register"] }] },
+              "pdf": "plot2_register_position"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Al doilea teren",
+      "title": "Al doilea teren: la ce este folosit?",
+      "show": { "var": ["plot1_more"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "plot2_uses",
+              "label": "Bifați tot ce se potrivește",
+              "show": { "var": ["plot1_more"] },
+              "required": true,
+              "options": [
+                { "value": "buildings", "label": "Casă sau altă construcție", "hint": "Pe formular: „terenuri cu construcții”" },
+                { "value": "arable", "label": "Teren arabil", "hint": "Se ară și se cultivă" },
+                { "value": "pasture", "label": "Pășune" },
+                { "value": "hayfield", "label": "Fâneață" },
+                { "value": "vineyard", "label": "Vie" },
+                { "value": "orchard", "label": "Livadă" },
+                { "value": "forest", "label": "Pădure" },
+                { "value": "other", "label": "Altceva", "hint": "Ape, drumuri sau teren neproductiv" }
+              ]
+            },
+            {
+              "type": "multi",
+              "key": "plot2_rareUses",
+              "label": "Ce anume?",
+              "show": { "and": [{ "var": ["plot1_more"] }, { "in": ["other", { "var": ["plot2_uses"] }] }] },
+              "required": true,
+              "options": [{ "value": "water", "label": "Teren cu ape" }, { "value": "road", "label": "Drum sau cale ferată" }, { "value": "unproductive", "label": "Teren neproductiv" }]
+            }
+          ]
+        },
+        {
+          "title": "Ce suprafață are?",
+          "fields": [
+            {
+              "type": "note",
+              "key": "plot2_unitNote",
+              "text": "1 ar = 100 m². 1 hectar = 10.000 m².",
+              "show": { "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_buildings",
+              "label": "Teren cu construcții (m²)",
+              "width": 6,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["buildings", { "var": ["plot2_uses"] }] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_buildings"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_arable",
+              "label": "Teren arabil (m²)",
+              "width": 6,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["arable", { "var": ["plot2_uses"] }] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_arable"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_pasture",
+              "label": "Pășune (m²)",
+              "width": 6,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["pasture", { "var": ["plot2_uses"] }] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_pasture"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_hayfield",
+              "label": "Fâneață (m²)",
+              "width": 6,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["hayfield", { "var": ["plot2_uses"] }] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_hayfield"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_vineyard_bearing",
+              "label": "Vie care rodește (m²)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["vineyard", { "var": ["plot2_uses"] }] }] },
+              "required": { "!": [{ "filled": [{ "var": ["plot2_area_vineyard_young"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_vineyard_bearing"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_vineyard_young",
+              "label": "Vie care nu rodește încă (m²)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["vineyard", { "var": ["plot2_uses"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_vineyard_young"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_orchard_bearing",
+              "label": "Livadă care rodește (m²)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["orchard", { "var": ["plot2_uses"] }] }] },
+              "required": { "!": [{ "filled": [{ "var": ["plot2_area_orchard_young"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_orchard_bearing"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_orchard_young",
+              "label": "Livadă care nu rodește încă (m²)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["orchard", { "var": ["plot2_uses"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_orchard_young"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_forest_young",
+              "label": "Pădure de până la 20 de ani sau cu rol de protecție (m²)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["forest", { "var": ["plot2_uses"] }] }] },
+              "required": { "!": [{ "filled": [{ "var": ["plot2_area_forest_old"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_forest_young"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_forest_old",
+              "label": "Pădure de peste 20 de ani (m²)",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] }, { "in": ["forest", { "var": ["plot2_uses"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_forest_old"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_water_fish",
+              "label": "Ape cu amenajare piscicolă (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot2_uses"] }] }, { "in": ["water", { "var": ["plot2_rareUses"] }] }] }
+                ]
+              },
+              "required": { "!": [{ "filled": [{ "var": ["plot2_area_water_other"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_water_fish"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_water_other",
+              "label": "Ape fără amenajare piscicolă (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot2_uses"] }] }, { "in": ["water", { "var": ["plot2_rareUses"] }] }] }
+                ]
+              },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_water_other"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_road_free",
+              "label": "Drum, partea liberă (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot2_uses"] }] }, { "in": ["road", { "var": ["plot2_rareUses"] }] }] }
+                ]
+              },
+              "required": { "!": [{ "filled": [{ "var": ["plot2_area_road_occupied"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_road_free"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_road_occupied",
+              "label": "Drum, partea ocupată (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot2_uses"] }] }, { "in": ["road", { "var": ["plot2_rareUses"] }] }] }
+                ]
+              },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_road_occupied"
+            },
+            {
+              "type": "text",
+              "key": "plot2_area_unproductive",
+              "label": "Teren neproductiv (m²)",
+              "width": 6,
+              "show": {
+                "and": [
+                  { "and": [{ "var": ["plot1_more"] }, { ">": [{ "count": [{ "var": ["plot2_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot2_uses"] }] }, { "in": ["unproductive", { "var": ["plot2_rareUses"] }] }] }
+                ]
+              },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row2_area_unproductive"
+            },
+            {
+              "type": "check",
+              "key": "plot2_more",
+              "label": "Mai am de declarat un teren în aceeași localitate",
+              "hint": "Pentru terenuri din altă localitate, completați o declarație separată.",
+              "show": { "var": ["plot1_more"] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Al treilea teren",
+      "title": "Al treilea teren: de când îl aveți?",
+      "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "plot3_how",
+              "label": "Cum îl aveți?",
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+              "required": true,
+              "options": [
+                { "value": "acquired", "label": "Este al meu", "hint": "Cumpărat, primit sau moștenit. Pe formular: „dobândit”" },
+                { "value": "rented", "label": "Îl am cu chirie" },
+                { "value": "concession", "label": "Îl am în concesiune" },
+                { "value": "administration", "label": "Îl am în administrare" },
+                { "value": "use", "label": "Îl am în folosință" }
+              ]
+            },
+            {
+              "type": "date",
+              "key": "plot3_documentDate",
+              "label": "Data actului",
+              "hint": "De exemplu, a contractului sau a certificatului de moștenitor",
+              "width": 3,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+              "required": true,
+              "fills": { "plot3_since": { "or": [{ "var": ["plot3_documentDate"] }, ""] } }
+            },
+            {
+              "type": "text",
+              "key": "plot3_documentNumber",
+              "label": "Numărul actului",
+              "width": 3,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+              "required": true,
+              "pdf": "plot3_document_number"
+            },
+            {
+              "type": "date",
+              "key": "plot3_since",
+              "label": "De când aveți terenul?",
+              "hint": "Schimbați data doar dacă nu este cea din act.",
+              "width": 3,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+              "required": true
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "plot3_ownership",
+              "label": "Mai are și alți proprietari?",
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "acquired"] }] },
+              "required": true,
+              "options": [{ "value": "sole", "label": "Nu, este doar al meu" }, { "value": "shared", "label": "Da", "hint": "De exemplu, soțul sau soția, ori ceilalți moștenitori" }]
+            },
+            {
+              "type": "text",
+              "key": "plot3_shareText",
+              "label": "Partea dvs.",
+              "hint": "Ex.: 1/2. Lăsați gol dacă actul nu o spune.",
+              "width": 2,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "acquired"] }] },
+                  { "===": [{ "var": ["plot3_ownership"] }, "shared"] }
+                ]
+              }
+            },
+            {
+              "type": "text",
+              "key": "plot3_coOwners",
+              "label": "Numele celorlalți proprietari",
+              "width": 4,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "acquired"] }] },
+                  { "===": [{ "var": ["plot3_ownership"] }, "shared"] }
+                ]
+              },
+              "required": true,
+              "pdf": "plot3_co_owners"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Al treilea teren",
+      "title": "Al treilea teren: unde este?",
+      "intro": "Tot în localitatea primului teren.",
+      "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "plot3_village",
+              "label": "Satul",
+              "hint": "Doar la comune",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "and": [{ "filled": [{ "var": ["plot1_city"] }] }, { "!": [{ "var": ["plot1InBucharest"] }] }] }] }
+            },
+            {
+              "type": "text",
+              "key": "plot3_street",
+              "label": "Strada",
+              "hint": "Dacă are",
+              "width": 4,
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+              "pdf": "plot3_street"
+            },
+            { "type": "text", "key": "plot3_number", "label": "Nr.", "width": 2, "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, "pdf": "plot3_number" },
+            {
+              "type": "text",
+              "key": "plot3_parcel",
+              "label": "Parcela",
+              "hint": "Dacă terenul nu are stradă și număr. Ex.: tarla 12, parcela 34",
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "!": [{ "filled": [{ "var": ["plot3_street"] }] }] }] }
+            },
+            {
+              "type": "choice",
+              "key": "plot3_inside",
+              "label": "Este în localitate sau în afara ei?",
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+              "required": true,
+              "options": [
+                { "value": "I", "label": "În localitate", "hint": "În act scrie „intravilan”" },
+                { "value": "E", "label": "În afara localității", "hint": "În act scrie „extravilan”" },
+                { "value": "unknown", "label": "Nu știu" }
+              ]
+            },
+            {
+              "type": "check",
+              "key": "plot3_register",
+              "label": "Am datele din registrul agricol",
+              "hint": "Dacă nu le aveți, treceți mai departe.",
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }
+            }
+          ]
+        },
+        {
+          "title": "Registrul agricol",
+          "fields": [
+            {
+              "type": "text",
+              "key": "plot3_registerFrom",
+              "label": "Din anul",
+              "hint": "Ex.: 2025",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "var": ["plot3_register"] }] },
+              "validate": "number",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "plot3_registerTo",
+              "label": "Până în anul",
+              "hint": "Ex.: 2029",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "var": ["plot3_register"] }] },
+              "validate": "number",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "plot3_registerType",
+              "label": "Tipul",
+              "width": 2,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "var": ["plot3_register"] }] },
+              "pdf": "plot3_register_type"
+            },
+            {
+              "type": "text",
+              "key": "plot3_registerVolume",
+              "label": "Volumul",
+              "width": 2,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "var": ["plot3_register"] }] },
+              "pdf": "plot3_register_volume"
+            },
+            {
+              "type": "text",
+              "key": "plot3_registerPosition",
+              "label": "Poziția",
+              "width": 2,
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "var": ["plot3_register"] }] },
+              "pdf": "plot3_register_position"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Al treilea teren",
+      "title": "Al treilea teren: la ce este folosit?",
+      "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "plot3_uses",
+              "label": "Bifați tot ce se potrivește",
+              "show": { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+              "required": true,
+              "options": [
+                { "value": "buildings", "label": "Casă sau altă construcție", "hint": "Pe formular: „terenuri cu construcții”" },
+                { "value": "arable", "label": "Teren arabil", "hint": "Se ară și se cultivă" },
+                { "value": "pasture", "label": "Pășune" },
+                { "value": "hayfield", "label": "Fâneață" },
+                { "value": "vineyard", "label": "Vie" },
+                { "value": "orchard", "label": "Livadă" },
+                { "value": "forest", "label": "Pădure" },
+                { "value": "other", "label": "Altceva", "hint": "Ape, drumuri sau teren neproductiv" }
+              ]
+            },
+            {
+              "type": "multi",
+              "key": "plot3_rareUses",
+              "label": "Ce anume?",
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "in": ["other", { "var": ["plot3_uses"] }] }] },
+              "required": true,
+              "options": [{ "value": "water", "label": "Teren cu ape" }, { "value": "road", "label": "Drum sau cale ferată" }, { "value": "unproductive", "label": "Teren neproductiv" }]
+            }
+          ]
+        },
+        {
+          "title": "Ce suprafață are?",
+          "fields": [
+            {
+              "type": "note",
+              "key": "plot3_unitNote",
+              "text": "1 ar = 100 m². 1 hectar = 10.000 m².",
+              "show": { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] }
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_buildings",
+              "label": "Teren cu construcții (m²)",
+              "width": 6,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["buildings", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_buildings"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_arable",
+              "label": "Teren arabil (m²)",
+              "width": 6,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["arable", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_arable"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_pasture",
+              "label": "Pășune (m²)",
+              "width": 6,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["pasture", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_pasture"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_hayfield",
+              "label": "Fâneață (m²)",
+              "width": 6,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["hayfield", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_hayfield"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_vineyard_bearing",
+              "label": "Vie care rodește (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["vineyard", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "required": { "!": [{ "filled": [{ "var": ["plot3_area_vineyard_young"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_vineyard_bearing"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_vineyard_young",
+              "label": "Vie care nu rodește încă (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["vineyard", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_vineyard_young"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_orchard_bearing",
+              "label": "Livadă care rodește (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["orchard", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "required": { "!": [{ "filled": [{ "var": ["plot3_area_orchard_young"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_orchard_bearing"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_orchard_young",
+              "label": "Livadă care nu rodește încă (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["orchard", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_orchard_young"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_forest_young",
+              "label": "Pădure de până la 20 de ani sau cu rol de protecție (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["forest", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "required": { "!": [{ "filled": [{ "var": ["plot3_area_forest_old"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_forest_young"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_forest_old",
+              "label": "Pădure de peste 20 de ani (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "in": ["forest", { "var": ["plot3_uses"] }] }
+                ]
+              },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_forest_old"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_water_fish",
+              "label": "Ape cu amenajare piscicolă (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot3_uses"] }] }, { "in": ["water", { "var": ["plot3_rareUses"] }] }] }
+                ]
+              },
+              "required": { "!": [{ "filled": [{ "var": ["plot3_area_water_other"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_water_fish"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_water_other",
+              "label": "Ape fără amenajare piscicolă (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot3_uses"] }] }, { "in": ["water", { "var": ["plot3_rareUses"] }] }] }
+                ]
+              },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_water_other"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_road_free",
+              "label": "Drum, partea liberă (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot3_uses"] }] }, { "in": ["road", { "var": ["plot3_rareUses"] }] }] }
+                ]
+              },
+              "required": { "!": [{ "filled": [{ "var": ["plot3_area_road_occupied"] }] }] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_road_free"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_road_occupied",
+              "label": "Drum, partea ocupată (m²)",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot3_uses"] }] }, { "in": ["road", { "var": ["plot3_rareUses"] }] }] }
+                ]
+              },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_road_occupied"
+            },
+            {
+              "type": "text",
+              "key": "plot3_area_unproductive",
+              "label": "Teren neproductiv (m²)",
+              "width": 6,
+              "show": {
+                "and": [
+                  { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { ">": [{ "count": [{ "var": ["plot3_uses"] }] }, 0] }] },
+                  { "and": [{ "in": ["other", { "var": ["plot3_uses"] }] }, { "in": ["unproductive", { "var": ["plot3_rareUses"] }] }] }
+                ]
+              },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "row3_area_unproductive"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Scutiri și acte",
+      "title": "Aveți dreptul la o scutire sau la o reducere?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "relief",
+              "label": "La plata impozitului pe acest teren",
+              "required": true,
+              "options": [{ "value": "none", "label": "Nu, sau nu știu" }, { "value": "exemption", "label": "Da, la scutire" }, { "value": "reduction", "label": "Da, la reducere" }]
+            },
+            { "type": "text", "key": "reliefShare", "label": "Cât (%)", "hint": "Ex.: 50%", "width": 2, "show": { "in": [{ "var": ["relief"] }, ["exemption", "reduction"]] }, "pdf": "relief_share" },
+            {
+              "type": "text",
+              "key": "reliefQuality",
+              "label": "În ce calitate?",
+              "hint": "Motivul pentru care aveți acest drept, pe scurt",
+              "width": 4,
+              "show": { "in": [{ "var": ["relief"] }, ["exemption", "reduction"]] },
+              "required": true,
+              "pdf": "relief_quality"
+            },
+            {
+              "type": "text",
+              "key": "reliefDocuments",
+              "label": "Cu ce acte dovediți?",
+              "show": { "in": [{ "var": ["relief"] }, ["exemption", "reduction"]] },
+              "required": true,
+              "pdf": "relief_documents"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Scutiri și acte",
+      "title": "Ce acte depuneți cu declarația?",
+      "intro": "Le trecem pe formular. Bifați doar ce depuneți.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "papers",
+              "label": "Actele",
+              "required": true,
+              "options": [
+                { "value": "identity", "label": "Buletinul sau pașaportul" },
+                { "value": "document", "label": "Actul terenului" },
+                { "value": "cadastre", "label": "Documentul cadastral" },
+                { "value": "mandate", "label": "Împuternicirea", "show": { "var": ["represented"] } },
+                { "value": "relief", "label": "Actele pentru scutire sau reducere", "show": { "in": [{ "var": ["relief"] }, ["exemption", "reduction"]] } },
+                { "value": "other", "label": "Altceva" }
+              ]
+            },
+            { "type": "text", "key": "otherPaper", "label": "Ce alt act?", "show": { "in": ["other", { "var": ["papers"] }] }, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați declarația",
+      "final": true,
+      "sections": [
+        {
+          "title": "Ultimele detalii",
+          "fields": [
+            {
+              "type": "choice",
+              "key": "emailOnly",
+              "label": "Vreți să primiți actele de la taxe locale doar prin e-mail?",
+              "show": { "filled": [{ "var": ["owner_email"] }] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da, doar prin e-mail", "tick": "email_only" }, { "value": "no", "label": "Nu" }]
+            },
+            { "type": "text", "key": "taxRole", "label": "Numărul de rol", "hint": "Dacă aveți deja unul la această primărie. Puteți lăsa gol.", "width": 3, "pdf": "tax_role_number" },
+            { "type": "date", "key": "signingDate", "label": "Data semnării", "width": 3, "required": true, "format": "line", "pdf": "signing_date" }
+          ]
+        }
+      ]
+    }
+  ],
+  "printed": [
+    {
+      "pdf": "owner_id_type",
+      "value": { "if": [{ "===": [{ "var": ["owner_idType"] }, "CI"] }, "CI", { "===": [{ "var": ["owner_idType"] }, "BI"] }, "BI", { "===": [{ "var": ["owner_idType"] }, "passport"] }, "PAȘAP.", null] }
+    },
+    {
+      "pdf": "owner_village_or_sector",
+      "value": {
+        "if": [
+          { "var": ["ownerInBucharest"] },
+          { "if": [{ "var": ["owner_sector"] }, { "cat": ["Sector ", { "var": ["owner_sector"] }] }, null] },
+          { "filled": [{ "var": ["owner_city"] }] },
+          { "var": ["owner_village"] },
+          null
+        ]
+      }
+    },
+    { "pdf": "proxy_id_bi", "value": { "if": [{ "and": [{ "var": ["represented"] }, { "===": [{ "var": ["proxy_idType"] }, "BI"] }] }, { "repeat": ["—", 2] }, null] } },
+    { "pdf": "proxy_id_ci", "value": { "if": [{ "and": [{ "var": ["represented"] }, { "===": [{ "var": ["proxy_idType"] }, "CI"] }] }, { "repeat": ["—", 2] }, null] } },
+    { "pdf": "proxy_id_other", "value": { "if": [{ "and": [{ "var": ["represented"] }, { "===": [{ "var": ["proxy_idType"] }, "passport"] }] }, { "repeat": ["—", 2] }, null] } },
+    {
+      "pdf": "proxy_city",
+      "value": { "if": [{ "!": [{ "var": ["represented"] }] }, null, { "var": ["proxyInBucharest"] }, "București", { "join": [[{ "var": ["proxy_village"] }, { "var": ["proxy_city"] }], ", "] }] }
+    },
+    {
+      "pdf": "plot1_share",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["plot1_how"] }, "acquired"] }, { "===": [{ "var": ["plot1_ownership"] }, "shared"] }] },
+          { "var": ["plot1_shareText"] },
+          { "and": [{ "===": [{ "var": ["plot1_how"] }, "acquired"] }, { "===": [{ "var": ["plot1_ownership"] }, "sole"] }] },
+          "1/1",
+          null
+        ]
+      }
+    },
+    { "pdf": "plot1_acquired", "value": { "if": [{ "===": [{ "var": ["plot1_how"] }, "acquired"] }, { "repeat": ["—", 4] }, null] } },
+    { "pdf": "plot1_rented", "value": { "if": [{ "===": [{ "var": ["plot1_how"] }, "rented"] }, { "repeat": ["—", 3] }, null] } },
+    { "pdf": "plot1_concession", "value": { "if": [{ "===": [{ "var": ["plot1_how"] }, "concession"] }, { "repeat": ["—", 5] }, null] } },
+    { "pdf": "plot1_administration", "value": { "if": [{ "===": [{ "var": ["plot1_how"] }, "administration"] }, { "repeat": ["—", 9] }, null] } },
+    { "pdf": "plot1_use", "value": { "if": [{ "===": [{ "var": ["plot1_how"] }, "use"] }, { "repeat": ["—", 8] }, null] } },
+    { "pdf": "plot1_since_day", "value": { "formatDate": [{ "var": ["plot1_since"] }, "day"] } },
+    { "pdf": "plot1_since_month", "value": { "formatDate": [{ "var": ["plot1_since"] }, "month"] } },
+    { "pdf": "plot1_since_year", "value": { "if": [{ "match": [{ "var": ["plot1_since"] }, "^20"] }, { "formatDate": [{ "var": ["plot1_since"] }, "yearShort"] }, null] } },
+    {
+      "pdf": "plot1_since_strike",
+      "value": { "if": [{ "filled": [{ "formatDate": [{ "var": ["plot1_since"] }, "year"] }] }, { "if": [{ "match": [{ "var": ["plot1_since"] }, "^20"] }, null, "—"] }, null] }
+    },
+    { "pdf": "plot1_since_full_year", "value": { "if": [{ "match": [{ "var": ["plot1_since"] }, "^20"] }, null, { "formatDate": [{ "var": ["plot1_since"] }, "year"] }] } },
+    { "pdf": "plot1_document_day", "value": { "formatDate": [{ "var": ["plot1_documentDate"] }, "day"] } },
+    { "pdf": "plot1_document_month", "value": { "formatDate": [{ "var": ["plot1_documentDate"] }, "month"] } },
+    { "pdf": "plot1_document_year", "value": { "if": [{ "match": [{ "var": ["plot1_documentDate"] }, "^20"] }, { "formatDate": [{ "var": ["plot1_documentDate"] }, "yearShort"] }, null] } },
+    {
+      "pdf": "plot1_document_strike",
+      "value": { "if": [{ "filled": [{ "formatDate": [{ "var": ["plot1_documentDate"] }, "year"] }] }, { "if": [{ "match": [{ "var": ["plot1_documentDate"] }, "^20"] }, null, "—"] }, null] }
+    },
+    { "pdf": "plot1_document_full_year", "value": { "if": [{ "match": [{ "var": ["plot1_documentDate"] }, "^20"] }, null, { "formatDate": [{ "var": ["plot1_documentDate"] }, "year"] }] } },
+    {
+      "pdf": "plot1_village_or_sector",
+      "value": { "if": [{ "var": ["plot1InBucharest"] }, { "if": [{ "var": ["plot1_sector"] }, { "cat": ["Sector ", { "var": ["plot1_sector"] }] }, null] }, { "var": ["plot1_village"] }] }
+    },
+    { "pdf": "plot1_register_from", "value": { "if": [{ "var": ["plot1_register"] }, { "replace": [{ "var": ["plot1_registerFrom"] }, "^\\d\\d(?=\\d\\d$)", ""] }, null] } },
+    { "pdf": "plot1_register_to", "value": { "if": [{ "var": ["plot1_register"] }, { "replace": [{ "var": ["plot1_registerTo"] }, "^\\d\\d(?=\\d\\d$)", ""] }, null] } },
+    {
+      "pdf": "row1_parcel",
+      "value": {
+        "if": [
+          { "!": [{ "filled": [{ "var": ["plot1_street"] }] }] },
+          { "or": [{ "var": ["plot1_parcel"] }, { "var": ["plot1_village"] }, { "var": ["plot1_city"] }] },
+          { "join": [[{ "var": ["plot1_street"] }, { "if": [{ "var": ["plot1_number"] }, { "cat": ["nr. ", { "var": ["plot1_number"] }] }, null] }], " "] }
+        ]
+      }
+    },
+    { "pdf": "row1_inside", "value": { "if": [{ "in": [{ "var": ["plot1_inside"] }, ["I", "E"]] }, { "var": ["plot1_inside"] }, null] } },
+    {
+      "pdf": "plot2_share",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "acquired"] }] }, { "===": [{ "var": ["plot2_ownership"] }, "shared"] }] },
+          { "var": ["plot2_shareText"] },
+          { "and": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "acquired"] }] }, { "===": [{ "var": ["plot2_ownership"] }, "sole"] }] },
+          "1/1",
+          null
+        ]
+      }
+    },
+    { "pdf": "plot2_acquired", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "acquired"] }] }, { "repeat": ["—", 4] }, null] } },
+    { "pdf": "plot2_rented", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "rented"] }] }, { "repeat": ["—", 3] }, null] } },
+    { "pdf": "plot2_concession", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "concession"] }] }, { "repeat": ["—", 5] }, null] } },
+    { "pdf": "plot2_administration", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "administration"] }] }, { "repeat": ["—", 9] }, null] } },
+    { "pdf": "plot2_use", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_how"] }, "use"] }] }, { "repeat": ["—", 8] }, null] } },
+    { "pdf": "plot2_since_day", "value": { "if": [{ "var": ["plot1_more"] }, { "formatDate": [{ "var": ["plot2_since"] }, "day"] }, null] } },
+    { "pdf": "plot2_since_month", "value": { "if": [{ "var": ["plot1_more"] }, { "formatDate": [{ "var": ["plot2_since"] }, "month"] }, null] } },
+    {
+      "pdf": "plot2_since_year",
+      "value": { "if": [{ "var": ["plot1_more"] }, { "if": [{ "match": [{ "var": ["plot2_since"] }, "^20"] }, { "formatDate": [{ "var": ["plot2_since"] }, "yearShort"] }, null] }, null] }
+    },
+    {
+      "pdf": "plot2_since_strike",
+      "value": {
+        "if": [
+          { "var": ["plot1_more"] },
+          { "if": [{ "filled": [{ "formatDate": [{ "var": ["plot2_since"] }, "year"] }] }, { "if": [{ "match": [{ "var": ["plot2_since"] }, "^20"] }, null, "—"] }, null] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot2_since_full_year",
+      "value": { "if": [{ "var": ["plot1_more"] }, { "if": [{ "match": [{ "var": ["plot2_since"] }, "^20"] }, null, { "formatDate": [{ "var": ["plot2_since"] }, "year"] }] }, null] }
+    },
+    { "pdf": "plot2_document_day", "value": { "if": [{ "var": ["plot1_more"] }, { "formatDate": [{ "var": ["plot2_documentDate"] }, "day"] }, null] } },
+    { "pdf": "plot2_document_month", "value": { "if": [{ "var": ["plot1_more"] }, { "formatDate": [{ "var": ["plot2_documentDate"] }, "month"] }, null] } },
+    {
+      "pdf": "plot2_document_year",
+      "value": { "if": [{ "var": ["plot1_more"] }, { "if": [{ "match": [{ "var": ["plot2_documentDate"] }, "^20"] }, { "formatDate": [{ "var": ["plot2_documentDate"] }, "yearShort"] }, null] }, null] }
+    },
+    {
+      "pdf": "plot2_document_strike",
+      "value": {
+        "if": [
+          { "var": ["plot1_more"] },
+          { "if": [{ "filled": [{ "formatDate": [{ "var": ["plot2_documentDate"] }, "year"] }] }, { "if": [{ "match": [{ "var": ["plot2_documentDate"] }, "^20"] }, null, "—"] }, null] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot2_document_full_year",
+      "value": { "if": [{ "var": ["plot1_more"] }, { "if": [{ "match": [{ "var": ["plot2_documentDate"] }, "^20"] }, null, { "formatDate": [{ "var": ["plot2_documentDate"] }, "year"] }] }, null] }
+    },
+    { "pdf": "plot2_city", "value": { "if": [{ "var": ["plot1_more"] }, { "var": ["plot1_city"] }, null] } },
+    {
+      "pdf": "plot2_village_or_sector",
+      "value": {
+        "if": [
+          { "var": ["plot1_more"] },
+          { "if": [{ "var": ["plot1InBucharest"] }, { "if": [{ "var": ["plot1_sector"] }, { "cat": ["Sector ", { "var": ["plot1_sector"] }] }, null] }, { "var": ["plot2_village"] }] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot2_register_from",
+      "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_register"] }] }, { "replace": [{ "var": ["plot2_registerFrom"] }, "^\\d\\d(?=\\d\\d$)", ""] }, null] }
+    },
+    {
+      "pdf": "plot2_register_to",
+      "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_register"] }] }, { "replace": [{ "var": ["plot2_registerTo"] }, "^\\d\\d(?=\\d\\d$)", ""] }, null] }
+    },
+    {
+      "pdf": "row2_parcel",
+      "value": {
+        "if": [
+          { "var": ["plot1_more"] },
+          {
+            "if": [
+              { "!": [{ "filled": [{ "var": ["plot2_street"] }] }] },
+              { "or": [{ "var": ["plot2_parcel"] }, { "var": ["plot2_village"] }, { "var": ["plot1_city"] }] },
+              { "join": [[{ "var": ["plot2_street"] }, { "if": [{ "var": ["plot2_number"] }, { "cat": ["nr. ", { "var": ["plot2_number"] }] }, null] }], " "] }
+            ]
+          },
+          null
+        ]
+      }
+    },
+    { "pdf": "row2_inside", "value": { "if": [{ "var": ["plot1_more"] }, { "if": [{ "in": [{ "var": ["plot2_inside"] }, ["I", "E"]] }, { "var": ["plot2_inside"] }, null] }, null] } },
+    {
+      "pdf": "plot3_share",
+      "value": {
+        "if": [
+          {
+            "and": [{ "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "acquired"] }] }, { "===": [{ "var": ["plot3_ownership"] }, "shared"] }]
+          },
+          { "var": ["plot3_shareText"] },
+          {
+            "and": [{ "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "acquired"] }] }, { "===": [{ "var": ["plot3_ownership"] }, "sole"] }]
+          },
+          "1/1",
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot3_acquired",
+      "value": { "if": [{ "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "acquired"] }] }, { "repeat": ["—", 4] }, null] }
+    },
+    {
+      "pdf": "plot3_rented",
+      "value": { "if": [{ "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "rented"] }] }, { "repeat": ["—", 3] }, null] }
+    },
+    {
+      "pdf": "plot3_concession",
+      "value": { "if": [{ "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "concession"] }] }, { "repeat": ["—", 5] }, null] }
+    },
+    {
+      "pdf": "plot3_administration",
+      "value": { "if": [{ "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "administration"] }] }, { "repeat": ["—", 9] }, null] }
+    },
+    {
+      "pdf": "plot3_use",
+      "value": { "if": [{ "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_how"] }, "use"] }] }, { "repeat": ["—", 8] }, null] }
+    },
+    { "pdf": "plot3_since_day", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "formatDate": [{ "var": ["plot3_since"] }, "day"] }, null] } },
+    { "pdf": "plot3_since_month", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "formatDate": [{ "var": ["plot3_since"] }, "month"] }, null] } },
+    {
+      "pdf": "plot3_since_year",
+      "value": {
+        "if": [
+          { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+          { "if": [{ "match": [{ "var": ["plot3_since"] }, "^20"] }, { "formatDate": [{ "var": ["plot3_since"] }, "yearShort"] }, null] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot3_since_strike",
+      "value": {
+        "if": [
+          { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+          { "if": [{ "filled": [{ "formatDate": [{ "var": ["plot3_since"] }, "year"] }] }, { "if": [{ "match": [{ "var": ["plot3_since"] }, "^20"] }, null, "—"] }, null] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot3_since_full_year",
+      "value": {
+        "if": [
+          { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+          { "if": [{ "match": [{ "var": ["plot3_since"] }, "^20"] }, null, { "formatDate": [{ "var": ["plot3_since"] }, "year"] }] },
+          null
+        ]
+      }
+    },
+    { "pdf": "plot3_document_day", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "formatDate": [{ "var": ["plot3_documentDate"] }, "day"] }, null] } },
+    { "pdf": "plot3_document_month", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "formatDate": [{ "var": ["plot3_documentDate"] }, "month"] }, null] } },
+    {
+      "pdf": "plot3_document_year",
+      "value": {
+        "if": [
+          { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+          { "if": [{ "match": [{ "var": ["plot3_documentDate"] }, "^20"] }, { "formatDate": [{ "var": ["plot3_documentDate"] }, "yearShort"] }, null] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot3_document_strike",
+      "value": {
+        "if": [
+          { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+          { "if": [{ "filled": [{ "formatDate": [{ "var": ["plot3_documentDate"] }, "year"] }] }, { "if": [{ "match": [{ "var": ["plot3_documentDate"] }, "^20"] }, null, "—"] }, null] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot3_document_full_year",
+      "value": {
+        "if": [
+          { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+          { "if": [{ "match": [{ "var": ["plot3_documentDate"] }, "^20"] }, null, { "formatDate": [{ "var": ["plot3_documentDate"] }, "year"] }] },
+          null
+        ]
+      }
+    },
+    { "pdf": "plot3_city", "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "var": ["plot1_city"] }, null] } },
+    {
+      "pdf": "plot3_village_or_sector",
+      "value": {
+        "if": [
+          { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+          { "if": [{ "var": ["plot1InBucharest"] }, { "if": [{ "var": ["plot1_sector"] }, { "cat": ["Sector ", { "var": ["plot1_sector"] }] }, null] }, { "var": ["plot3_village"] }] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot3_register_from",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "var": ["plot3_register"] }] },
+          { "replace": [{ "var": ["plot3_registerFrom"] }, "^\\d\\d(?=\\d\\d$)", ""] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "plot3_register_to",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "var": ["plot3_register"] }] },
+          { "replace": [{ "var": ["plot3_registerTo"] }, "^\\d\\d(?=\\d\\d$)", ""] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "row3_parcel",
+      "value": {
+        "if": [
+          { "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] },
+          {
+            "if": [
+              { "!": [{ "filled": [{ "var": ["plot3_street"] }] }] },
+              { "or": [{ "var": ["plot3_parcel"] }, { "var": ["plot3_village"] }, { "var": ["plot1_city"] }] },
+              { "join": [[{ "var": ["plot3_street"] }, { "if": [{ "var": ["plot3_number"] }, { "cat": ["nr. ", { "var": ["plot3_number"] }] }, null] }], " "] }
+            ]
+          },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "row3_inside",
+      "value": { "if": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "if": [{ "in": [{ "var": ["plot3_inside"] }, ["I", "E"]] }, { "var": ["plot3_inside"] }, null] }, null] }
+    },
+    { "pdf": "relief_exemption", "value": { "if": [{ "===": [{ "var": ["relief"] }, "exemption"] }, { "repeat": ["—", 3] }, null] } },
+    { "pdf": "relief_reduction", "value": { "if": [{ "===": [{ "var": ["relief"] }, "reduction"] }, { "repeat": ["—", 3] }, null] } },
+    { "pdf": "paper1", "value": { "at": [{ "var": ["listedPapers"] }, 0] } },
+    { "pdf": "paper2", "value": { "at": [{ "var": ["listedPapers"] }, 1] } },
+    { "pdf": "paper3", "value": { "at": [{ "var": ["listedPapers"] }, 2] } },
+    { "pdf": "paper4", "value": { "at": [{ "var": ["listedPapers"] }, 3] } },
+    { "pdf": "paper5", "value": { "at": [{ "var": ["listedPapers"] }, 4] } },
+    { "pdf": "paper6", "value": { "at": [{ "var": ["listedPapers"] }, 5] } },
+    { "pdf": "signing_name", "value": { "if": [{ "var": ["represented"] }, { "var": ["proxy_name"] }, { "var": ["owner_name"] }] } }
+  ],
+  "attachments": [
+    { "text": "Copie după actul de identitate", "when": { "in": ["identity", { "var": ["papers"] }] } },
+    { "text": "Copie după actul terenului", "when": { "in": ["document", { "var": ["papers"] }] } },
+    { "text": "Copie după fișa bunului imobil", "when": { "in": ["cadastre", { "var": ["papers"] }] } },
+    { "text": "Împuternicirea", "when": { "in": ["mandate", { "var": ["papers"] }] } },
+    { "text": "Copie după actele pentru scutire sau reducere", "when": { "in": ["relief", { "var": ["papers"] }] } },
+    { "text": { "var": ["otherPaper"] }, "when": { "in": ["other", { "var": ["papers"] }] } }
+  ],
+  "after": [
+    { "text": "Tipăriți declarația și semnați-o jos, în dreapta. Variantele alese de dvs. sunt subliniate în text." },
+    { "text": "Depuneți-o la biroul de taxe și impozite locale din localitatea în care se află terenul." },
+    { "text": "Declarația se depune în 30 de zile de la data la care ați dobândit terenul.", "when": { "===": [{ "var": ["plot1_how"] }, "acquired"] } },
+    { "text": "Rangul localității și zona au rămas goale în tabel. Dacă nu le știți, întrebați la ghișeu." },
+    {
+      "text": "A rămas gol și dacă terenul este intravilan (I) sau extravilan (E). Scrie de obicei în actul terenului.",
+      "when": {
+        "or": [
+          { "===": [{ "var": ["plot1_inside"] }, "unknown"] },
+          { "and": [{ "var": ["plot1_more"] }, { "===": [{ "var": ["plot2_inside"] }, "unknown"] }] },
+          { "and": [{ "and": [{ "var": ["plot1_more"] }, { "var": ["plot2_more"] }] }, { "===": [{ "var": ["plot3_inside"] }, "unknown"] }] }
+        ]
+      }
+    },
+    {
+      "text": "Sectorul 6 are pe site-ul taxelocale6.ro propria variantă a acestui formular, din 2026. Întrebați dacă o acceptă și pe aceasta: 021 413 77 90.",
+      "when": { "and": [{ "var": ["plot1InBucharest"] }, { "===": [{ "var": ["plot1_sector"] }, "6"] }] }
+    }
+  ],
+  "unused": ["office_number", "office_clerk", "signature", "owner_country", "proxy_fax", "paper7", "paper8", "paper9", "row1_locality_rank", "row1_zone", "row2_locality_rank", "row2_zone", "row3_locality_rank", "row3_zone", "plot4_since_day", "plot4_since_month", "plot4_since_year", "plot4_document_number", "plot4_document_day", "plot4_document_month", "plot4_document_year", "plot4_city", "plot4_village_or_sector", "plot4_street", "plot4_number", "plot4_register_type", "plot4_register_volume", "plot4_register_position", "plot4_share", "plot4_co_owners", "row4_parcel", "row4_inside", "row4_locality_rank", "row4_zone", "row4_area_buildings", "row4_area_arable", "row4_area_pasture", "row4_area_hayfield", "row4_area_vineyard_bearing", "row4_area_vineyard_young", "row4_area_orchard_bearing", "row4_area_orchard_young", "row4_area_forest_young", "row4_area_forest_old", "row4_area_water_fish", "row4_area_water_other", "row4_area_road_free", "row4_area_road_occupied", "row4_area_unproductive", "plot5_since_day", "plot5_since_month", "plot5_since_year", "plot5_document_number", "plot5_document_day", "plot5_document_month", "plot5_document_year", "plot5_city", "plot5_village_or_sector", "plot5_street", "plot5_number", "plot5_register_type", "plot5_register_volume", "plot5_register_position", "plot5_share", "plot5_co_owners", "row5_parcel", "row5_inside", "row5_locality_rank", "row5_zone", "row5_area_buildings", "row5_area_arable", "row5_area_pasture", "row5_area_hayfield", "row5_area_vineyard_bearing", "row5_area_vineyard_young", "row5_area_orchard_bearing", "row5_area_orchard_young", "row5_area_forest_young", "row5_area_forest_old", "row5_area_water_fish", "row5_area_water_other", "row5_area_road_free", "row5_area_road_occupied", "row5_area_unproductive"]
+}

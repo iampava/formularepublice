@@ -129,6 +129,16 @@ describe('evaluateExpression', () => {
     assert.equal(evaluateWithAnswers({ bankFromIban: ['RO00XXXX0000000000000000'] }), '');
   });
 
+  test('replace replaces every match, and isCompanyTaxId checks the check digit', () => {
+    const bareTaxId: Expression = { replace: [{ var: ['taxId'] }, '^\\s*RO|\\s', ''] };
+    assert.equal(evaluateWithAnswers(bareTaxId, { taxId: ' ro 1439 9840' }), '14399840');
+    assert.equal(evaluateWithAnswers(bareTaxId, { taxId: '1RO2' }), '1RO2');
+    assert.equal(evaluateWithAnswers(bareTaxId), '');
+    assert.equal(evaluateWithAnswers({ isCompanyTaxId: ['RO 14399840'] }), true);
+    assert.equal(evaluateWithAnswers({ isCompanyTaxId: ['14399841'] }), false);
+    assert.equal(evaluateWithAnswers({ isCompanyTaxId: [null] }), false);
+  });
+
   test('length counts the characters of an answer, without the spaces around it', () => {
     assert.equal(evaluateWithAnswers({ length: [{ var: ['vin'] }] }, { vin: ' UU1234 ' }), 6);
     assert.equal(evaluateWithAnswers({ length: [{ var: ['vin'] }] }), 0);

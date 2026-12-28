@@ -56,6 +56,8 @@ export const expressionSchema = z.union([
   z.strictObject({ get length() { return createUnaryOperandsSchema(); } }),
   // [text, pattern]: whether the text matches a regular expression, letters in either case, like `"^\\s*bucure"` for "București" typed in any way
   z.strictObject({ get match() { return z.tuple([expressionSchema, createPatternSchema()]); } }),
+  // [text, pattern, replacement]: every part of the text that matches a regular expression replaced, letters in either case, like `["RO 123", "^\\s*RO|\\s", ""]`
+  z.strictObject({ get replace() { return z.tuple([expressionSchema, createPatternSchema(), expressionSchema]); } }),
   // [text, [length, length, …]]: the text split over printed lines that hold this many characters each, never dropping a word
   z.strictObject({ get fillLines() { return z.tuple([expressionSchema, z.array(z.int().positive()).min(1)]); } }),
   // Lists. Where a list is expected, either the list itself or an expression that gives one, like a question with several answers.
@@ -92,17 +94,24 @@ export const expressionSchema = z.union([
   z.strictObject({ get ceil() { return createUnaryOperandsSchema(); } }),
   // [text, times]
   z.strictObject({ get repeat() { return createBinaryOperandsSchema(); } }),
+  // [taxId]: whether a Romanian company's tax ID (CUI/CIF) has the right check digit, typed with or without "RO" and spaces
+  z.strictObject({ get isCompanyTaxId() { return createUnaryOperandsSchema(); } }),
   // [iban]: the bank's name, or "" for a bank we do not know, so a suggestion made from an earlier IBAN is cleared
   z.strictObject({ get bankFromIban() { return createUnaryOperandsSchema(); } }),
 ]);
 export type Expression = z.infer<typeof expressionSchema>;
 
-/** The regular expression of a `match` pattern: letters match in either case, and letters like "ș" count as one. Throws when the pattern is not one. */
+/**
+ * The regular expression of a `match` or `replace` pattern: letters match in either case, and letters like "ș" count as one.
+ * `replace` replaces every match, so its pattern is global. Throws when the pattern is not a regular expression.
+ */
 export function createMatchPattern(
   /** The pattern, as written in the spec. */
   pattern: string,
+  /** The operation it is for. */
+  operation: 'match' | 'replace',
 ): RegExp {
-  return new RegExp(pattern, 'iu');
+  return new RegExp(pattern, operation === 'replace' ? 'giu' : 'iu');
 }
 
 // ---- Building blocks
@@ -420,7 +429,7 @@ function isRegularExpression(
   pattern: string,
 ): boolean {
   try {
-    createMatchPattern(pattern);
+    createMatchPattern(pattern, 'match');
     return true;
   } catch {
     return false;

@@ -29,7 +29,7 @@
   "orgAmount": {"page": 0, "x": 244.4, "y": 328.9, "w": 152.2},
   "orgConsent": {"page": 0, "check": [35.2, 311.9, 4]},
   "proxyName": {"page": 0, "x": 127.8, "y": 253.5, "w": 255.9},
-  "proxyTaxId": {"page": 0, "x": 398.5, "y": 250.9, "w": 173.8, "cells": 13},
+  "proxyTaxId": {"page": 0, "x": 398.5, "y": 250.9, "w": 173.8, "cells": 13, "align": "right"},
   "proxyStreet": {"page": 0, "x": 54.8, "y": 230.2, "w": 257.6},
   "proxyNumber": {"page": 0, "x": 349.2, "y": 230.7, "w": 26.6},
   "proxyBuilding": {"page": 0, "x": 401.6, "y": 229.8, "w": 31.9},
