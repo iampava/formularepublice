@@ -1,11 +1,11 @@
 ---
 import type { Entry } from '@formulare/forms';
-import { FormCard } from '@/components/FormCard';
+import { FormGrid } from '@/components/FormCard';
 
 interface Props { title: string; forms: Entry[] }
 const { title, forms } = Astro.props;
 ---
-<section class="mx-auto max-w-5xl px-5 pt-14">
+<section class="page-container pt-14">
   <h2 class="text-3xl font-bold">{title}</h2>
-  <ul class="mt-6 grid gap-5 md:grid-cols-2">{forms.map((f) => <li><FormCard form={f} /></li>)}</ul>
+  <FormGrid forms={forms} />
 </section>

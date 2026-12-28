@@ -11,7 +11,7 @@ Create `packages/forms/forms/<id>/` with these files. Nothing else needs changin
 | `template.pdf` | the official blank PDF, unmodified |
 | `layout.json` | where each answer goes on it |
 | `form.json` | the form spec: questions, conditions, what goes where on the paper, papers to attach and what to do after |
-| `meta.json` | `slug` (page address, Romanian), `title`, `description`, `institution`, `cities` (empty if valid nationwide), `keywords` (other words people search for), `source` (which official version, with order number/year), and for the form's page and search engines: `seoTitle`, `about`, `faq` |
+| `meta.json` | `slug` (page address, Romanian), `title`, `description`, `institution`, `cities` (empty if valid nationwide), `keywords` (other words people search for), `source` (which official version, with order number/year), `sourceUrl` (the page on the institution's own site where the blank form is published, or the file itself if no page lists it), and for search engines: `seoTitle` |
 | `form.test.ts` | tests for this form's own rules; it loads the form with `loadForm('<id>')` |
 | `preview.webp` | picture of the first page, shown in the list of forms; `pnpm preview-form <id>` makes it |
 
@@ -79,6 +79,7 @@ This is the point of the project. A form that merely mirrors the paper is not do
 - Only what is truly mandatory gets `required`. Hide what doesn't apply (`show`).
 - These are legal declarations: never pre-answer a declaration. Until the user answers, nothing gets ticked.
 - Don't invent rules, deadlines, amounts or legal advice. Say only what the form or an official source says.
+- In `meta.json`, describe only what this form covers. No "for X there is another request": what the form doesn't hold isn't our business.
 - Leave blank what the institution fills in, and list it in `unused`.
 
 ## 3. Check

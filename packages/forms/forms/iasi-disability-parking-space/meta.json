@@ -4,23 +4,10 @@
   "description": "Loc de parcare de reședință gratuit, aproape de casă, pentru o persoană cu dizabilitate. Include cardul de parcare.",
   "institution": "Primărie",
   "source": "Formularul Serviciului Administrare Parcări din Primăria Iași, document din 2022, aflat pe site în decembrie 2026",
+  "sourceUrl": "https://www.primaria-iasi.ro/dm_iasi/portal.nsf/pagini/serviciul+administrare+parcari-00014686?Open",
   "keywords": "loc parcare reședință rezervat bloc dizabilitate dizabilități persoană cu handicap certificat încadrare grad card legitimație mașină gratuit",
   "cities": [
     "Iași"
   ],
-  "seoTitle": "Loc de parcare gratuit handicap Iași: cerere, PDF",
-  "about": [
-    "Persoanele cu dizabilități din Iași pot cere la primărie un loc de parcare de reședință gratuit, aproape de casă. Cererea include și cardul-legitimație.",
-    "O puteți face pentru dumneavoastră sau pentru soț, soție ori copil, dacă mașina este folosită și pentru persoana cu dizabilitate."
-  ],
-  "faq": [
-    {
-      "question": "Cât de aproape trebuie să fie parcarea?",
-      "answer": "Persoana cu dizabilitate trebuie să aibă domiciliul la mai puțin de 30 de metri de parcare."
-    },
-    {
-      "question": "Ce condiții are mașina?",
-      "answer": "Formularul cere sub 3,5 tone și sub 5,2 metri lungime, cu ITP și RCA valabile."
-    }
-  ]
+  "seoTitle": "Loc de parcare gratuit handicap Iași: cerere, PDF"
 }
