@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'vitest';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('cluj-street-parking-subscription'), 'the form cluj-street-parking-subscription');
 
 const getTicks = (data: Data) => planMarks(form, data).filter((mark) => mark.tick).map((mark) => mark.target);
 

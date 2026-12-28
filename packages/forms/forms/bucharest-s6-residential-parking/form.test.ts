@@ -3,8 +3,11 @@ import { test } from 'vitest';
 import { getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('bucharest-s6-residential-parking'), 'the form bucharest-s6-residential-parking');
 
 const typical: Data = {
   ...form.defaults(), lastName: 'Popescu', firstName: 'Ana', cnp: '2900101221142', idNumber: '123456', home_city: 'București', home_sector: '6',

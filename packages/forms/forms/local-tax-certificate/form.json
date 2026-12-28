@@ -1,0 +1,359 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul sau pașaportul", "Adresa imobilului sau adresa la care este înregistrată mașina", "Numărul de rol de la taxe locale, dacă îl știți"],
+  "fileName": { "cat": ["certificat-fiscal-local-", { "or": [{ "var": ["name"] }, "cerere"] }] },
+  "defaults": { "idType": "CI", "signingDate": { "today": [] } },
+  "calculations": {
+    "homeInBucharest": { "match": [{ "var": ["home_city"] }, "^\\s*bucure"] },
+    "aboutAssets": { "in": [{ "var": ["purpose"] }, ["transfer", "asset"]] },
+    "actsForOthers": { "in": [{ "var": ["quality"] }, ["proxy", "executor"]] },
+    "cityLine": { "join": [[{ "var": ["home_city"] }, { "if": [{ "var": ["homeInBucharest"] }, { "if": [{ "var": ["home_sector"] }, { "cat": ["sector ", { "var": ["home_sector"] }] }, null] }, null] }], ", "] },
+    "homeAddress": {
+      "join": [
+        [
+          {
+            "join": [
+              [
+                { "join": [[{ "var": ["home_street"] }, { "if": [{ "var": ["home_number"] }, { "cat": ["nr. ", { "var": ["home_number"] }] }, null] }], " "] },
+                { "if": [{ "var": ["home_building"] }, { "cat": ["bl. ", { "var": ["home_building"] }] }, null] },
+                { "if": [{ "var": ["home_entrance"] }, { "cat": ["sc. ", { "var": ["home_entrance"] }] }, null] },
+                { "if": [{ "var": ["home_floor"] }, { "cat": ["et. ", { "var": ["home_floor"] }] }, null] },
+                { "if": [{ "var": ["home_apartment"] }, { "cat": ["ap. ", { "var": ["home_apartment"] }] }, null] }
+              ],
+              ", "
+            ]
+          },
+          { "var": ["cityLine"] }
+        ],
+        ", "
+      ]
+    },
+    "propertyText": { "join": [[{ "var": ["property1"] }, { "var": ["property2"] }, { "var": ["property3"] }], "; "] },
+    "otherPurposeLines": { "fillLines": [{ "var": ["otherPurpose"] }, [62, 57, 62]] },
+    "propertyLines": { "fillLines": [{ "var": ["propertyText"] }, [43, 76, 57]] },
+    "transferVehicleLines": { "fillLines": [{ "var": ["vehicleAddress"] }, [28, 74, 57]] },
+    "assetVehicleLines": { "fillLines": [{ "var": ["vehicleAddress"] }, [28, 69]] }
+  },
+  "steps": [
+    {
+      "group": "Datele dvs.",
+      "title": "Cine sunteți?",
+      "intro": "Datele persoanei care semnează cererea, chiar dacă o depune în numele altcuiva.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name", "pdf": "name" },
+            { "type": "text", "key": "cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "cnp" },
+            {
+              "type": "select",
+              "key": "idType",
+              "label": "Actul de identitate",
+              "required": true,
+              "options": [
+                { "value": "CI", "label": "Carte de identitate" },
+                { "value": "BI", "label": "Buletin de identitate (model vechi)" },
+                { "value": "passport", "label": "Pașaport" },
+                { "value": "AI", "label": "Alt act de identitate" }
+              ]
+            },
+            { "type": "text", "key": "idSeries", "label": "Seria", "hint": "Dacă are", "width": 2, "pdf": "id_series" },
+            { "type": "text", "key": "idNumber", "label": "Numărul", "width": 4, "required": true, "pdf": "id_number" },
+            { "type": "text", "key": "email", "label": "E-mail", "validate": "email", "autocomplete": "email", "pdf": "email" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde locuiți?",
+      "intro": "Adresa de domiciliu a dvs., cel care semnează.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "home_city", "label": "Localitatea", "hint": "La comune și sate, scrieți și județul.", "required": true },
+            { "type": "text", "key": "home_sector", "label": "Sectorul", "show": { "var": ["homeInBucharest"] }, "required": true, "validate": "sector", "inputMode": "numeric" },
+            { "type": "text", "key": "home_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "autocomplete": "address-line1", "pdf": "street" },
+            { "type": "text", "key": "home_number", "label": "Nr.", "width": 2, "pdf": "number" },
+            { "type": "text", "key": "home_building", "label": "Bloc", "width": 3, "pdf": "building" },
+            { "type": "text", "key": "home_entrance", "label": "Scara", "width": 3, "pdf": "entrance" },
+            { "type": "text", "key": "home_floor", "label": "Etaj", "width": 3, "pdf": "floor" },
+            { "type": "text", "key": "home_apartment", "label": "Apart.", "width": 3, "pdf": "apartment" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Certificatul",
+      "title": "La ce vă trebuie certificatul?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "purpose",
+              "label": "Îmi trebuie pentru",
+              "required": true,
+              "options": [
+                { "value": "transfer", "label": "Vânzarea sau altă înstrăinare", "hint": "A unei case, a unui teren sau a unei mașini" },
+                { "value": "asset", "label": "Altceva, legat de o casă, un teren sau o mașină" },
+                { "value": "other", "label": "Altceva, fără legătură cu un anumit bun" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "assetPurpose",
+              "label": "Pentru ce anume?",
+              "hint": "În 1–2 cuvinte: locul de pe formular este mic.",
+              "show": { "===": [{ "var": ["purpose"] }, "asset"] },
+              "required": true,
+              "pdf": "asset_purpose"
+            },
+            { "type": "text", "key": "otherPurpose", "label": "Pentru ce anume?", "show": { "===": [{ "var": ["purpose"] }, "other"] }, "required": true }
+          ]
+        },
+        { "fields": [{ "type": "text", "key": "taxRole", "label": "Numărul de rol", "hint": "Pe formular: „rolul nominal unic” de la taxe locale. Puteți lăsa gol.", "pdf": "tax_role_number" }] }
+      ]
+    },
+    {
+      "group": "Certificatul",
+      "title": "Despre ce bunuri este vorba?",
+      "show": { "var": ["aboutAssets"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "assets",
+              "label": "Bifați ce se potrivește",
+              "required": true,
+              "options": [{ "value": "realEstate", "label": "Casă, apartament sau teren" }, { "value": "vehicles", "label": "Mașină sau alt mijloc de transport" }]
+            }
+          ]
+        },
+        {
+          "title": "Casa, apartamentul sau terenul",
+          "fields": [
+            {
+              "type": "quick",
+              "key": "propertyIsHome",
+              "label": "Este la adresa mea de domiciliu",
+              "show": { "filled": [{ "var": ["home_street"] }] },
+              "set": { "property1": { "var": ["homeAddress"] } }
+            },
+            { "type": "text", "key": "property1", "label": "Adresa", "hint": "Strada, numărul, blocul, apartamentul și localitatea", "required": true },
+            { "type": "text", "key": "property2", "label": "Adresa altui imobil", "show": { "filled": [{ "var": ["property1"] }] } },
+            { "type": "text", "key": "property3", "label": "Adresa altui imobil", "show": { "and": [{ "filled": [{ "var": ["property1"] }] }, { "filled": [{ "var": ["property2"] }] }] } }
+          ],
+          "show": { "and": [{ "var": ["aboutAssets"] }, { "in": ["realEstate", { "var": ["assets"] }] }] }
+        },
+        {
+          "title": "Mașina",
+          "fields": [
+            {
+              "type": "quick",
+              "key": "vehicleIsHome",
+              "label": "Este înregistrată la adresa mea de domiciliu",
+              "show": { "filled": [{ "var": ["home_street"] }] },
+              "set": { "vehicleAddress": { "var": ["homeAddress"] } }
+            },
+            { "type": "text", "key": "vehicleAddress", "label": "Adresa la care este înregistrată", "hint": "Strada, numărul, blocul, apartamentul și localitatea", "required": true }
+          ],
+          "show": { "and": [{ "var": ["aboutAssets"] }, { "in": ["vehicles", { "var": ["assets"] }] }] }
+        }
+      ]
+    },
+    {
+      "group": "Certificatul",
+      "title": "În ce calitate cereți certificatul?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "quality",
+              "label": "Sunt",
+              "required": true,
+              "options": [
+                { "value": "owner", "label": "Proprietar" },
+                { "value": "coOwner", "label": "Coproprietar", "hint": "Bunul este al meu și al altcuiva" },
+                { "value": "heir", "label": "Moștenitor" },
+                { "value": "proxy", "label": "Mandatat", "hint": "Cer certificatul în numele altcuiva" },
+                { "value": "executor", "label": "Executor", "hint": "Fiscal, judecătoresc sau bancar" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "ownershipDocument",
+              "label": "Actul de proprietate sau de moștenire",
+              "hint": "Pe scurt, felul actului și numărul. Ex.: contract 123/2015",
+              "show": { "and": [{ "filled": [{ "var": ["quality"] }] }, { "!": [{ "var": ["actsForOthers"] }] }] }
+            },
+            {
+              "type": "text",
+              "key": "mandateDocument",
+              "label": "Actul care vă dă acest drept",
+              "hint": "Pe scurt, felul actului și numărul. Ex.: procură 123/2026",
+              "show": { "var": ["actsForOthers"] },
+              "required": true
+            },
+            {
+              "type": "choice",
+              "key": "share",
+              "label": "Dacă bunul are mai mulți proprietari, ce să scrie pe certificat?",
+              "show": { "and": [{ "filled": [{ "var": ["quality"] }] }, { "!==": [{ "var": ["quality"] }, "owner"] }] },
+              "required": true,
+              "options": [
+                { "value": "own", "label": "Doar cota mea de proprietate", "hint": "Sau a persoanei pe care o reprezentați", "tick": "share_only" },
+                { "value": "all", "label": "Tot bunul", "hint": "Toți coproprietarii și toate sumele de plată pentru bun", "tick": "share_all" },
+                { "value": "single", "label": "Nu are mai mulți proprietari", "show": { "!==": [{ "var": ["quality"] }, "coOwner"] } }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [{ "title": "Ultimul detaliu", "fields": [{ "type": "date", "key": "signingDate", "label": "Data semnării", "required": true, "format": "line", "pdf": "signing_date" }] }]
+    }
+  ],
+  "printed": [
+    { "pdf": "id_bi", "value": { "if": [{ "===": [{ "var": ["idType"] }, "BI"] }, { "repeat": ["—", 2] }, null] } },
+    { "pdf": "id_ci", "value": { "if": [{ "===": [{ "var": ["idType"] }, "CI"] }, { "repeat": ["—", 2] }, null] } },
+    { "pdf": "id_ai", "value": { "if": [{ "===": [{ "var": ["idType"] }, "AI"] }, { "repeat": ["—", 2] }, null] } },
+    { "pdf": "id_passport", "value": { "if": [{ "===": [{ "var": ["idType"] }, "passport"] }, { "repeat": ["—", 4] }, null] } },
+    { "pdf": "city", "value": { "var": ["cityLine"] } },
+    { "pdf": "other_purpose_line1", "value": { "if": [{ "===": [{ "var": ["purpose"] }, "other"] }, { "at": [{ "var": ["otherPurposeLines"] }, 0] }, null] } },
+    { "pdf": "other_purpose_line2", "value": { "if": [{ "===": [{ "var": ["purpose"] }, "other"] }, { "at": [{ "var": ["otherPurposeLines"] }, 1] }, null] } },
+    { "pdf": "other_purpose_line3", "value": { "if": [{ "===": [{ "var": ["purpose"] }, "other"] }, { "at": [{ "var": ["otherPurposeLines"] }, 2] }, null] } },
+    { "tick": "transfer_real_estate", "when": { "and": [{ "===": [{ "var": ["purpose"] }, "transfer"] }, { "in": ["realEstate", { "var": ["assets"] }] }] } },
+    {
+      "pdf": "transfer_real_estate_line1",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "transfer"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["realEstate", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["propertyLines"] }, 0] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "transfer_real_estate_line2",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "transfer"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["realEstate", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["propertyLines"] }, 1] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "transfer_real_estate_line3",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "transfer"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["realEstate", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["propertyLines"] }, 2] },
+          null
+        ]
+      }
+    },
+    { "tick": "transfer_vehicles", "when": { "and": [{ "===": [{ "var": ["purpose"] }, "transfer"] }, { "in": ["vehicles", { "var": ["assets"] }] }] } },
+    {
+      "pdf": "transfer_vehicles_line1",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "transfer"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["vehicles", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["transferVehicleLines"] }, 0] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "transfer_vehicles_line2",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "transfer"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["vehicles", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["transferVehicleLines"] }, 1] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "transfer_vehicles_line3",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "transfer"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["vehicles", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["transferVehicleLines"] }, 2] },
+          null
+        ]
+      }
+    },
+    { "tick": "asset_real_estate", "when": { "and": [{ "===": [{ "var": ["purpose"] }, "asset"] }, { "in": ["realEstate", { "var": ["assets"] }] }] } },
+    {
+      "pdf": "asset_real_estate_line1",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "asset"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["realEstate", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["propertyLines"] }, 0] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "asset_real_estate_line2",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "asset"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["realEstate", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["propertyLines"] }, 1] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "asset_real_estate_line3",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "asset"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["realEstate", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["propertyLines"] }, 2] },
+          null
+        ]
+      }
+    },
+    { "tick": "asset_vehicles", "when": { "and": [{ "===": [{ "var": ["purpose"] }, "asset"] }, { "in": ["vehicles", { "var": ["assets"] }] }] } },
+    {
+      "pdf": "asset_vehicles_line1",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "asset"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["vehicles", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["assetVehicleLines"] }, 0] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "asset_vehicles_line2",
+      "value": {
+        "if": [
+          { "and": [{ "===": [{ "var": ["purpose"] }, "asset"] }, { "and": [{ "var": ["aboutAssets"] }, { "in": ["vehicles", { "var": ["assets"] }] }] }] },
+          { "at": [{ "var": ["assetVehicleLines"] }, 1] },
+          null
+        ]
+      }
+    },
+    { "pdf": "quality_owner", "value": { "if": [{ "===": [{ "var": ["quality"] }, "owner"] }, { "repeat": ["—", 5] }, null] } },
+    { "pdf": "quality_co_owner", "value": { "if": [{ "===": [{ "var": ["quality"] }, "coOwner"] }, { "repeat": ["—", 6] }, null] } },
+    { "pdf": "quality_proxy", "value": { "if": [{ "===": [{ "var": ["quality"] }, "proxy"] }, { "repeat": ["—", 4] }, null] } },
+    { "pdf": "quality_executor", "value": { "if": [{ "===": [{ "var": ["quality"] }, "executor"] }, { "repeat": ["—", 4] }, null] } },
+    { "pdf": "quality_heir", "value": { "if": [{ "===": [{ "var": ["quality"] }, "heir"] }, { "repeat": ["—", 5] }, null] } },
+    { "pdf": "proof_document", "value": { "if": [{ "var": ["actsForOthers"] }, { "var": ["mandateDocument"] }, { "filled": [{ "var": ["quality"] }] }, { "var": ["ownershipDocument"] }, null] } }
+  ],
+  "attachments": [{ "text": "Copia actului de deces al titularului", "when": { "===": [{ "var": ["quality"] }, "heir"] } }],
+  "after": [
+    { "text": "Tipăriți cererea și semnați-o pe prima pagină. A doua pagină conține doar notele formularului." },
+    { "text": "Depuneți-o la biroul de taxe și impozite locale al primăriei." },
+    { "text": "Formularul nu are rând pentru numele persoanei pe care o reprezentați. Spuneți-l când depuneți cererea.", "when": { "===": [{ "var": ["quality"] }, "proxy"] } }
+  ],
+  "unused": ["office_number", "office_date", "signature"]
+}

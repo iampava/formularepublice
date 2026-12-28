@@ -3,9 +3,12 @@ import { test } from 'vitest';
 import { isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('local-tax-certificate'), 'the form local-tax-certificate');
 
 const typical: Data = {
   ...form.defaults(), name: 'Ana Popescu', cnp: '2900101221144', idSeries: 'MZ', idNumber: '123456', home_city: 'Iași', home_street: 'Strada Florilor', home_number: '10',
