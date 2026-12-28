@@ -32,6 +32,18 @@ export function planMarks(form: Form, data: Data): Mark[] {
     }
     if (text) marks.push({ target: field.pdf, text });
   }
+  for (const printedEntry of form.printed ?? []) {
+    if ('tick' in printedEntry) {
+      if (printedEntry.when(data)) marks.push({ target: printedEntry.tick, tick: true });
+      continue;
+    }
+    const printedValue = printedEntry.get(data);
+    // Yes or no is never written out: a box to tick has its own `tick` entry.
+    if (printedValue == null || typeof printedValue === 'boolean') continue;
+    // Written like a typed answer: in capitals, as the paper's own lines are.
+    const text = (Array.isArray(printedValue) ? printedValue.join(', ') : printedValue).normalize('NFC').trim().toLocaleUpperCase('ro');
+    if (text) marks.push({ target: printedEntry.pdf, text });
+  }
   return marks;
 }
 

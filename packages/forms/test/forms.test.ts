@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { describe, test } from 'vitest';
-import { formSchema } from '@formulare/engine/form-schema';
 import { getAllFields, keepFittingAnswers } from '@formulare/engine/model';
 import { fillPdf } from '@formulare/engine/pdf';
 import { layoutSchema, metaSchema } from '@formulare/engine/schemas';
+import { requireValue } from '@formulare/engine/required';
 import { compareText } from '@formulare/engine/sorting';
+import { loadForm } from '../load-form';
 
 const root = new URL('../forms/', import.meta.url);
 const fontBytes = readFileSync(new URL('../../engine/assets/FormulareSans-Bold.ttf', import.meta.url));
@@ -15,7 +16,7 @@ const fontBytes = readFileSync(new URL('../../engine/assets/FormulareSans-Bold.t
 for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)) {
   const readFormFile = (name: string) => readFileSync(new URL(`${id}/${name}`, root));
   describe(id, async () => {
-    const form = formSchema.parse((await import(`../forms/${id}/form.ts`)).default);
+    const { form } = requireValue(await loadForm(id), `the form ${id}`);
     const layout = layoutSchema.parse(JSON.parse(readFormFile('layout.json').toString()));
     const meta = metaSchema.parse(JSON.parse(readFormFile('meta.json').toString()));
     const fields = getAllFields(form);
@@ -25,7 +26,8 @@ for (const id of readdirSync(root, { withFileTypes: true }).filter((e) => e.isDi
     });
 
     test('every place on the PDF is used exactly once', () => {
-      const used = fields.flatMap((f) => [f.pdf, ...(f.options ?? []).map((o) => o.pdf)]).filter((p) => typeof p === 'string');
+      const printedSpots = (form.printed ?? []).map((printedValue) => ('tick' in printedValue ? printedValue.tick : printedValue.pdf));
+      const used = [...fields.flatMap((f) => [f.pdf, ...(f.options ?? []).map((o) => o.pdf)]), ...printedSpots].filter((spotName) => typeof spotName === 'string');
       assert.deepEqual([...used, ...(form.unused ?? [])].sort(compareText), Object.keys(layout).sort(compareText));
     });
 

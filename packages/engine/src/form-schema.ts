@@ -75,6 +75,12 @@ export const stepSchema = z.strictObject({
   final: z.boolean().optional(),
 });
 
+/** Something put on the paper that is not simply an answer: text worked out from the answers, or a tick no option makes. */
+export const printedSchema = z.union([
+  z.strictObject({ pdf: targetSchema, get: createFunctionSchema<(data: Data) => Value>() }),
+  z.strictObject({ tick: z.string(), when: whenSchema }),
+]);
+
 /** form.ts: the questions of a form and what to do with the answers. */
 export const formSchema = z.strictObject({
   /** What to have at hand before starting. */
@@ -88,6 +94,8 @@ export const formSchema = z.strictObject({
   attachments: createFunctionSchema<(data: Data) => string[]>(),
   /** What to do with the printed form. */
   after: createFunctionSchema<(data: Data) => string[]>(),
+  /** What to put on the paper besides the answers themselves. */
+  printed: z.array(printedSchema).optional(),
   /** layout.json names left blank on purpose, e.g. "filled in by the institution". */
   unused: z.array(z.string()).optional(),
 });
