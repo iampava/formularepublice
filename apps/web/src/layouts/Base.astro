@@ -11,6 +11,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 // Public by design: it ships in every page and only lets the beacon report visits, not read them.
 const cloudflareAnalyticsToken = 'fae614140485429f92e7c03d4f632586';
 const isProductionBuild = import.meta.env.PROD;
+const linkClass = 'inline-flex min-h-11 items-center underline-offset-4 hover:underline';
 ---
 <!doctype html>
 <html lang="ro">
@@ -39,19 +40,19 @@ const isProductionBuild = import.meta.env.PROD;
     <header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5">
       <a href={homePath} class="flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare Publice</a>
       <nav class="flex gap-6 font-medium">
-        <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline max-sm:hidden" href={formsPath}>Formulare</a>
-        <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={aboutPath}>Despre<span class="max-sm:hidden">&nbsp;proiect</span></a>
-        <a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={suggestFormPath}>Propune<span class="max-sm:hidden">&nbsp;un formular</span></a>
+        <a class={`${linkClass} max-sm:hidden`} href={formsPath}>Formulare</a>
+        <a class={linkClass} href={aboutPath}>Despre<span class="max-sm:hidden">&nbsp;proiect</span></a>
+        <a class={linkClass} href={suggestFormPath}>Propune<span class="max-sm:hidden">&nbsp;un formular</span></a>
       </nav>
     </header>
     <div class="flex-1"><slot /></div>
     <footer class="mx-auto mt-24 w-full max-w-6xl px-5 pb-10 text-sm text-muted-foreground">
-      <nav aria-label="Pe orașe și instituții" class="about-form mb-8 grid gap-6 border-t pt-8 sm:grid-cols-2">
-        <div><p class="font-semibold text-foreground">Pe instituții</p><ul class="mt-1 flex flex-wrap gap-x-5">{institutions.map((i) => <li><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={getInstitutionPath(i)}>{i}</a></li>)}</ul></div>
-        <div><p class="font-semibold text-foreground">Pe orașe</p><ul class="mt-1 flex flex-wrap gap-x-5">{cities.map((c) => <li><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={getCityPath(c)}>{c}</a></li>)}</ul></div>
+      <nav aria-label="Pe orașe și instituții" class="hide-while-filling mb-8 grid gap-6 border-t pt-8 sm:grid-cols-2">
+        <div><p class="font-semibold text-foreground">Pe instituții</p><ul class="mt-1 flex flex-wrap gap-x-5">{institutions.map((i) => <li><a class={linkClass} href={getInstitutionPath(i)}>{i}</a></li>)}</ul></div>
+        <div><p class="font-semibold text-foreground">Pe orașe</p><ul class="mt-1 flex flex-wrap gap-x-5">{cities.map((c) => <li><a class={linkClass} href={getCityPath(c)}>{c}</a></li>)}</ul></div>
       </nav>
       <p>Formulare Publice este un proiect independent, fără legătură cu instituțiile statului.</p>
-      <p class="flex gap-x-5"><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={privacyPath}>Confidențialitate</a><a class="inline-flex min-h-11 items-center underline-offset-4 hover:underline" href={repository} target="_blank" rel="noopener">Codul sursă</a></p>
+      <p class="flex gap-x-5"><a class={linkClass} href={privacyPath}>Confidențialitate</a><a class={linkClass} href={repository} target="_blank" rel="noopener">Codul sursă</a></p>
     </footer>
   </body>
 </html>
