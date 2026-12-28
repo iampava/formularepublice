@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Download as DownloadIcon, LoaderCircle } from 'lucide-react';
 import fontUrl from '@formulare/engine/font.ttf?url';
 import { getStepErrors } from '@formulare/engine/model';
-import { removeDiacritics } from '@formulare/engine/text';
+import { removeDiacritics } from '@formulare/common/text';
 import type { Data, Form, Layout } from '@formulare/engine/types';
 import type { FillerEntry } from './FormFiller';
 import { Button } from '@/components/ui/button';

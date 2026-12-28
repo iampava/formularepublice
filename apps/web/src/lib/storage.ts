@@ -1,3 +1,4 @@
+import { parseJson } from '@formulare/common/json';
 import { z } from 'zod';
 import { getProgressStorageKey } from './progress-key';
 
@@ -24,7 +25,7 @@ export function loadProgress(
     const savedText = sessionStorage.getItem(getProgressStorageKey(formId));
     if (savedText == null) return null;
 
-    const savedProgress = progressSchema.safeParse(JSON.parse(savedText));
+    const savedProgress = progressSchema.safeParse(parseJson(savedText));
     if (!savedProgress.success) return null;
 
     return savedProgress.data;

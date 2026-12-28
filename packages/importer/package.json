@@ -8,6 +8,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@formulare/common": "workspace:*",
     "@formulare/engine": "workspace:*",
     "@napi-rs/canvas": "^1.2.1",
     "pdfjs-dist": "^6.5.438",

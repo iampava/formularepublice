@@ -1,4 +1,4 @@
-import { removeDiacritics } from '@formulare/engine/text';
+import { removeDiacritics } from '@formulare/common/text';
 import type { Meta } from '@formulare/engine/types';
 
 /** The cities we collect local forms for, largest first. */

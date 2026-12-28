@@ -1,7 +1,6 @@
 // Text helpers shared by the app, the importer and the forms. Nothing here knows about a particular PDF.
 
-/** "Încălzire" -> "Incalzire": takes the accents off letters, so text can be compared or used in names that only allow plain letters. */
-export const removeDiacritics = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '');
+import { removeDiacritics } from '@formulare/common/text';
 
 /** "Iași" -> "iasi", "Taxe locale (primărie)" -> "taxe-locale-primarie" */
 export const convertToSlug = (name: string) => removeDiacritics(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -1,0 +1,28 @@
+// The tables of the site, in the Postgres database Supabase hosts. Only Postgres is used: no Supabase client, auth or storage.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// A form someone asked us to add, from the box on the home page.
+model Suggestion {
+  id          String   @id @default(uuid()) @db.Uuid
+  /// What the person calls the form, like "cerere pentru cartea de identitate".
+  formName    String   @map("form_name")
+  institution String?
+  /// Where the institution publishes the blank PDF, so we can download it from the official source.
+  pdfUrl      String   @map("pdf_url")
+  /// Only there when the person wants to hear back once the form is added.
+  email       String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("suggestions")
+}
