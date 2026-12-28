@@ -1,6 +1,7 @@
 ---
 import '@/styles/global.css';
 import { catalog } from '@formulare/forms';
+import { Menu } from 'lucide-react';
 import { aboutPath, formsPath, getCityPath, getInstitutionPath, homePath, privacyPath, repository, suggestFormPath } from '@/lib/paths';
 
 interface Props { title: string; description: string; /** Picture for shared links, from the site's root. */ image?: string; noindex?: boolean; /** Leaves out the footer's links to cities and institutions, so nothing pulls away someone filling in a form. */ hideFooterNav?: boolean }
@@ -12,6 +13,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const cloudflareAnalyticsToken = 'fae614140485429f92e7c03d4f632586';
 const isProductionBuild = import.meta.env.PROD;
 const linkClass = 'inline-flex min-h-11 items-center underline-offset-4 hover:underline';
+const mobileMenuId = 'mobile-menu';
+const mainNavLinks = [
+  { label: 'Formulare', path: formsPath },
+  { label: 'Despre proiect', path: aboutPath },
+  { label: 'Propune un formular', path: suggestFormPath },
+];
 ---
 <!doctype html>
 <html lang="ro">
@@ -39,10 +46,13 @@ const linkClass = 'inline-flex min-h-11 items-center underline-offset-4 hover:un
   <body class="flex min-h-dvh flex-col">
     <header class="page-container flex items-center justify-between gap-4 py-5">
       <a href={homePath} class="flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare Publice</a>
-      <nav class="flex gap-6 font-medium">
-        <a class={`${linkClass} max-sm:hidden`} href={formsPath}>Formulare</a>
-        <a class={linkClass} href={aboutPath}>Despre<span class="max-sm:hidden">&nbsp;proiect</span></a>
-        <a class={linkClass} href={suggestFormPath}>Propune<span class="max-sm:hidden">&nbsp;un formular</span></a>
+      <nav aria-label="Principală" class="flex gap-6 font-medium max-md:hidden">
+        {mainNavLinks.map((navLink) => <a class={linkClass} href={navLink.path}>{navLink.label}</a>)}
+      </nav>
+      <button type="button" popovertarget={mobileMenuId} aria-label="Meniu" class="-mr-2.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-muted md:hidden"><Menu aria-hidden="true" /></button>
+      {/* A popover opens, closes on Escape or an outside tap, and tells screen readers its state, all without a script. */}
+      <nav id={mobileMenuId} popover aria-label="Principală" class="absolute inset-x-5 top-18 bottom-auto w-auto rounded-lg border bg-popover p-2 font-medium text-popover-foreground shadow-lg md:hidden">
+        {mainNavLinks.map((navLink) => <a class="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" href={navLink.path}>{navLink.label}</a>)}
       </nav>
     </header>
     <div class="flex-1"><slot /></div>
