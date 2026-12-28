@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { loadProgress } from '@/lib/storage';
+import { hasSavedProgress } from '@/lib/progress-key';
 
 /** The link to the page that fills the form in. It says "Continuă" when this tab already has answers saved for the form. */
 export function StartFormButton({ formId, fillPath }: {
@@ -12,12 +12,14 @@ export function StartFormButton({ formId, fillPath }: {
 }) {
   const [hasProgress, setHasProgress] = useState(false);
 
-  // Checked again when the browser brings the page back from its cache, after the visitor went back from filling in.
   useEffect(() => {
-    const checkProgress = () => setHasProgress(loadProgress(formId) != null);
-    checkProgress();
-    window.addEventListener('pageshow', checkProgress);
-    return () => window.removeEventListener('pageshow', checkProgress);
+    setHasProgress(hasSavedProgress(formId));
+    // The browser can bring the page back from its cache after the visitor went back from filling in: check again then.
+    const checkRestoredPage = (event: PageTransitionEvent) => {
+      if (event.persisted) setHasProgress(hasSavedProgress(formId));
+    };
+    window.addEventListener('pageshow', checkRestoredPage);
+    return () => window.removeEventListener('pageshow', checkRestoredPage);
   }, [formId]);
 
   return (

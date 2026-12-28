@@ -1,13 +1,14 @@
 ---
 import type { InferGetStaticPropsType } from 'astro';
 import { Check, Lock } from 'lucide-react';
-import { catalog, loadForm } from '@formulare/forms';
+import { loadForm } from '@formulare/forms';
 import Crumbs from '@/components/Crumbs.astro';
 import { StartFormButton } from '@/components/form/StartFormButton';
 import Base from '@/layouts/Base.astro';
+import { getFormStaticPaths } from '@/lib/form-pages';
 import { getFormFillPath, getFormPath, getInstitutionPath, privacyPath } from '@/lib/paths';
 
-export const getStaticPaths = () => catalog.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
+export const getStaticPaths = getFormStaticPaths;
 
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
@@ -15,10 +16,10 @@ const { entry } = Astro.props;
 const loadedForm = await loadForm(entry.id);
 if (loadedForm == null) throw new Error(`The catalog lists ${entry.id}, but there is no form with that id`);
 const { form, templateUrl } = loadedForm;
-const { title, institution, preview } = entry;
+const { id, slug, title, institution, preview } = entry;
 ---
-<Base title={entry.seoTitle} description={`${entry.description} Completați online, gratuit și fără cont, apoi descărcați PDF-ul gata de semnat.`} image={`og/${entry.slug}.png`}>
-  <Crumbs trail={[{ name: institution, path: getInstitutionPath(institution) }, { name: title, path: getFormPath(entry.slug) }]} />
+<Base title={entry.seoTitle} description={`${entry.description} Completați online, gratuit și fără cont, apoi descărcați PDF-ul gata de semnat.`} image={`og/${slug}.png`}>
+  <Crumbs trail={[{ name: institution, path: getInstitutionPath(institution) }, { name: title, path: getFormPath(slug) }]} />
   <main>
     <div class="page-container grid items-center gap-14 pt-8 sm:pt-12 lg:grid-cols-[1.35fr_1fr]">
       <div>
@@ -28,7 +29,7 @@ const { title, institution, preview } = entry;
         <ul class="mt-4 grid gap-3">
           {form.prepare.map((item) => <li class="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{item}</li>)}
         </ul>
-        <StartFormButton formId={entry.id} fillPath={getFormFillPath(entry.slug)} client:load />
+        <StartFormButton formId={id} fillPath={getFormFillPath(slug)} client:load />
         <p class="mt-5 flex gap-2 text-sm text-muted-foreground"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden /><span>Datele rămân pe dispozitivul dvs. și dispar când închideți pagina. <a class="underline underline-offset-4 hover:text-foreground" href={privacyPath}>Ce se întâmplă cu datele dvs.</a></span></p>
       </div>
       {preview && (

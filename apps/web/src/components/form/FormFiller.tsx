@@ -6,14 +6,14 @@ import { type Entry, type LoadedForm, loadForm } from '@formulare/forms';
 import { clearProgress, loadProgress, type Progress } from '@/lib/storage';
 import { Wizard } from './Wizard';
 
-export type AppEntry = Pick<Entry, 'id' | 'title' | 'institution' | 'preview'>;
+export type FillerEntry = Pick<Entry, 'id' | 'title' | 'institution' | 'preview'>;
 
 /** Where the page is: loading the form, unable to load it, or filling it in. */
 type FillerState = { status: 'loading' | 'failed' | 'missing' } | { status: 'filling'; loadedForm: LoadedForm };
 
 /** Loads the form and fills it in, picking up the progress saved in this tab. */
-export default function FormFiller({ entry, formPath }: {
-  entry: AppEntry;
+export function FormFiller({ entry, formPath }: {
+  entry: FillerEntry;
   /** The page that describes the form, where "Înapoi" from the first screen leads. */
   formPath: string;
 }) {
@@ -40,7 +40,7 @@ export default function FormFiller({ entry, formPath }: {
             clearProgress(entry.id);
             setRound(round + 1);
           }}
-          onExit={() => window.location.assign(formPath)}
+          onExit={() => window.location.replace(formPath)}
         />
       );
     }

@@ -4,7 +4,7 @@ import fontUrl from '@formulare/engine/font.ttf?url';
 import { getStepErrors } from '@formulare/engine/model';
 import { removeDiacritics } from '@formulare/engine/text';
 import type { Data, Form, Layout } from '@formulare/engine/types';
-import type { AppEntry } from './FormFiller';
+import type { FillerEntry } from './FormFiller';
 import { Button } from '@/components/ui/button';
 import type { PathScreen } from '@/lib/steps';
 
@@ -12,7 +12,7 @@ import type { PathScreen } from '@/lib/steps';
 const formatForSentence = (label: string) => (label === label.toUpperCase() ? label : label.charAt(0).toLocaleLowerCase('ro') + label.slice(1));
 
 interface ReviewProps {
-  entry: AppEntry;
+  entry: FillerEntry;
   form: Form;
   layout: Layout;
   templateUrl: string;

@@ -3,7 +3,7 @@ import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { isVisible, getStepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout, Step } from '@formulare/engine/types';
-import type { AppEntry } from './FormFiller';
+import type { FillerEntry } from './FormFiller';
 import { Button } from '@/components/ui/button';
 import { FieldGroup } from '@/components/ui/field';
 import { getPathScreens, getStepAt } from '@/lib/steps';
@@ -13,7 +13,7 @@ import { Review } from './Review';
 import { Steps } from './Steps';
 
 interface Props {
-  entry: AppEntry;
+  entry: FillerEntry;
   form: Form;
   layout: Layout;
   templateUrl: string;
@@ -44,8 +44,14 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
   const data = rhf.watch();
   const pathScreens = getPathScreens(form.steps, data);
 
+  // Saved only once the visitor answers or moves, so opening the form and leaving doesn't count as having started it.
+  const hasActed = useRef<boolean>(false);
   useEffect(() => {
-    saveProgress(entry.id, { data, step: current, visited: [...visited] });
+    const answerSubscription = rhf.watch(() => { hasActed.current = true; });
+    return () => answerSubscription.unsubscribe();
+  }, [rhf]);
+  useEffect(() => {
+    if (hasActed.current) saveProgress(entry.id, { data, step: current, visited: [...visited] });
   }, [entry.id, data, current, visited]);
 
   const arrived = useRef(-1); // so that the first screen gets focus too
@@ -63,6 +69,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
   }, [current, rhf]);
 
   const go = (index: number, focusKey?: string) => {
+    hasActed.current = true;
     setVisited(new Set([...visited, current]));
     focusOnArrival.current = focusKey;
     rhf.reset(rhf.getValues()); // answers stay; "touched" and "submitted" start over for the new screen
