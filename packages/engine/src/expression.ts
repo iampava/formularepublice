@@ -558,3 +558,18 @@ function getMatchPattern(
   compiledPatternsByOperationAndText.set(cacheKey, matchPattern);
   return matchPattern;
 }
+
+/** The regular expression of a `match` or `replace` pattern, built the first time it is needed. */
+function getMatchPattern(
+  /** The pattern, as written in the spec. */
+  pattern: string,
+  /** The operation it is for. */
+  operation: 'match' | 'replace',
+): RegExp {
+  const cacheKey = `${operation}:${pattern}`;
+  const cachedPattern = compiledPatternsByOperationAndText.get(cacheKey);
+  if (cachedPattern != null) return cachedPattern;
+  const matchPattern = createMatchPattern(pattern, operation);
+  compiledPatternsByOperationAndText.set(cacheKey, matchPattern);
+  return matchPattern;
+}
