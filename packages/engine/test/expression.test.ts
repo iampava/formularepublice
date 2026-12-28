@@ -110,6 +110,25 @@ describe('evaluateExpression', () => {
     assert.equal(expressionSchema.safeParse({ match: ['text', '^(bucure'] }).success, false);
   });
 
+  test('/ divides, and formatNumber writes every decimal with a comma, as a mass in tonnes', () => {
+    const tonnes: Expression = { formatNumber: [{ '/': [{ parseAmount: [{ var: ['mass'] }] }, 1000] }] };
+    assert.equal(evaluateWithAnswers(tonnes, { mass: '750' }), '0,75');
+    assert.equal(evaluateWithAnswers(tonnes, { mass: '1.234' }), '1,234');
+    assert.equal(evaluateWithAnswers(tonnes), null);
+    assert.equal(evaluateWithAnswers({ '/': [1, 0] }), null);
+    assert.equal(evaluateWithAnswers({ formatNumber: [{ '/': [1, 3] }] }), '0,333333');
+    assert.equal(evaluateWithAnswers({ formatNumber: [{ '+': [0.1, 0.2] }] }), '0,3');
+    assert.equal(evaluateWithAnswers({ formatNumber: [1e21] }), '1000000000000000000000');
+  });
+
+  test('amountInWords and amountInFigures write a typed price as a contract wants it', () => {
+    assert.equal(evaluateWithAnswers({ amountInWords: [{ var: ['price'] }] }, { price: '12.500' }), 'douăsprezece mii cinci sute de lei');
+    assert.equal(evaluateWithAnswers({ amountInFigures: [{ var: ['price'] }] }, { price: '12500,5' }), '12.500,50');
+    assert.equal(evaluateWithAnswers({ amountInWords: [{ var: ['price'] }] }), null);
+    assert.equal(evaluateWithAnswers({ bankFromIban: ['RO57BTRL0640601234567800'] }), 'Banca Transilvania');
+    assert.equal(evaluateWithAnswers({ bankFromIban: ['RO00XXXX0000000000000000'] }), '');
+  });
+
   test('length counts the characters of an answer, without the spaces around it', () => {
     assert.equal(evaluateWithAnswers({ length: [{ var: ['vin'] }] }, { vin: ' UU1234 ' }), 6);
     assert.equal(evaluateWithAnswers({ length: [{ var: ['vin'] }] }), 0);

@@ -1,5 +1,6 @@
 // Works out the value of an expression of the form spec, following JSON Logic (https://jsonlogic.com/operations.html)
 // except where `expressionSchema` lists a difference.
+import { spellAmount, writeAmountInFigures } from './amount-words';
 import { parseAmount } from './amounts';
 import { getToday } from './dates';
 import { createMatchPattern, type Expression } from './form-spec';
@@ -22,6 +23,9 @@ type ListOperand = Expression | Expression[];
 
 /** The regular expressions of `match`, by pattern, so each is built once. None has the `g` or `y` flag, so they keep no state between tests. */
 const matchPatternsByText = new Map<string, RegExp>();
+
+/** How `formatNumber` writes a number: a decimal comma, up to 6 decimals, no exponent and no thousands mark. */
+const DECIMAL_NUMBER_FORMAT = new Intl.NumberFormat('ro-RO', { useGrouping: false, maximumFractionDigits: 6 });
 
 const MONTH_NAMES = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
 
@@ -88,6 +92,10 @@ export function evaluateExpression(
   if ('-' in expression) {
     const [left, right] = evaluateNumbers(expression['-']);
     return left == null || right == null ? null : keepFiniteNumber(left - right);
+  }
+  if ('/' in expression) {
+    const [left, right] = evaluateNumbers(expression['/']);
+    return left == null || right == null ? null : keepFiniteNumber(left / right);
   }
   if ('cat' in expression) return expression.cat.map((operand) => convertToText(evaluate(operand))).join('');
   if ('length' in expression) {
@@ -178,6 +186,19 @@ export function evaluateExpression(
     const [operand] = expression.parseAmount;
     return parseAmount(evaluate(operand));
   }
+  if ('formatNumber' in expression) {
+    const [operand] = expression.formatNumber;
+    const value = convertToNumber(evaluate(operand));
+    return value == null ? null : DECIMAL_NUMBER_FORMAT.format(value);
+  }
+  if ('amountInWords' in expression) {
+    const [operand] = expression.amountInWords;
+    return spellAmount(evaluate(operand));
+  }
+  if ('amountInFigures' in expression) {
+    const [operand] = expression.amountInFigures;
+    return writeAmountInFigures(evaluate(operand));
+  }
   if ('round' in expression) {
     const [operand] = expression.round;
     return applyToNumber(operand, Math.round);
@@ -193,8 +214,7 @@ export function evaluateExpression(
   }
   if ('bankFromIban' in expression) {
     const [ibanOperand] = expression.bankFromIban;
-    const bankName = getBankFromIban(convertToText(evaluate(ibanOperand)));
-    return bankName === '' ? null : bankName;
+    return getBankFromIban(convertToText(evaluate(ibanOperand)));
   }
   const unhandledExpression = expression satisfies never;
   throw new Error(`Unhandled operation: ${JSON.stringify(unhandledExpression)}`);
@@ -293,6 +313,7 @@ function listOperands(
   if ('>=' in operation) return inSameScope(operation['>=']);
   if ('+' in operation) return inSameScope(operation['+']);
   if ('-' in operation) return inSameScope(operation['-']);
+  if ('/' in operation) return inSameScope(operation['/']);
   if ('cat' in operation) return inSameScope(operation.cat);
   if ('length' in operation) return inSameScope(operation.length);
   if ('match' in operation) {
@@ -320,6 +341,9 @@ function listOperands(
     return inSameScope([dateOperand]);
   }
   if ('parseAmount' in operation) return inSameScope(operation.parseAmount);
+  if ('formatNumber' in operation) return inSameScope(operation.formatNumber);
+  if ('amountInWords' in operation) return inSameScope(operation.amountInWords);
+  if ('amountInFigures' in operation) return inSameScope(operation.amountInFigures);
   if ('round' in operation) return inSameScope(operation.round);
   if ('ceil' in operation) return inSameScope(operation.ceil);
   if ('repeat' in operation) return inSameScope(operation.repeat);

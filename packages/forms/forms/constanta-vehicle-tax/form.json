@@ -1,0 +1,943 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul", "Cartea de identitate și talonul vehiculului", "Actul de cumpărare", "Dacă aveți vehiculul împreună cu altcineva: și buletinul acelei persoane"],
+  "fileName": { "cat": ["impozit-auto-", { "or": [{ "var": ["owner1_name"] }, "declaratie"] }] },
+  "defaults": {},
+  "calculations": {
+    "owner1InBucharest": { "or": [{ "match": [{ "var": ["owner1_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["owner1_city"] }, "^\\s*bucure"] }] },
+    "owner2InBucharest": { "or": [{ "match": [{ "var": ["owner2_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["owner2_city"] }, "^\\s*bucure"] }] },
+    "owner3InBucharest": { "or": [{ "match": [{ "var": ["owner3_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["owner3_city"] }, "^\\s*bucure"] }] },
+    "vehicle1HasEngine": { "in": [{ "var": ["vehicle1_kind"] }, ["car", "van"]] },
+    "vehicle1BurnsFuel": { "and": [{ "var": ["vehicle1HasEngine"] }, { "in": [{ "var": ["vehicle1_power"] }, ["fuel", "hybrid"]] }] },
+    "vehicle1IsHybrid": { "and": [{ "var": ["vehicle1HasEngine"] }, { "===": [{ "var": ["vehicle1_power"] }, "hybrid"] }] },
+    "vehicle1IsElectric": { "and": [{ "var": ["vehicle1HasEngine"] }, { "===": [{ "var": ["vehicle1_power"] }, "electric"] }] },
+    "vehicle1Table": {
+      "if": [
+        { "!==": [{ "var": ["vehicle1_kind"] }, "car"] },
+        { "var": ["vehicle1_kind"] },
+        { "var": ["vehicle1IsElectric"] },
+        "car1600",
+        { "!": [{ "filled": [{ "parseAmount": [{ "var": ["vehicle1_capacity"] }] }] }] },
+        null,
+        { "<=": [{ "parseAmount": [{ "var": ["vehicle1_capacity"] }] }, 1600] },
+        "car1600",
+        { "<=": [{ "parseAmount": [{ "var": ["vehicle1_capacity"] }] }, 2000] },
+        "car2000",
+        { "<=": [{ "parseAmount": [{ "var": ["vehicle1_capacity"] }] }, 2600] },
+        "car2600",
+        { "<=": [{ "parseAmount": [{ "var": ["vehicle1_capacity"] }] }, 3000] },
+        "car3000",
+        "carOver3000"
+      ]
+    },
+    "vehicle1AcquiredOnText": { "formatDate": [{ "var": ["vehicle1_acquiredOn"] }, "DD.MM.YYYY"] },
+    "vehicle2HasEngine": { "in": [{ "var": ["vehicle2_kind"] }, ["car", "van"]] },
+    "vehicle2BurnsFuel": { "and": [{ "var": ["vehicle2HasEngine"] }, { "in": [{ "var": ["vehicle2_power"] }, ["fuel", "hybrid"]] }] },
+    "vehicle2IsHybrid": { "and": [{ "var": ["vehicle2HasEngine"] }, { "===": [{ "var": ["vehicle2_power"] }, "hybrid"] }] },
+    "vehicle2IsElectric": { "and": [{ "var": ["vehicle2HasEngine"] }, { "===": [{ "var": ["vehicle2_power"] }, "electric"] }] },
+    "vehicle2Table": {
+      "if": [
+        { "!==": [{ "var": ["vehicle2_kind"] }, "car"] },
+        { "var": ["vehicle2_kind"] },
+        { "var": ["vehicle2IsElectric"] },
+        "car1600",
+        { "!": [{ "filled": [{ "parseAmount": [{ "var": ["vehicle2_capacity"] }] }] }] },
+        null,
+        { "<=": [{ "parseAmount": [{ "var": ["vehicle2_capacity"] }] }, 1600] },
+        "car1600",
+        { "<=": [{ "parseAmount": [{ "var": ["vehicle2_capacity"] }] }, 2000] },
+        "car2000",
+        { "<=": [{ "parseAmount": [{ "var": ["vehicle2_capacity"] }] }, 2600] },
+        "car2600",
+        { "<=": [{ "parseAmount": [{ "var": ["vehicle2_capacity"] }] }, 3000] },
+        "car3000",
+        "carOver3000"
+      ]
+    },
+    "vehicle2AcquiredOnText": { "formatDate": [{ "var": ["vehicle2_acquiredOn"] }, "DD.MM.YYYY"] },
+    "car1600Row1Vehicle": { "if": [{ "===": [{ "var": ["vehicle1Table"] }, "car1600"] }, 0, { "===": [{ "var": ["vehicle2Table"] }, "car1600"] }, 1, null] },
+    "car1600Row2Vehicle": { "if": [{ "and": [{ "===": [{ "var": ["vehicle1Table"] }, "car1600"] }, { "===": [{ "var": ["vehicle2Table"] }, "car1600"] }] }, 1, null] },
+    "car2000Row1Vehicle": { "if": [{ "===": [{ "var": ["vehicle1Table"] }, "car2000"] }, 0, { "===": [{ "var": ["vehicle2Table"] }, "car2000"] }, 1, null] },
+    "car2000Row2Vehicle": { "if": [{ "and": [{ "===": [{ "var": ["vehicle1Table"] }, "car2000"] }, { "===": [{ "var": ["vehicle2Table"] }, "car2000"] }] }, 1, null] },
+    "car2600Row1Vehicle": { "if": [{ "===": [{ "var": ["vehicle1Table"] }, "car2600"] }, 0, { "===": [{ "var": ["vehicle2Table"] }, "car2600"] }, 1, null] },
+    "car2600Row2Vehicle": { "if": [{ "and": [{ "===": [{ "var": ["vehicle1Table"] }, "car2600"] }, { "===": [{ "var": ["vehicle2Table"] }, "car2600"] }] }, 1, null] },
+    "car3000Row1Vehicle": { "if": [{ "===": [{ "var": ["vehicle1Table"] }, "car3000"] }, 0, { "===": [{ "var": ["vehicle2Table"] }, "car3000"] }, 1, null] },
+    "car3000Row2Vehicle": { "if": [{ "and": [{ "===": [{ "var": ["vehicle1Table"] }, "car3000"] }, { "===": [{ "var": ["vehicle2Table"] }, "car3000"] }] }, 1, null] },
+    "carOver3000Row1Vehicle": { "if": [{ "===": [{ "var": ["vehicle1Table"] }, "carOver3000"] }, 0, { "===": [{ "var": ["vehicle2Table"] }, "carOver3000"] }, 1, null] },
+    "carOver3000Row2Vehicle": { "if": [{ "and": [{ "===": [{ "var": ["vehicle1Table"] }, "carOver3000"] }, { "===": [{ "var": ["vehicle2Table"] }, "carOver3000"] }] }, 1, null] },
+    "vanRow1Vehicle": { "if": [{ "===": [{ "var": ["vehicle1Table"] }, "van"] }, 0, { "===": [{ "var": ["vehicle2Table"] }, "van"] }, 1, null] },
+    "vanRow2Vehicle": { "if": [{ "and": [{ "===": [{ "var": ["vehicle1Table"] }, "van"] }, { "===": [{ "var": ["vehicle2Table"] }, "van"] }] }, 1, null] },
+    "trailerRow1Vehicle": { "if": [{ "===": [{ "var": ["vehicle1Table"] }, "trailer"] }, 0, { "===": [{ "var": ["vehicle2Table"] }, "trailer"] }, 1, null] },
+    "trailerRow2Vehicle": { "if": [{ "and": [{ "===": [{ "var": ["vehicle1Table"] }, "trailer"] }, { "===": [{ "var": ["vehicle2Table"] }, "trailer"] }] }, 1, null] },
+    "owner2Exists": { ">=": [{ "var": ["coowners"] }, 1] },
+    "owner3Exists": { ">=": [{ "var": ["coowners"] }, 2] },
+    "owner2SameAddress": { "and": [{ "var": ["owner2Exists"] }, { "===": [{ "var": ["owner2_sameAddress"] }, "yes"] }] },
+    "owner2LivesElsewhere": { "and": [{ "var": ["owner2Exists"] }, { "===": [{ "var": ["owner2_sameAddress"] }, "no"] }] },
+    "owner3SameAddress": { "and": [{ "var": ["owner3Exists"] }, { "===": [{ "var": ["owner3_sameAddress"] }, "yes"] }] },
+    "owner3LivesElsewhere": { "and": [{ "var": ["owner3Exists"] }, { "===": [{ "var": ["owner3_sameAddress"] }, "no"] }] },
+    "listedPapers": {
+      "filter": [
+        [
+          { "if": [{ "in": ["acquisition", { "var": ["papers"] }] }, "Actul de dobândire", null] },
+          { "if": [{ "in": ["ids", { "var": ["papers"] }] }, "Cărțile de identitate ale proprietarilor", null] },
+          { "if": [{ "in": ["vehicleBook", { "var": ["papers"] }] }, "Cartea de identitate a vehiculului", null] },
+          { "if": [{ "in": ["registration", { "var": ["papers"] }] }, "Certificatul de înmatriculare", null] },
+          { "if": [{ "in": ["marriage", { "var": ["papers"] }] }, "Certificatul de căsătorie", null] },
+          { "if": [{ "in": ["taxClearance", { "var": ["papers"] }] }, "Certificatul de atestare fiscală", null] }
+        ],
+        { "filled": [{ "var": [""] }] }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "group": "Vehiculul",
+      "title": "Ce vehicul ați cumpărat?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "vehicle1_kind",
+              "label": "Ce fel de vehicul este?",
+              "hint": "Pentru motociclete, tractoare, microbuze sau vehicule înregistrate la primărie, cereți formularul pe hârtie la SPIT.",
+              "required": true,
+              "options": [
+                { "value": "car", "label": "Mașină", "hint": "Pe formular: „autoturism”" },
+                { "value": "van", "label": "Autoutilitară sau alt vehicul", "hint": "Cu masa totală maximă autorizată de cel mult 12 tone" },
+                { "value": "trailer", "label": "Remorcă, semiremorcă sau rulotă" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "vehicle1_power",
+              "label": "Cu ce merge?",
+              "show": { "var": ["vehicle1HasEngine"] },
+              "required": true,
+              "options": [{ "value": "fuel", "label": "Benzină, motorină sau GPL" }, { "value": "hybrid", "label": "Hibrid" }, { "value": "electric", "label": "Doar electric" }]
+            },
+            { "type": "text", "key": "vehicle1_make", "label": "Marca și tipul", "hint": "Ex.: Dacia Logan", "width": 3, "required": true },
+            { "type": "date", "key": "vehicle1_acquiredOn", "label": "Data la care l-ați cumpărat", "width": 3, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Vehiculul",
+      "title": "Ce scrie în actele vehiculului?",
+      "intro": "Găsiți datele în cartea de identitate a vehiculului.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "vehicle1_chassis", "label": "Seria de șasiu", "hint": "Se mai numește număr de identificare sau VIN. De obicei are 17 caractere.", "required": true },
+            { "type": "text", "key": "vehicle1_engine", "label": "Seria motorului", "width": 3, "show": { "var": ["vehicle1HasEngine"] } },
+            {
+              "type": "text",
+              "key": "vehicle1_capacity",
+              "label": "Capacitatea cilindrică (cm³)",
+              "hint": "Ex.: 1461",
+              "width": 3,
+              "show": { "var": ["vehicle1BurnsFuel"] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "vehicle1_mass",
+              "label": "Masa totală",
+              "hint": "Cu unitatea de măsură. Ex.: 750 kg",
+              "width": 3,
+              "show": { "===": [{ "var": ["vehicle1_kind"] }, "trailer"] },
+              "required": true
+            },
+            { "type": "text", "key": "vehicle1_year", "label": "Anul fabricației", "width": 3, "required": true, "validate": "number", "inputMode": "numeric" },
+            {
+              "type": "select",
+              "key": "vehicle1_emissions",
+              "label": "Norma de poluare",
+              "width": 3,
+              "show": { "var": ["vehicle1BurnsFuel"] },
+              "required": true,
+              "options": [
+                { "value": "Non-Euro", "label": "Non-Euro" },
+                { "value": "E0", "label": "Euro 0" },
+                { "value": "E1", "label": "Euro 1" },
+                { "value": "E2", "label": "Euro 2" },
+                { "value": "E3", "label": "Euro 3" },
+                { "value": "E4", "label": "Euro 4" },
+                { "value": "E5", "label": "Euro 5" },
+                { "value": "E6", "label": "Euro 6" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "vehicle1_co2",
+              "label": "Emisiile de CO₂ (g/km)",
+              "width": 3,
+              "show": { "var": ["vehicle1IsHybrid"] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "vehicle1_kilowatts",
+              "label": "Puterea motorului (kW)",
+              "width": 3,
+              "show": { "var": ["vehicle1IsElectric"] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric"
+            }
+          ]
+        },
+        { "fields": [{ "type": "check", "key": "second", "label": "Declar și al doilea vehicul" }] }
+      ]
+    },
+    {
+      "group": "Al doilea vehicul",
+      "title": "Care este al doilea vehicul?",
+      "show": { "var": ["second"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "vehicle2_kind",
+              "label": "Ce fel de vehicul este?",
+              "hint": "Pentru motociclete, tractoare, microbuze sau vehicule înregistrate la primărie, cereți formularul pe hârtie la SPIT.",
+              "show": { "var": ["second"] },
+              "required": true,
+              "options": [
+                { "value": "car", "label": "Mașină", "hint": "Pe formular: „autoturism”" },
+                { "value": "van", "label": "Autoutilitară sau alt vehicul", "hint": "Cu masa totală maximă autorizată de cel mult 12 tone" },
+                { "value": "trailer", "label": "Remorcă, semiremorcă sau rulotă" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "vehicle2_power",
+              "label": "Cu ce merge?",
+              "show": { "and": [{ "var": ["second"] }, { "var": ["vehicle2HasEngine"] }] },
+              "required": true,
+              "options": [{ "value": "fuel", "label": "Benzină, motorină sau GPL" }, { "value": "hybrid", "label": "Hibrid" }, { "value": "electric", "label": "Doar electric" }]
+            },
+            { "type": "text", "key": "vehicle2_make", "label": "Marca și tipul", "hint": "Ex.: Dacia Logan", "width": 3, "show": { "var": ["second"] }, "required": true },
+            { "type": "date", "key": "vehicle2_acquiredOn", "label": "Data la care l-ați cumpărat", "width": 3, "show": { "var": ["second"] }, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Al doilea vehicul",
+      "title": "Ce scrie în actele vehiculului?",
+      "intro": "Găsiți datele în cartea de identitate a vehiculului.",
+      "show": { "var": ["second"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "vehicle2_chassis",
+              "label": "Seria de șasiu",
+              "hint": "Se mai numește număr de identificare sau VIN. De obicei are 17 caractere.",
+              "show": { "var": ["second"] },
+              "required": true
+            },
+            { "type": "text", "key": "vehicle2_engine", "label": "Seria motorului", "width": 3, "show": { "and": [{ "var": ["second"] }, { "var": ["vehicle2HasEngine"] }] } },
+            {
+              "type": "text",
+              "key": "vehicle2_capacity",
+              "label": "Capacitatea cilindrică (cm³)",
+              "hint": "Ex.: 1461",
+              "width": 3,
+              "show": { "and": [{ "var": ["second"] }, { "var": ["vehicle2BurnsFuel"] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "vehicle2_mass",
+              "label": "Masa totală",
+              "hint": "Cu unitatea de măsură. Ex.: 750 kg",
+              "width": 3,
+              "show": { "and": [{ "var": ["second"] }, { "===": [{ "var": ["vehicle2_kind"] }, "trailer"] }] },
+              "required": true
+            },
+            { "type": "text", "key": "vehicle2_year", "label": "Anul fabricației", "width": 3, "show": { "var": ["second"] }, "required": true, "validate": "number", "inputMode": "numeric" },
+            {
+              "type": "select",
+              "key": "vehicle2_emissions",
+              "label": "Norma de poluare",
+              "width": 3,
+              "show": { "and": [{ "var": ["second"] }, { "var": ["vehicle2BurnsFuel"] }] },
+              "required": true,
+              "options": [
+                { "value": "Non-Euro", "label": "Non-Euro" },
+                { "value": "E0", "label": "Euro 0" },
+                { "value": "E1", "label": "Euro 1" },
+                { "value": "E2", "label": "Euro 2" },
+                { "value": "E3", "label": "Euro 3" },
+                { "value": "E4", "label": "Euro 4" },
+                { "value": "E5", "label": "Euro 5" },
+                { "value": "E6", "label": "Euro 6" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "vehicle2_co2",
+              "label": "Emisiile de CO₂ (g/km)",
+              "width": 3,
+              "show": { "and": [{ "var": ["second"] }, { "var": ["vehicle2IsHybrid"] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "vehicle2_kilowatts",
+              "label": "Puterea motorului (kW)",
+              "width": 3,
+              "show": { "and": [{ "var": ["second"] }, { "var": ["vehicle2IsElectric"] }] },
+              "required": true,
+              "validate": "number",
+              "inputMode": "numeric"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Proprietarii",
+      "title": "Cine sunteți?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "owner1_name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name", "pdf": "owner1_name" },
+            { "type": "text", "key": "owner1_cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "owner1_cnp" },
+            { "type": "text", "key": "owner1_idSeries", "label": "Seria buletinului", "hint": "Ex.: KZ", "width": 3, "required": true, "pdf": "owner1_id_series" },
+            { "type": "text", "key": "owner1_idNumber", "label": "Numărul buletinului", "hint": "Ex.: 123456", "width": 3, "required": true, "pdf": "owner1_id_number" },
+            { "type": "text", "key": "owner1_phone", "label": "Telefon", "width": 3, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "owner1_phone" },
+            {
+              "type": "text",
+              "key": "owner1_email",
+              "label": "E-mail",
+              "width": 3,
+              "required": { "===": [{ "var": ["emailOnly"] }, "yes"] },
+              "validate": "email",
+              "autocomplete": "email",
+              "pdf": "owner1_email"
+            },
+            {
+              "type": "choice",
+              "key": "coowners",
+              "label": "Mai are cineva vehiculul împreună cu dvs.?",
+              "hint": "De exemplu soțul sau soția.",
+              "required": true,
+              "options": [{ "value": "0", "label": "Nu" }, { "value": "1", "label": "Încă o persoană" }, { "value": "2", "label": "Încă două" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Proprietarii",
+      "title": "Unde locuiți?",
+      "intro": "Adresa din buletin.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "owner1_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "owner1_county"
+            },
+            {
+              "type": "text",
+              "key": "owner1_city",
+              "label": "Localitatea",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "match": [{ "var": ["owner1_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "value": "București" },
+              "pdf": "owner1_city"
+            },
+            {
+              "type": "text",
+              "key": "owner1_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "var": ["owner1InBucharest"] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "owner1_sector"
+            },
+            {
+              "type": "text",
+              "key": "owner1_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "required": false,
+              "autocomplete": "address-line1",
+              "pdf": "owner1_street"
+            },
+            { "type": "text", "key": "owner1_number", "label": "Nr.", "width": 2, "pdf": "owner1_number" },
+            { "type": "text", "key": "owner1_building", "label": "Bloc", "width": 2, "pdf": "owner1_building" },
+            { "type": "text", "key": "owner1_entrance", "label": "Scara", "width": 2, "pdf": "owner1_entrance" },
+            { "type": "text", "key": "owner1_floor", "label": "Etaj", "width": 2, "pdf": "owner1_floor" },
+            { "type": "text", "key": "owner1_apartment", "label": "Apart.", "width": 2, "pdf": "owner1_apartment" },
+            { "type": "text", "key": "owner1_postcode", "label": "Cod poștal", "width": 4, "inputMode": "numeric", "autocomplete": "postal-code", "pdf": "owner1_postcode" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Proprietarii",
+      "title": "Cine este celălalt proprietar?",
+      "show": { "var": ["owner2Exists"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "owner2_name", "label": "Numele și prenumele", "hint": "Ca în buletin", "show": { "var": ["owner2Exists"] }, "required": true, "pdf": "owner2_name" },
+            { "type": "text", "key": "owner2_cnp", "label": "CNP", "show": { "var": ["owner2Exists"] }, "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "owner2_cnp" },
+            { "type": "text", "key": "owner2_idSeries", "label": "Seria buletinului", "hint": "Ex.: KZ", "width": 3, "show": { "var": ["owner2Exists"] }, "required": true, "pdf": "owner2_id_series" },
+            {
+              "type": "text",
+              "key": "owner2_idNumber",
+              "label": "Numărul buletinului",
+              "hint": "Ex.: 123456",
+              "width": 3,
+              "show": { "var": ["owner2Exists"] },
+              "required": true,
+              "pdf": "owner2_id_number"
+            },
+            { "type": "text", "key": "owner2_phone", "label": "Telefon", "width": 3, "show": { "var": ["owner2Exists"] }, "validate": "phone", "inputMode": "tel", "pdf": "owner2_phone" },
+            { "type": "text", "key": "owner2_email", "label": "E-mail", "width": 3, "show": { "var": ["owner2Exists"] }, "validate": "email", "pdf": "owner2_email" },
+            {
+              "type": "choice",
+              "key": "owner2_sameAddress",
+              "label": "Are în buletin aceeași adresă ca dvs.?",
+              "show": { "var": ["owner2Exists"] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu" }]
+            }
+          ]
+        },
+        {
+          "title": "Adresa din buletin",
+          "fields": [
+            {
+              "type": "text",
+              "key": "owner2_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "required": true,
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "owner2_county"
+            },
+            {
+              "type": "text",
+              "key": "owner2_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "required": true,
+              "calculate": {
+                "when": { "or": [{ "var": ["owner2SameAddress"] }, { "and": [{ "var": ["owner2LivesElsewhere"] }, { "match": [{ "var": ["owner2_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }] },
+                "value": { "if": [{ "var": ["owner2SameAddress"] }, { "var": ["owner1_city"] }, "București"] }
+              },
+              "pdf": "owner2_city"
+            },
+            {
+              "type": "text",
+              "key": "owner2_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "var": ["owner2LivesElsewhere"] }, { "var": ["owner2InBucharest"] }] },
+              "required": true,
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "owner2_sector"
+            },
+            {
+              "type": "text",
+              "key": "owner2_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "required": false,
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_street"] } },
+              "pdf": "owner2_street"
+            },
+            {
+              "type": "text",
+              "key": "owner2_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_number"] } },
+              "pdf": "owner2_number"
+            },
+            {
+              "type": "text",
+              "key": "owner2_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_building"] } },
+              "pdf": "owner2_building"
+            },
+            {
+              "type": "text",
+              "key": "owner2_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_entrance"] } },
+              "pdf": "owner2_entrance"
+            },
+            {
+              "type": "text",
+              "key": "owner2_floor",
+              "label": "Etaj",
+              "width": 2,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_floor"] } },
+              "pdf": "owner2_floor"
+            },
+            {
+              "type": "text",
+              "key": "owner2_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_apartment"] } },
+              "pdf": "owner2_apartment"
+            },
+            {
+              "type": "text",
+              "key": "owner2_postcode",
+              "label": "Cod poștal",
+              "width": 4,
+              "show": { "var": ["owner2LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner2SameAddress"] }, "value": { "var": ["owner1_postcode"] } },
+              "inputMode": "numeric",
+              "pdf": "owner2_postcode"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Proprietarii",
+      "title": "Cine este al treilea proprietar?",
+      "show": { "var": ["owner3Exists"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "owner3_name", "label": "Numele și prenumele", "hint": "Ca în buletin", "show": { "var": ["owner3Exists"] }, "required": true, "pdf": "owner3_name" },
+            { "type": "text", "key": "owner3_cnp", "label": "CNP", "show": { "var": ["owner3Exists"] }, "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "owner3_cnp" },
+            { "type": "text", "key": "owner3_idSeries", "label": "Seria buletinului", "hint": "Ex.: KZ", "width": 3, "show": { "var": ["owner3Exists"] }, "required": true, "pdf": "owner3_id_series" },
+            {
+              "type": "text",
+              "key": "owner3_idNumber",
+              "label": "Numărul buletinului",
+              "hint": "Ex.: 123456",
+              "width": 3,
+              "show": { "var": ["owner3Exists"] },
+              "required": true,
+              "pdf": "owner3_id_number"
+            },
+            { "type": "text", "key": "owner3_phone", "label": "Telefon", "width": 3, "show": { "var": ["owner3Exists"] }, "validate": "phone", "inputMode": "tel", "pdf": "owner3_phone" },
+            { "type": "text", "key": "owner3_email", "label": "E-mail", "width": 3, "show": { "var": ["owner3Exists"] }, "validate": "email", "pdf": "owner3_email" },
+            {
+              "type": "choice",
+              "key": "owner3_sameAddress",
+              "label": "Are în buletin aceeași adresă ca dvs.?",
+              "show": { "var": ["owner3Exists"] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu" }]
+            }
+          ]
+        },
+        {
+          "title": "Adresa din buletin",
+          "fields": [
+            {
+              "type": "text",
+              "key": "owner3_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "required": true,
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "owner3_county"
+            },
+            {
+              "type": "text",
+              "key": "owner3_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "required": true,
+              "calculate": {
+                "when": { "or": [{ "var": ["owner3SameAddress"] }, { "and": [{ "var": ["owner3LivesElsewhere"] }, { "match": [{ "var": ["owner3_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }] },
+                "value": { "if": [{ "var": ["owner3SameAddress"] }, { "var": ["owner1_city"] }, "București"] }
+              },
+              "pdf": "owner3_city"
+            },
+            {
+              "type": "text",
+              "key": "owner3_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "var": ["owner3LivesElsewhere"] }, { "var": ["owner3InBucharest"] }] },
+              "required": true,
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "owner3_sector"
+            },
+            {
+              "type": "text",
+              "key": "owner3_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "required": false,
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_street"] } },
+              "pdf": "owner3_street"
+            },
+            {
+              "type": "text",
+              "key": "owner3_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_number"] } },
+              "pdf": "owner3_number"
+            },
+            {
+              "type": "text",
+              "key": "owner3_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_building"] } },
+              "pdf": "owner3_building"
+            },
+            {
+              "type": "text",
+              "key": "owner3_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_entrance"] } },
+              "pdf": "owner3_entrance"
+            },
+            {
+              "type": "text",
+              "key": "owner3_floor",
+              "label": "Etaj",
+              "width": 2,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_floor"] } },
+              "pdf": "owner3_floor"
+            },
+            {
+              "type": "text",
+              "key": "owner3_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_apartment"] } },
+              "pdf": "owner3_apartment"
+            },
+            {
+              "type": "text",
+              "key": "owner3_postcode",
+              "label": "Cod poștal",
+              "width": 4,
+              "show": { "var": ["owner3LivesElsewhere"] },
+              "calculate": { "when": { "var": ["owner3SameAddress"] }, "value": { "var": ["owner1_postcode"] } },
+              "inputMode": "numeric",
+              "pdf": "owner3_postcode"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Ultimele întrebări",
+      "title": "Mai avem trei întrebări",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "exempt",
+              "label": "Aveți dreptul la scutire sau reducere de impozit pentru vehicul?",
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu" }, { "value": "yes", "label": "Da" }]
+            },
+            {
+              "type": "text",
+              "key": "exemptionCapacity",
+              "label": "În ce calitate?",
+              "hint": "Pe scurt: locul de pe formular este mic.",
+              "show": { "===": [{ "var": ["exempt"] }, "yes"] },
+              "required": true,
+              "pdf": "exemption_capacity"
+            },
+            {
+              "type": "text",
+              "key": "exemptionDocuments",
+              "label": "Cu ce documente dovediți?",
+              "hint": "Atașați-le la declarație.",
+              "show": { "===": [{ "var": ["exempt"] }, "yes"] },
+              "required": true,
+              "pdf": "exemption_documents"
+            },
+            {
+              "type": "choice",
+              "key": "emailOnly",
+              "label": "Sunteți de acord să primiți actele de la SPIT doar pe e-mail?",
+              "hint": "Pe formular: „actele administrative fiscale să-mi fie comunicate exclusiv la adresa de poștă electronică”.",
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da", "tick": "email_only" }, { "value": "no", "label": "Nu" }]
+            },
+            {
+              "type": "multi",
+              "key": "papers",
+              "label": "Ce documente atașați?",
+              "hint": "Le trecem pe declarație. Lista completă cerută de SPIT este pe pagina următoare.",
+              "required": true,
+              "options": [
+                { "value": "acquisition", "label": "Actul prin care l-ați obținut", "hint": "Contract de vânzare-cumpărare, factură sau contract de leasing" },
+                { "value": "ids", "label": "Cărțile de identitate ale proprietarilor" },
+                { "value": "vehicleBook", "label": "Cartea de identitate a vehiculului" },
+                { "value": "registration", "label": "Certificatul de înmatriculare (talonul)" },
+                { "value": "marriage", "label": "Certificatul de căsătorie" },
+                { "value": "taxClearance", "label": "Certificatul de atestare fiscală" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați declarația",
+      "final": true,
+      "sections": [
+        {
+          "title": "Ultimul detaliu",
+          "fields": [
+            { "type": "quick", "key": "signingToday", "label": "Semnez astăzi", "set": { "signingDate": { "today": [] } } },
+            { "type": "date", "key": "signingDate", "label": "Data semnării", "required": true, "format": "line", "pdf": "signing_date" }
+          ]
+        }
+      ]
+    }
+  ],
+  "printed": [
+    { "pdf": "car1600_1_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["car1600Row1Vehicle"] }] } },
+    { "pdf": "car1600_1_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["car1600Row1Vehicle"] }] } },
+    { "pdf": "car1600_1_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["car1600Row1Vehicle"] }] } },
+    { "pdf": "car1600_1_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["car1600Row1Vehicle"] }] } },
+    { "pdf": "car1600_1_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["car1600Row1Vehicle"] }] } },
+    { "pdf": "car1600_1_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["car1600Row1Vehicle"] }] } },
+    { "pdf": "car1600_1_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["car1600Row1Vehicle"] }] } },
+    { "pdf": "car1600_2_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["car1600Row2Vehicle"] }] } },
+    { "pdf": "car1600_2_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["car1600Row2Vehicle"] }] } },
+    { "pdf": "car1600_2_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["car1600Row2Vehicle"] }] } },
+    { "pdf": "car1600_2_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["car1600Row2Vehicle"] }] } },
+    { "pdf": "car1600_2_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["car1600Row2Vehicle"] }] } },
+    { "pdf": "car1600_2_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["car1600Row2Vehicle"] }] } },
+    { "pdf": "car1600_2_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["car1600Row2Vehicle"] }] } },
+    { "pdf": "car2000_1_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["car2000Row1Vehicle"] }] } },
+    { "pdf": "car2000_1_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["car2000Row1Vehicle"] }] } },
+    { "pdf": "car2000_1_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["car2000Row1Vehicle"] }] } },
+    { "pdf": "car2000_1_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["car2000Row1Vehicle"] }] } },
+    { "pdf": "car2000_1_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["car2000Row1Vehicle"] }] } },
+    { "pdf": "car2000_1_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["car2000Row1Vehicle"] }] } },
+    { "pdf": "car2000_1_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["car2000Row1Vehicle"] }] } },
+    { "pdf": "car2000_2_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["car2000Row2Vehicle"] }] } },
+    { "pdf": "car2000_2_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["car2000Row2Vehicle"] }] } },
+    { "pdf": "car2000_2_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["car2000Row2Vehicle"] }] } },
+    { "pdf": "car2000_2_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["car2000Row2Vehicle"] }] } },
+    { "pdf": "car2000_2_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["car2000Row2Vehicle"] }] } },
+    { "pdf": "car2000_2_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["car2000Row2Vehicle"] }] } },
+    { "pdf": "car2000_2_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["car2000Row2Vehicle"] }] } },
+    { "pdf": "car2600_1_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["car2600Row1Vehicle"] }] } },
+    { "pdf": "car2600_1_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["car2600Row1Vehicle"] }] } },
+    { "pdf": "car2600_1_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["car2600Row1Vehicle"] }] } },
+    { "pdf": "car2600_1_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["car2600Row1Vehicle"] }] } },
+    { "pdf": "car2600_1_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["car2600Row1Vehicle"] }] } },
+    { "pdf": "car2600_1_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["car2600Row1Vehicle"] }] } },
+    { "pdf": "car2600_1_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["car2600Row1Vehicle"] }] } },
+    { "pdf": "car2600_2_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["car2600Row2Vehicle"] }] } },
+    { "pdf": "car2600_2_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["car2600Row2Vehicle"] }] } },
+    { "pdf": "car2600_2_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["car2600Row2Vehicle"] }] } },
+    { "pdf": "car2600_2_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["car2600Row2Vehicle"] }] } },
+    { "pdf": "car2600_2_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["car2600Row2Vehicle"] }] } },
+    { "pdf": "car2600_2_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["car2600Row2Vehicle"] }] } },
+    { "pdf": "car2600_2_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["car2600Row2Vehicle"] }] } },
+    { "pdf": "car3000_1_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["car3000Row1Vehicle"] }] } },
+    { "pdf": "car3000_1_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["car3000Row1Vehicle"] }] } },
+    { "pdf": "car3000_1_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["car3000Row1Vehicle"] }] } },
+    { "pdf": "car3000_1_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["car3000Row1Vehicle"] }] } },
+    { "pdf": "car3000_1_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["car3000Row1Vehicle"] }] } },
+    { "pdf": "car3000_1_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["car3000Row1Vehicle"] }] } },
+    { "pdf": "car3000_1_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["car3000Row1Vehicle"] }] } },
+    { "pdf": "car3000_2_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["car3000Row2Vehicle"] }] } },
+    { "pdf": "car3000_2_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["car3000Row2Vehicle"] }] } },
+    { "pdf": "car3000_2_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["car3000Row2Vehicle"] }] } },
+    { "pdf": "car3000_2_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["car3000Row2Vehicle"] }] } },
+    { "pdf": "car3000_2_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["car3000Row2Vehicle"] }] } },
+    { "pdf": "car3000_2_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["car3000Row2Vehicle"] }] } },
+    { "pdf": "car3000_2_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["car3000Row2Vehicle"] }] } },
+    { "pdf": "carOver3000_1_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["carOver3000Row1Vehicle"] }] } },
+    { "pdf": "carOver3000_1_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["carOver3000Row1Vehicle"] }] } },
+    { "pdf": "carOver3000_1_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["carOver3000Row1Vehicle"] }] } },
+    { "pdf": "carOver3000_1_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["carOver3000Row1Vehicle"] }] } },
+    { "pdf": "carOver3000_1_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["carOver3000Row1Vehicle"] }] } },
+    { "pdf": "carOver3000_1_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["carOver3000Row1Vehicle"] }] } },
+    { "pdf": "carOver3000_1_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["carOver3000Row1Vehicle"] }] } },
+    { "pdf": "carOver3000_2_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["carOver3000Row2Vehicle"] }] } },
+    { "pdf": "carOver3000_2_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["carOver3000Row2Vehicle"] }] } },
+    { "pdf": "carOver3000_2_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["carOver3000Row2Vehicle"] }] } },
+    { "pdf": "carOver3000_2_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["carOver3000Row2Vehicle"] }] } },
+    { "pdf": "carOver3000_2_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["carOver3000Row2Vehicle"] }] } },
+    { "pdf": "carOver3000_2_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["carOver3000Row2Vehicle"] }] } },
+    { "pdf": "carOver3000_2_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["carOver3000Row2Vehicle"] }] } },
+    { "pdf": "van_1_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["vanRow1Vehicle"] }] } },
+    { "pdf": "van_1_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["vanRow1Vehicle"] }] } },
+    { "pdf": "van_1_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["vanRow1Vehicle"] }] } },
+    { "pdf": "van_1_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["vanRow1Vehicle"] }] } },
+    { "pdf": "van_1_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["vanRow1Vehicle"] }] } },
+    { "pdf": "van_1_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["vanRow1Vehicle"] }] } },
+    { "pdf": "van_1_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["vanRow1Vehicle"] }] } },
+    { "pdf": "van_2_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["vanRow2Vehicle"] }] } },
+    { "pdf": "van_2_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["vanRow2Vehicle"] }] } },
+    { "pdf": "van_2_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["vanRow2Vehicle"] }] } },
+    { "pdf": "van_2_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["vanRow2Vehicle"] }] } },
+    { "pdf": "van_2_engine", "value": { "at": [[{ "var": ["vehicle1_engine"] }, { "var": ["vehicle2_engine"] }], { "var": ["vanRow2Vehicle"] }] } },
+    { "pdf": "van_2_capacity", "value": { "at": [[{ "var": ["vehicle1_capacity"] }, { "var": ["vehicle2_capacity"] }], { "var": ["vanRow2Vehicle"] }] } },
+    { "pdf": "van_2_emissions", "value": { "at": [[{ "var": ["vehicle1_emissions"] }, { "var": ["vehicle2_emissions"] }], { "var": ["vanRow2Vehicle"] }] } },
+    { "pdf": "trailer_1_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["trailerRow1Vehicle"] }] } },
+    { "pdf": "trailer_1_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["trailerRow1Vehicle"] }] } },
+    { "pdf": "trailer_1_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["trailerRow1Vehicle"] }] } },
+    { "pdf": "trailer_1_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["trailerRow1Vehicle"] }] } },
+    { "pdf": "trailer_1_total_mass", "value": { "at": [[{ "var": ["vehicle1_mass"] }, { "var": ["vehicle2_mass"] }], { "var": ["trailerRow1Vehicle"] }] } },
+    { "pdf": "trailer_2_make", "value": { "at": [[{ "var": ["vehicle1_make"] }, { "var": ["vehicle2_make"] }], { "var": ["trailerRow2Vehicle"] }] } },
+    { "pdf": "trailer_2_acquired_on", "value": { "at": [[{ "var": ["vehicle1AcquiredOnText"] }, { "var": ["vehicle2AcquiredOnText"] }], { "var": ["trailerRow2Vehicle"] }] } },
+    { "pdf": "trailer_2_chassis", "value": { "at": [[{ "var": ["vehicle1_chassis"] }, { "var": ["vehicle2_chassis"] }], { "var": ["trailerRow2Vehicle"] }] } },
+    { "pdf": "trailer_2_year", "value": { "at": [[{ "var": ["vehicle1_year"] }, { "var": ["vehicle2_year"] }], { "var": ["trailerRow2Vehicle"] }] } },
+    { "pdf": "trailer_2_total_mass", "value": { "at": [[{ "var": ["vehicle1_mass"] }, { "var": ["vehicle2_mass"] }], { "var": ["trailerRow2Vehicle"] }] } },
+    {
+      "pdf": "hybrid_co2",
+      "value": {
+        "join": [
+          [
+            {
+              "if": [
+                { "and": [{ "var": ["vehicle1IsHybrid"] }, { "var": ["vehicle1_co2"] }] },
+                {
+                  "if": [{ "var": ["vehicle1_make"] }, { "cat": [{ "var": ["vehicle1_make"] }, ": ", { "cat": [{ "var": ["vehicle1_co2"] }, " g/km"] }] }, { "cat": [{ "var": ["vehicle1_co2"] }, " g/km"] }]
+                },
+                null
+              ]
+            },
+            {
+              "if": [
+                { "and": [{ "var": ["vehicle2IsHybrid"] }, { "var": ["vehicle2_co2"] }] },
+                {
+                  "if": [{ "var": ["vehicle2_make"] }, { "cat": [{ "var": ["vehicle2_make"] }, ": ", { "cat": [{ "var": ["vehicle2_co2"] }, " g/km"] }] }, { "cat": [{ "var": ["vehicle2_co2"] }, " g/km"] }]
+                },
+                null
+              ]
+            }
+          ],
+          "; "
+        ]
+      }
+    },
+    {
+      "pdf": "electric_power",
+      "value": {
+        "join": [
+          [
+            {
+              "if": [
+                { "and": [{ "var": ["vehicle1IsElectric"] }, { "var": ["vehicle1_kilowatts"] }] },
+                {
+                  "if": [
+                    { "var": ["vehicle1_make"] },
+                    { "cat": [{ "var": ["vehicle1_make"] }, ": ", { "cat": [{ "var": ["vehicle1_kilowatts"] }, " kW"] }] },
+                    { "cat": [{ "var": ["vehicle1_kilowatts"] }, " kW"] }
+                  ]
+                },
+                null
+              ]
+            },
+            {
+              "if": [
+                { "and": [{ "var": ["vehicle2IsElectric"] }, { "var": ["vehicle2_kilowatts"] }] },
+                {
+                  "if": [
+                    { "var": ["vehicle2_make"] },
+                    { "cat": [{ "var": ["vehicle2_make"] }, ": ", { "cat": [{ "var": ["vehicle2_kilowatts"] }, " kW"] }] },
+                    { "cat": [{ "var": ["vehicle2_kilowatts"] }, " kW"] }
+                  ]
+                },
+                null
+              ]
+            }
+          ],
+          "; "
+        ]
+      }
+    },
+    { "tick": "owner1_natural_person", "when": { "var": ["owner1_name"] } },
+    { "tick": "natural_person", "when": { "var": ["owner1_name"] } },
+    { "tick": "owner2_natural_person", "when": { "var": ["owner2Exists"] } },
+    { "tick": "owner3_natural_person", "when": { "var": ["owner3Exists"] } },
+    { "pdf": "attachment1", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 0] }, { "at": [{ "var": ["listedPapers"] }, 4] }], ", "] } },
+    { "pdf": "attachment2", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 1] }, { "at": [{ "var": ["listedPapers"] }, 5] }], ", "] } },
+    { "pdf": "attachment3", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 2] }, { "at": [{ "var": ["listedPapers"] }, 6] }], ", "] } },
+    { "pdf": "attachment4", "value": { "join": [[{ "at": [{ "var": ["listedPapers"] }, 3] }, { "at": [{ "var": ["listedPapers"] }, 7] }], ", "] } },
+    { "pdf": "signer_name", "value": { "var": ["owner1_name"] } }
+  ],
+  "attachments": [
+    { "text": "Actul prin care ați obținut vehiculul, în original și copie. Pentru contractul tipizat ITL-054: 2 copii" },
+    { "text": "Cărțile de identitate ale proprietarilor" },
+    { "text": "Certificatul de căsătorie, dacă este cazul" },
+    { "text": "Cartea de identitate și certificatul de înmatriculare (talonul) ale vehiculului" },
+    { "text": "Certificatul de atestare fiscală al vânzătorului, în copie. Nu este necesar dacă ați folosit contractul tipizat ITL-054" },
+    { "text": "Certificatul dvs. de atestare fiscală, eliberat pentru cumpărarea unui vehicul" },
+    { "text": "Pentru leasing: procesul-verbal de predare-primire a vehiculului" },
+    { "text": "Documentele care dovedesc scutirea sau reducerea", "when": { "===": [{ "var": ["exempt"] }, "yes"] } },
+    { "text": "Dacă depune altcineva declarația: împuternicirea și cartea sa de identitate" }
+  ],
+  "after": [
+    { "text": "Tipăriți declarația și semnați-o la pagina 4, lângă nume." },
+    { "text": "Certificați copiile atașate: scrieți pe ele „Conform cu originalul” și semnați." },
+    { "text": "Depuneți-o la Serviciul Public de Impozite și Taxe (SPIT) Constanța, împreună cu documentele de mai jos." },
+    { "text": "Lăsați goale tabelul de pe prima pagină și „Secțiune rezervată organului fiscal”." }
+  ],
+  "unused": ["registration_number", "registration_date", "tax_role_number", "vehicle_register_number", "vehicle_register_date", "owner1_fax", "owner2_fax", "owner3_fax"]
+}

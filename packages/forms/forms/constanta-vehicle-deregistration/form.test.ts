@@ -3,9 +3,12 @@ import { test } from 'vitest';
 import { applyAnswer, isVisible, getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('constanta-vehicle-deregistration'), 'the form constanta-vehicle-deregistration');
 
 const typical: Data = {
   reason: 'sold', since: '2026-03-01', documentDate: '2026-03-01', kind: 'motor', make: 'Dacia Logan', acquiredOn: '2015-05-20',

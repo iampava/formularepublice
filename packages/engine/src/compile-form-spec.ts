@@ -65,10 +65,22 @@ export function compileFormSpec(
     const conditions = expressions.filter((expression) => expression !== undefined);
     return conditions.length === 0 ? undefined : (data) => conditions.every((condition) => isTruthy(evaluate(condition, data)));
   };
-  /** Answers worked out for other questions, by their key, as a quick button or a suggestion fills them in. */
-  const createAnswerFiller = (expressionsByKey: Record<string, Expression>) => {
+  /**
+   * Answers worked out for other questions, by their key, as a quick button or a suggestion fills them in.
+   * An answer worked out as `null` is cleared by a quick button (`clear`), and left as it is by a suggestion (`skip`).
+   */
+  const createAnswerFiller = (expressionsByKey: Record<string, Expression>, nullAnswer: 'clear' | 'skip') => {
     const expressionEntries = Object.entries(expressionsByKey);
-    return (data: Data) => Object.fromEntries(expressionEntries.map(([answerKey, expression]) => [answerKey, convertToText(evaluate(expression, data))]));
+    return (data: Data) => Object.fromEntries(expressionEntries.flatMap(([answerKey, expression]) => {
+      const filledAnswer = evaluate(expression, data);
+      return filledAnswer == null && nullAnswer === 'skip' ? [] : [[answerKey, convertToText(filledAnswer)]];
+    }));
+  };
+  /** The suggestions a question makes for others, worked out from the answers, which already hold the one just typed. */
+  const compileFills = (expressionsByKey: Record<string, Expression> | undefined): Field['fills'] => {
+    if (expressionsByKey == null) return undefined;
+    const fillAnswers = createAnswerFiller(expressionsByKey, 'skip');
+    return (_typedAnswer, data) => fillAnswers(data);
   };
   const compileOption = (option: Option | MultiOption): FormOption => ({
     value: option.value, label: option.label, hint: option.hint, pdf: option.tick, show: option.show === undefined ? undefined : createWhen(option.show),
@@ -84,15 +96,13 @@ export function compileFormSpec(
       derive: calculate && { when: createWhen(calculate.when), get: (data: Data) => convertToValue(evaluate(calculate.value, data)) },
     };
     switch (questionField.type) {
-      case 'text': {
-        const fillAnswers = questionField.fills === undefined ? null : createAnswerFiller(questionField.fills);
-        return {
-          ...questionBase, type: 'text', pdf: questionField.pdf, check: questionField.validate, suggest: questionField.suggestions, auto: questionField.autocomplete,
-          numeric: questionField.inputMode === 'numeric' || undefined, tel: questionField.inputMode === 'tel' || undefined,
-          fills: fillAnswers == null ? undefined : (_typedAnswer, data) => fillAnswers(data),
-        };
-      }
-      case 'date': return { ...questionBase, type: 'date', pdf: questionField.pdf, long: questionField.format === 'line' || undefined, notBefore: questionField.notBefore };
+      case 'text': return {
+        ...questionBase, type: 'text', pdf: questionField.pdf, check: questionField.validate, suggest: questionField.suggestions, auto: questionField.autocomplete,
+        numeric: questionField.inputMode === 'numeric' || undefined, tel: questionField.inputMode === 'tel' || undefined, fills: compileFills(questionField.fills),
+      };
+      case 'date': return {
+        ...questionBase, type: 'date', pdf: questionField.pdf, long: questionField.format === 'line' || undefined, notBefore: questionField.notBefore, fills: compileFills(questionField.fills),
+      };
       case 'select': {
         const { options } = questionField;
         return isOptionGroupList(options)
@@ -118,7 +128,7 @@ export function compileFormSpec(
         const { text } = specField;
         return { key: specField.key, type: 'note', label: '', show, text: (data) => convertToText(evaluate(text, data)) };
       }
-      case 'quick': return { key: specField.key, type: 'quick', label: specField.label, show, set: createAnswerFiller(specField.set) };
+      case 'quick': return { key: specField.key, type: 'quick', label: specField.label, show, set: createAnswerFiller(specField.set, 'clear') };
       case 'text':
       case 'date':
       case 'select':
@@ -172,7 +182,7 @@ export function compileFormSpec(
 
 /**
  * Lists the mistakes in a form spec that its schema cannot see: keys used twice, reads of answers that do not exist,
- * answers that end up depending on themselves, answers filled in for questions that do not exist, and a number of last steps other than one.
+ * answers that end up depending on themselves, answers filled in for questions that do not exist, a number of last steps other than one, and steps other than the last without sections.
  * Empty when there are none.
  */
 export function findFormSpecProblems(
@@ -191,6 +201,9 @@ export function findFormSpecProblems(
   }
   const finalStepCount = formSpec.steps.filter((step) => step.final === true).length;
   if (finalStepCount !== 1) problems.push(`The form has ${finalStepCount} last steps (final: true) instead of one`);
+  for (const step of formSpec.steps) {
+    if (step.sections.length === 0 && step.final !== true) problems.push(`The step "${step.title}" has no sections, which only the last step can do`);
+  }
 
   // Headings, notes and buttons have keys but no answer, so there is nothing for `var` to read.
   const readableKeys = new Set([...specFields.filter(isQuestionField).map((questionField) => questionField.key), ...calculationNames]);
@@ -272,7 +285,7 @@ function listFilledKeys(
   switch (specField.type) {
     case 'text': return Object.keys(specField.fills ?? {});
     case 'quick': return Object.keys(specField.set);
-    case 'date': return specField.notBefore === undefined ? [] : [specField.notBefore];
+    case 'date': return [...Object.keys(specField.fills ?? {}), ...(specField.notBefore === undefined ? [] : [specField.notBefore])];
     case 'select':
     case 'choice':
     case 'multi':
@@ -379,7 +392,9 @@ function listExpressions(
         addExpression(`${fieldPlace}.required`, specField.required);
         addExpression(`${fieldPlace}.calculate.when`, specField.calculate?.when);
         addExpression(`${fieldPlace}.calculate.value`, specField.calculate?.value);
-        if (specField.type === 'text') for (const [answerKey, expression] of Object.entries(specField.fills ?? {})) addExpression(`${fieldPlace}.fills.${answerKey}`, expression);
+        if (specField.type === 'text' || specField.type === 'date') {
+          for (const [answerKey, expression] of Object.entries(specField.fills ?? {})) addExpression(`${fieldPlace}.fills.${answerKey}`, expression);
+        }
         for (const option of listSpecOptions(specField)) addExpression(`${fieldPlace}.options.${option.value}.show`, option.show);
       }
     }

@@ -1,0 +1,480 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul", "Cartea de identitate și talonul mașinii", "Actul care dovedește ce s-a întâmplat, de exemplu contractul de vânzare", "Dacă ați vândut-o: numele și adresa cumpărătorului"],
+  "fileName": { "cat": ["scoatere-din-evidenta-auto-", { "or": [{ "var": ["owner_name"] }, "declaratie"] }] },
+  "defaults": {},
+  "calculations": {
+    "buyerInBucharest": { "or": [{ "match": [{ "var": ["buyer_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["buyer_city"] }, "^\\s*bucure"] }] },
+    "ownerInBucharest": { "or": [{ "match": [{ "var": ["owner_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["owner_city"] }, "^\\s*bucure"] }] },
+    "proxyInBucharest": { "or": [{ "match": [{ "var": ["proxy_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["proxy_city"] }, "^\\s*bucure"] }] },
+    "requiredProof": {
+      "if": [
+        { "===": [{ "var": ["reason"] }, "sold"] },
+        "Actul de înstrăinare (de exemplu contractul de vânzare-cumpărare), în original și 4 copii",
+        { "===": [{ "var": ["reason"] }, "scrapped"] },
+        "Dovada dezmembrării, casării sau predării la o unitate specializată (certificatul de distrugere), sau dovada retragerii definitive din circulație, în original și copie",
+        { "===": [{ "var": ["reason"] }, "stolen"] },
+        "Dovada furtului, în original și copie",
+        { "===": [{ "var": ["reason"] }, "exported"] },
+        "Dovada scoaterii definitive din România, în original și copie",
+        null
+      ]
+    }
+  },
+  "steps": [
+    {
+      "group": "Ce s-a întâmplat",
+      "title": "De ce scoateți mașina din evidență?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "reason",
+              "label": "Ce s-a întâmplat cu ea?",
+              "required": true,
+              "options": [
+                { "value": "sold", "label": "Am vândut-o sau am donat-o", "hint": "Pe formular: „înstrăinare”" },
+                { "value": "scrapped", "label": "Am dat-o la dezmembrat", "hint": "Pe formular: „scoatere din funcțiune”" },
+                { "value": "stolen", "label": "Mi-a fost furată" },
+                { "value": "exported", "label": "Am scos-o definitiv din țară" },
+                { "value": "leasingEnded", "label": "Contractul de leasing s-a încheiat mai devreme" },
+                { "value": "moved", "label": "Mi-am schimbat domiciliul", "hint": "SPIT are și un formular separat pentru asta: „Cerere transfer auto”" }
+              ]
+            },
+            {
+              "type": "date",
+              "key": "since",
+              "label": "Când s-a întâmplat?",
+              "width": 3,
+              "required": true,
+              "fills": { "documentDate": { "if": [{ "===": [{ "var": ["reason"] }, "sold"] }, { "or": [{ "var": ["since"] }, ""] }, null] } },
+              "format": "line",
+              "pdf": "since"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Ce s-a întâmplat",
+      "title": "Cu ce act dovediți?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "note",
+              "key": "proof",
+              "text": {
+                "if": [
+                  { "===": [{ "var": ["reason"] }, "sold"] },
+                  "SPIT cere: actul de înstrăinare (de exemplu contractul de vânzare-cumpărare), în original și 4 copii.",
+                  { "===": [{ "var": ["reason"] }, "scrapped"] },
+                  "SPIT cere: dovada dezmembrării, casării sau predării la o unitate specializată (certificatul de distrugere), sau dovada retragerii definitive din circulație, în original și copie.",
+                  { "===": [{ "var": ["reason"] }, "stolen"] },
+                  "SPIT cere: dovada furtului, în original și copie.",
+                  { "===": [{ "var": ["reason"] }, "exported"] },
+                  "SPIT cere: dovada scoaterii definitive din România, în original și copie.",
+                  ""
+                ]
+              },
+              "show": { "filled": [{ "var": ["requiredProof"] }] }
+            },
+            { "type": "text", "key": "documentNumber", "label": "Numărul actului", "hint": "Lăsați gol dacă nu are număr.", "width": 3, "pdf": "document_number" },
+            { "type": "date", "key": "documentDate", "label": "Data actului", "width": 3, "required": true, "format": "line", "pdf": "document_date" },
+            { "type": "check", "key": "deregistered", "label": "Am și certificat de radiere" },
+            {
+              "type": "text",
+              "key": "deregistrationNumber",
+              "label": "Numărul certificatului de radiere",
+              "width": 3,
+              "show": { "var": ["deregistered"] },
+              "required": true,
+              "pdf": "deregistration_number"
+            },
+            {
+              "type": "date",
+              "key": "deregistrationDate",
+              "label": "Data certificatului de radiere",
+              "width": 3,
+              "show": { "var": ["deregistered"] },
+              "required": true,
+              "format": "line",
+              "pdf": "deregistration_date"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Mașina",
+      "title": "Despre ce vehicul este vorba?",
+      "intro": "Găsiți datele în cartea de identitate a vehiculului.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "kind",
+              "label": "Ce fel de vehicul este?",
+              "required": true,
+              "options": [{ "value": "motor", "label": "Mașină sau alt vehicul cu motor" }, { "value": "trailer", "label": "Remorcă" }]
+            },
+            { "type": "text", "key": "make", "label": "Marca", "hint": "Ex.: Dacia Logan", "width": 3, "required": true, "pdf": "make" },
+            {
+              "type": "date",
+              "key": "acquiredOn",
+              "label": "De când o aveați?",
+              "hint": "Data la care ați cumpărat-o sau ați primit-o",
+              "width": 3,
+              "required": true,
+              "format": "line",
+              "pdf": "acquired_on"
+            },
+            {
+              "type": "text",
+              "key": "chassisNumber",
+              "label": "Seria de șasiu",
+              "hint": "Se mai numește număr de identificare sau VIN. De obicei are 17 caractere.",
+              "required": true,
+              "pdf": "chassis_number"
+            },
+            { "type": "text", "key": "engineNumber", "label": "Seria motorului", "width": 3, "show": { "===": [{ "var": ["kind"] }, "motor"] }, "pdf": "engine_number" },
+            {
+              "type": "text",
+              "key": "engineCapacity",
+              "label": "Capacitatea cilindrică (cm³)",
+              "hint": "Ex.: 1461",
+              "width": 3,
+              "show": { "===": [{ "var": ["kind"] }, "motor"] },
+              "validate": "number",
+              "inputMode": "numeric",
+              "pdf": "engine_capacity"
+            },
+            {
+              "type": "text",
+              "key": "loadCapacity",
+              "label": "Capacitatea (tone)",
+              "hint": "Ex.: 0,75",
+              "width": 3,
+              "show": { "===": [{ "var": ["kind"] }, "trailer"] },
+              "required": true,
+              "validate": "number",
+              "pdf": "load_capacity"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Mașina",
+      "title": "Cine este noul proprietar?",
+      "show": { "===": [{ "var": ["reason"] }, "sold"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "buyer_name",
+              "label": "Numele și prenumele",
+              "hint": "Sau numele firmei",
+              "show": { "===": [{ "var": ["reason"] }, "sold"] },
+              "required": true,
+              "pdf": "buyer_name"
+            },
+            {
+              "type": "text",
+              "key": "buyer_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "===": [{ "var": ["reason"] }, "sold"] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
+            },
+            {
+              "type": "text",
+              "key": "buyer_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "===": [{ "var": ["reason"] }, "sold"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["reason"] }, "sold"] }, { "match": [{ "var": ["buyer_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }, "value": "București" },
+              "pdf": "buyer_city"
+            },
+            {
+              "type": "text",
+              "key": "buyer_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["reason"] }, "sold"] }, { "var": ["buyerInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "buyer_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "===": [{ "var": ["reason"] }, "sold"] },
+              "required": false,
+              "pdf": "buyer_street"
+            },
+            { "type": "text", "key": "buyer_number", "label": "Nr.", "width": 2, "show": { "===": [{ "var": ["reason"] }, "sold"] }, "pdf": "buyer_number" },
+            { "type": "text", "key": "buyer_building", "label": "Bloc", "width": 2, "show": { "===": [{ "var": ["reason"] }, "sold"] }, "pdf": "buyer_building" },
+            { "type": "text", "key": "buyer_entrance", "label": "Scara", "width": 2, "show": { "===": [{ "var": ["reason"] }, "sold"] }, "pdf": "buyer_entrance" },
+            { "type": "text", "key": "buyer_floor", "label": "Etaj", "width": 2, "show": { "===": [{ "var": ["reason"] }, "sold"] }, "pdf": "buyer_floor" },
+            { "type": "text", "key": "buyer_apartment", "label": "Apart.", "width": 2, "show": { "===": [{ "var": ["reason"] }, "sold"] }, "pdf": "buyer_apartment" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Cine sunteți?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "owner_name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name", "pdf": "owner_name" },
+            { "type": "text", "key": "owner_cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "owner_cnp" },
+            { "type": "text", "key": "owner_idSeries", "label": "Seria buletinului", "hint": "Ex.: KZ", "width": 3, "required": true, "pdf": "owner_id_series" },
+            { "type": "text", "key": "owner_idNumber", "label": "Numărul buletinului", "hint": "Ex.: 123456", "width": 3, "required": true, "pdf": "owner_id_number" },
+            { "type": "text", "key": "owner_phone", "label": "Telefon", "width": 3, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "owner_phone" },
+            { "type": "text", "key": "owner_email", "label": "E-mail", "width": 3, "validate": "email", "autocomplete": "email", "pdf": "owner_email" },
+            {
+              "type": "choice",
+              "key": "capacity",
+              "label": "Ce sunteți pentru acest vehicul?",
+              "show": { "!": [{ "var": ["represented"] }] },
+              "required": true,
+              "options": [{ "value": "owner", "label": "Proprietar" }, { "value": "coowner", "label": "Coproprietar" }, { "value": "heir", "label": "Moștenitor" }]
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "check",
+              "key": "represented",
+              "label": "Completez pentru altcineva, ca împuternicit",
+              "hint": "Scrieți aici și la adresă datele proprietarului. Pe ale dvs. le cerem separat, la final."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde locuiți?",
+      "intro": "Adresa din buletin. Dacă ați bifat că sunteți împuternicit, adresa proprietarului.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "owner_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "owner_county"
+            },
+            {
+              "type": "text",
+              "key": "owner_city",
+              "label": "Localitatea",
+              "hint": "Municipiul, orașul sau comuna",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "match": [{ "var": ["owner_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }, "value": "București" },
+              "pdf": "owner_city"
+            },
+            { "type": "text", "key": "owner_sector", "label": "Sectorul", "width": 3, "show": { "var": ["ownerInBucharest"] }, "required": true, "validate": "sector", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "owner_village",
+              "label": "Satul",
+              "hint": "Doar dacă locuiți într-o comună",
+              "show": { "and": [{ "var": ["owner_city"] }, { "!": [{ "var": ["ownerInBucharest"] }] }] }
+            },
+            {
+              "type": "text",
+              "key": "owner_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "required": false,
+              "autocomplete": "address-line1",
+              "pdf": "owner_street"
+            },
+            { "type": "text", "key": "owner_number", "label": "Nr.", "width": 2, "pdf": "owner_number" },
+            { "type": "text", "key": "owner_building", "label": "Bloc", "width": 2, "pdf": "owner_building" },
+            { "type": "text", "key": "owner_entrance", "label": "Scara", "width": 2, "pdf": "owner_entrance" },
+            { "type": "text", "key": "owner_floor", "label": "Etaj", "width": 2, "pdf": "owner_floor" },
+            { "type": "text", "key": "owner_apartment", "label": "Apart.", "width": 2, "pdf": "owner_apartment" },
+            { "type": "text", "key": "owner_postcode", "label": "Cod poștal", "width": 4, "inputMode": "numeric", "autocomplete": "postal-code", "pdf": "owner_postcode" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Împuternicitul",
+      "title": "Cine este împuternicitul?",
+      "show": { "var": ["represented"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "proxy_name", "label": "Numele și prenumele împuternicitului", "show": { "var": ["represented"] }, "required": true, "pdf": "proxy_name" },
+            {
+              "type": "text",
+              "key": "proxy_cnp",
+              "label": "CNP-ul împuternicitului",
+              "show": { "var": ["represented"] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "proxy_cnp"
+            },
+            { "type": "text", "key": "proxy_idSeries", "label": "Seria buletinului", "hint": "Ex.: KZ", "width": 3, "show": { "var": ["represented"] }, "required": true, "pdf": "proxy_id_series" },
+            {
+              "type": "text",
+              "key": "proxy_idNumber",
+              "label": "Numărul buletinului",
+              "hint": "Ex.: 123456",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "required": true,
+              "pdf": "proxy_id_number"
+            },
+            { "type": "text", "key": "proxy_phone", "label": "Telefon", "width": 3, "show": { "var": ["represented"] }, "validate": "phone", "inputMode": "tel", "pdf": "proxy_phone" },
+            { "type": "text", "key": "proxy_email", "label": "E-mail", "width": 3, "show": { "var": ["represented"] }, "validate": "email", "pdf": "proxy_email" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Împuternicitul",
+      "title": "Ce adresă are împuternicitul?",
+      "show": { "var": ["represented"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "proxy_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "proxy_county"
+            },
+            {
+              "type": "text",
+              "key": "proxy_city",
+              "label": "Localitatea",
+              "hint": "Municipiul, orașul sau comuna",
+              "width": 3,
+              "show": { "var": ["represented"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "var": ["represented"] }, { "match": [{ "var": ["proxy_county"] }, "^\\s*bucure[sșş]ti\\s*$"] }] }, "value": "București" },
+              "pdf": "proxy_city"
+            },
+            {
+              "type": "text",
+              "key": "proxy_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "var": ["represented"] }, { "var": ["proxyInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "proxy_village",
+              "label": "Satul",
+              "hint": "Doar dacă locuiți într-o comună",
+              "show": { "and": [{ "var": ["represented"] }, { "and": [{ "var": ["proxy_city"] }, { "!": [{ "var": ["proxyInBucharest"] }] }] }] }
+            },
+            {
+              "type": "text",
+              "key": "proxy_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "var": ["represented"] },
+              "required": false,
+              "pdf": "proxy_street"
+            },
+            { "type": "text", "key": "proxy_number", "label": "Nr.", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_number" },
+            { "type": "text", "key": "proxy_building", "label": "Bloc", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_building" },
+            { "type": "text", "key": "proxy_entrance", "label": "Scara", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_entrance" },
+            { "type": "text", "key": "proxy_floor", "label": "Etaj", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_floor" },
+            { "type": "text", "key": "proxy_apartment", "label": "Apart.", "width": 2, "show": { "var": ["represented"] }, "pdf": "proxy_apartment" },
+            { "type": "text", "key": "proxy_postcode", "label": "Cod poștal", "width": 4, "show": { "var": ["represented"] }, "inputMode": "numeric", "pdf": "proxy_postcode" }
+          ]
+        }
+      ]
+    },
+    { "group": "Gata", "title": "Descărcați declarația", "final": true, "sections": [] }
+  ],
+  "printed": [
+    { "pdf": "underline_sold", "value": { "if": [{ "===": [{ "var": ["reason"] }, "sold"] }, { "repeat": ["_", 7] }, null] } },
+    { "pdf": "underline_scrapped", "value": { "if": [{ "===": [{ "var": ["reason"] }, "scrapped"] }, { "repeat": ["_", 13] }, null] } },
+    { "pdf": "underline_stolen", "value": { "if": [{ "===": [{ "var": ["reason"] }, "stolen"] }, { "repeat": ["_", 5] }, null] } },
+    { "pdf": "underline_exported", "value": { "if": [{ "===": [{ "var": ["reason"] }, "exported"] }, { "repeat": ["_", 16] }, null] } },
+    { "pdf": "underline_leasing_ended", "value": { "if": [{ "===": [{ "var": ["reason"] }, "leasingEnded"] }, { "repeat": ["_", 31] }, null] } },
+    { "pdf": "underline_moved", "value": { "if": [{ "===": [{ "var": ["reason"] }, "moved"] }, { "repeat": ["_", 13] }, null] } },
+    {
+      "pdf": "buyer_county_or_sector",
+      "value": {
+        "if": [
+          { "===": [{ "var": ["reason"] }, "sold"] },
+          { "or": [{ "if": [{ "var": ["buyerInBucharest"] }, { "if": [{ "var": ["buyer_sector"] }, { "cat": ["Sector ", { "var": ["buyer_sector"] }] }, null] }, null] }, { "var": ["buyer_county"] }] },
+          null
+        ]
+      }
+    },
+    { "pdf": "underline_owner", "value": { "if": [{ "and": [{ "!": [{ "var": ["represented"] }] }, { "===": [{ "var": ["capacity"] }, "owner"] }] }, { "repeat": ["_", 6] }, null] } },
+    { "pdf": "underline_coowner", "value": { "if": [{ "and": [{ "!": [{ "var": ["represented"] }] }, { "===": [{ "var": ["capacity"] }, "coowner"] }] }, { "repeat": ["_", 8] }, null] } },
+    { "pdf": "underline_heir", "value": { "if": [{ "and": [{ "!": [{ "var": ["represented"] }] }, { "===": [{ "var": ["capacity"] }, "heir"] }] }, { "repeat": ["_", 7] }, null] } },
+    { "pdf": "underline_proxy", "value": { "if": [{ "var": ["represented"] }, { "repeat": ["_", 7] }, null] } },
+    {
+      "pdf": "owner_village_or_sector",
+      "value": { "if": [{ "var": ["ownerInBucharest"] }, { "if": [{ "var": ["owner_sector"] }, { "cat": ["Sector ", { "var": ["owner_sector"] }] }, null] }, { "var": ["owner_village"] }] }
+    },
+    {
+      "pdf": "proxy_village_or_sector",
+      "value": {
+        "if": [
+          { "var": ["represented"] },
+          { "if": [{ "var": ["proxyInBucharest"] }, { "if": [{ "var": ["proxy_sector"] }, { "cat": ["Sector ", { "var": ["proxy_sector"] }] }, null] }, { "var": ["proxy_village"] }] },
+          null
+        ]
+      }
+    }
+  ],
+  "attachments": [
+    { "text": { "or": [{ "var": ["requiredProof"] }, "Actul trecut în declarație"] } },
+    { "text": "Certificatul de atestare fiscală eliberat pentru vânzare, în copie. Nu este necesar dacă ați folosit contractul tipizat ITL-054", "when": { "===": [{ "var": ["reason"] }, "sold"] } },
+    { "text": "Certificatul de atestare fiscală al cumpărătorului, de la primăria localității în care are domiciliul", "when": { "===": [{ "var": ["reason"] }, "sold"] } },
+    { "text": "Certificatul de radiere", "when": { "var": ["deregistered"] } },
+    { "text": "Certificatul de moștenitor", "when": { "and": [{ "!": [{ "var": ["represented"] }] }, { "===": [{ "var": ["capacity"] }, "heir"] }] } },
+    { "text": "Cărțile de identitate ale proprietarilor" },
+    { "text": "Certificatul de căsătorie, dacă este cazul" },
+    { "text": "Cartea de identitate și certificatul de înmatriculare (talonul) ale vehiculului" },
+    { "text": "Împuternicirea și cartea de identitate a împuternicitului", "when": { "var": ["represented"] } }
+  ],
+  "after": [
+    { "text": "Tipăriți declarația și semnați-o. Variantele alese de dvs. sunt subliniate în text." },
+    { "text": "Pe fiecare copie atașată scrieți „Conform cu originalul” și semnați." },
+    { "text": "Depuneți-o la Serviciul Public de Impozite și Taxe (SPIT) Constanța, împreună cu documentele de mai jos. „Nr.” din colțul de sus rămâne gol." },
+    {
+      "text": "Nu mai aveți dovada dezmembrării? SPIT cere atunci o declarație pe propria răspundere despre cum s-a pierdut documentul. În acest caz mașina se scoate din evidență de la 1 ianuarie al anului următor și numai dacă impozitul pe ea este plătit integral.",
+      "when": { "===": [{ "var": ["reason"] }, "scrapped"] }
+    }
+  ],
+  "unused": ["registration_number", "registration_date", "company_name", "owner_country", "proxy_country", "signature"]
+}

@@ -4,10 +4,10 @@ import type { validators } from './validators';
 
 /**
  * How text worked out from the answers is written on the paper, when not in capitals as the paper's own lines are: like an answer with this check.
- * - `phone`: without spaces, dots, dashes or brackets, like a typed phone number
+ * - `phone`, `iban`: without the spaces, dots, dashes or brackets people type in them
  * - `email`: exactly as typed
  */
-export const writtenAsSchema = z.enum(['phone', 'email'] as const satisfies readonly (keyof typeof validators)[]);
+export const writtenAsSchema = z.enum(['phone', 'iban', 'email'] as const satisfies readonly (keyof typeof validators)[]);
 
 /** A measured place on the PDF (points, origin bottom-left). Measured by packages/importer. */
 export const textSpotSchema = z.strictObject({

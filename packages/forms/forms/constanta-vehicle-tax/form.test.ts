@@ -3,8 +3,11 @@ import { test } from 'vitest';
 import { getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { compareText } from '@formulare/engine/sorting';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('constanta-vehicle-tax'), 'the form constanta-vehicle-tax');
 
 const typical: Data = {
   vehicle1_kind: 'car', vehicle1_power: 'fuel', vehicle1_make: 'Dacia Logan', vehicle1_acquiredOn: '2026-03-01', vehicle1_chassis: 'UU1LSDAAH12345678',
