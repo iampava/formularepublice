@@ -16,6 +16,8 @@
     "src/**/*.tsx",
     "src/**/*.astro",
     "astro.config.ts",
+    "prisma.config.ts",
+    "scripts/**/*.ts",
     "test/**/*.ts"
   ]
 }

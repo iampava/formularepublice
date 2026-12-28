@@ -5,6 +5,7 @@ export const formsPath = '/formulare/';
 export const suggestFormPath = `${homePath}#propune`;
 export const privacyPath = '/confidentialitate/';
 export const aboutPath = '/despre-proiect/';
+export const suggestionsApiPath = '/api/suggestions';
 export const repository = 'https://github.com/iampava/formularepublice';
 export const getFormPath = (slug: string) => `${formsPath}${slug}/`;
 /** The last part of the path of the page where a form is filled in, apart from the page that describes it. */

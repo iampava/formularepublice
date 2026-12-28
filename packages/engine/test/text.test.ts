@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { convertToSlug, fillLines, removeDiacritics } from '../src/text';
+import { convertToSlug, fillLines } from '../src/text';
 
 test('long texts continue on the next line and never lose words', () => {
   assert.deepEqual(fillLines('aaa bbb ccc', [3, 7]), ['aaa', 'bbb ccc']);
@@ -9,8 +9,7 @@ test('long texts continue on the next line and never lose words', () => {
   assert.deepEqual(fillLines('', [3, 7]), ['', '']);
 });
 
-test('accents come off, so names compare and fit in plain-letter slugs', () => {
-  assert.equal(removeDiacritics('Încălzire Iași Țară Ștefan'), 'Incalzire Iasi Tara Stefan');
+test('slugs are plain letters, digits and dashes', () => {
   assert.equal(convertToSlug('Taxe locale (primărie)'), 'taxe-locale-primarie');
   assert.equal(convertToSlug('Iași'), 'iasi');
 });

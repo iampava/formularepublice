@@ -1,5 +1,5 @@
 // English draft names from the Romanian labels these forms keep repeating.
-import { removeDiacritics } from '@formulare/engine/text';
+import { removeDiacritics } from '@formulare/common/text';
 
 const WORDS: [RegExp, string][] = [
   [/^(numele? (si|\/) prenume|numele, prenume|nume, prenume)/, 'fullName'],
