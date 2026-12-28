@@ -2,9 +2,9 @@
 // except where `expressionSchema` lists a difference.
 import { spellAmount, writeAmountInFigures } from './amount-words';
 import { formatAmount, parseAmount } from './amounts';
+import { getBankFromIban } from './banks';
 import { getToday } from './dates';
 import { createMatchPattern, type Expression } from './form-spec';
-import { getBankFromIban } from './kit';
 import { fillLines } from './text';
 import { getBirthDateFromCnp, isCompanyTaxId, validateDate } from './validators';
 
@@ -170,6 +170,10 @@ export function evaluateExpression(
     const [dateOperand, monthsOperand] = expression.addMonths;
     return addMonthsToDate(evaluate(dateOperand), convertToNumber(evaluate(monthsOperand)));
   }
+  if ('addDays' in expression) {
+    const [dateOperand, daysOperand] = expression.addDays;
+    return addDaysToDate(evaluate(dateOperand), convertToNumber(evaluate(daysOperand)));
+  }
   if ('formatDate' in expression) {
     const [dateOperand, dateFormat] = expression.formatDate;
     const isoDate = evaluate(dateOperand);
@@ -236,7 +240,7 @@ export function evaluateExpression(
   }
   if ('bankFromIban' in expression) {
     const [ibanOperand] = expression.bankFromIban;
-    return getBankFromIban(convertToText(evaluate(ibanOperand)));
+    return getBankFromIban(convertToText(evaluate(ibanOperand))) ?? '';
   }
   const unhandledExpression = expression satisfies never;
   throw new Error(`Unhandled operation: ${JSON.stringify(unhandledExpression)}`);
@@ -362,6 +366,7 @@ function listOperands(
   if ('join' in operation) return inSameScope(operation.join);
   if ('today' in operation) return [];
   if ('addMonths' in operation) return inSameScope(operation.addMonths);
+  if ('addDays' in operation) return inSameScope(operation.addDays);
   if ('formatDate' in operation) {
     const [dateOperand] = operation.formatDate;
     return inSameScope([dateOperand]);
@@ -513,7 +518,30 @@ function addMonthsToDate(
   const firstOfMonth = new Date(Date.UTC(year, month - 1 + Math.trunc(months), 1));
   const lastDay = new Date(Date.UTC(firstOfMonth.getUTCFullYear(), firstOfMonth.getUTCMonth() + 1, 0)).getUTCDate();
   firstOfMonth.setUTCDate(Math.min(day, lastDay));
-  return firstOfMonth.toISOString().slice(0, 10);
+  return convertToIsoDate(firstOfMonth);
+}
+
+/** A date as "YYYY-MM-DD", or `null` when it is out of the years a date answer can have, as after adding a huge number of days. */
+function convertToIsoDate(
+  /** The date, at midnight UTC. */
+  date: Date,
+): string | null {
+  if (Number.isNaN(date.getTime())) return null;
+  const isoDate = date.toISOString().slice(0, 10);
+  return validateDate(isoDate) === '' ? isoDate : null;
+}
+
+/** An ISO date a number of days later (or earlier, when negative). */
+function addDaysToDate(
+  /** The ISO date. */
+  isoDate: ExpressionResult,
+  /** How many days to add. */
+  days: number | null,
+): string | null {
+  if (typeof isoDate !== 'string' || validateDate(isoDate) !== '' || days == null) return null;
+  const shiftedDate = new Date(`${isoDate}T00:00:00Z`);
+  shiftedDate.setUTCDate(shiftedDate.getUTCDate() + Math.trunc(days));
+  return convertToIsoDate(shiftedDate);
 }
 
 /** The regular expression of a `match` or `replace` pattern, built the first time it is needed. */

@@ -86,6 +86,17 @@ describe('evaluateExpression', () => {
     assert.equal(evaluateWithAnswers({ formatDate: [{ var: ['signedOn'] }, 'day'] }, { signedOn: '2026-03' }), null);
   });
 
+  test('addDays crosses months and years', () => {
+    assert.equal(evaluateWithAnswers({ addDays: ['2024-03-01', -1] }), '2024-02-29');
+    assert.equal(evaluateWithAnswers({ addDays: ['2026-12-31', 1] }), '2027-01-01');
+    assert.equal(evaluateWithAnswers({ addDays: ['2026-1', 1] }), null);
+    assert.equal(evaluateWithAnswers({ addDays: ['2026-12-31', { var: ['days'] }] }), null);
+    assert.equal(evaluateWithAnswers({ addDays: ['2026-12-31', 1.9] }), '2027-01-01');
+    // Out of the years a date can have: nothing, instead of a crash.
+    assert.equal(evaluateWithAnswers({ addDays: ['2026-12-31', 1e9] }), null);
+    assert.equal(evaluateWithAnswers({ addMonths: ['2026-12-31', 1e9] }), null);
+  });
+
   test('addMonths keeps the day, or the last day of a shorter month', () => {
     assert.equal(evaluateWithAnswers({ addMonths: ['2026-01-15', -1] }), '2025-12-15');
     assert.equal(evaluateWithAnswers({ addMonths: ['2026-03-31', -1] }), '2026-02-28');

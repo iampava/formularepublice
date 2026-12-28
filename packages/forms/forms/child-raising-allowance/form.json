@@ -1,0 +1,2489 @@
+{
+  "specVersion": 1,
+  "prepare": ["actul dvs. de identitate", "certificatul de naștere al copilului", "IBAN-ul, dacă vreți banii în cont", "actul de identitate al celuilalt părinte, dacă dă și el declarația"],
+  "fileName": { "join": [["cerere-indemnizatie", { "var": ["applicant_lastName"] }, { "var": ["applicant_firstName"] }], "-"] },
+  "defaults": {
+    "child1_idType": "CN",
+    "child1_relation": "parent",
+    "child2_idType": "CN",
+    "child2_relation": "parent",
+    "child3_idType": "CN",
+    "child3_relation": "parent",
+    "child4_idType": "CN",
+    "child4_relation": "parent",
+    "applicant_citizenship": "ro",
+    "applicant_idType": "CI",
+    "applicant_same": true,
+    "beneficiary_citizenship": "ro",
+    "beneficiary_idType": "CI",
+    "beneficiary_same": true,
+    "partner_citizenship": "ro",
+    "partner_idType": "CI",
+    "partner_sameAsApplicant": true,
+    "partner_same": true,
+    "childCount": "1",
+    "accountIsMine": true,
+    "signedOn": { "today": [] }
+  },
+  "calculations": {
+    "applicantIdInBucharest": { "or": [{ "match": [{ "var": ["applicantId_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["applicantId_city"] }, "^\\s*bucure"] }] },
+    "applicantHomeInBucharest": { "or": [{ "match": [{ "var": ["applicantHome_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["applicantHome_city"] }, "^\\s*bucure"] }] },
+    "beneficiaryIdInBucharest": { "or": [{ "match": [{ "var": ["beneficiaryId_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["beneficiaryId_city"] }, "^\\s*bucure"] }] },
+    "beneficiaryHomeInBucharest": { "or": [{ "match": [{ "var": ["beneficiaryHome_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["beneficiaryHome_city"] }, "^\\s*bucure"] }] },
+    "partnerIdInBucharest": { "or": [{ "match": [{ "var": ["partnerId_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["partnerId_city"] }, "^\\s*bucure"] }] },
+    "partnerHomeInBucharest": { "or": [{ "match": [{ "var": ["partnerHome_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["partnerHome_city"] }, "^\\s*bucure"] }] },
+    "isNotSelf": { "and": [{ "filled": [{ "var": ["applyingAs"] }] }, { "!": [{ "===": [{ "var": ["applyingAs"] }, "self"] }] }] },
+    "isCopiedToC": { "and": [{ "===": [{ "var": ["applyingAs"] }, "self"] }, { "var": ["copyToChapterC"] }] },
+    "child1Birth": { "if": [{ "match": [{ "var": ["child1_cnp"] }, "^[56]"] }, { "birthDateFromCnp": [{ "var": ["child1_cnp"] }] }, null] },
+    "child2Birth": { "if": [{ "match": [{ "var": ["child2_cnp"] }, "^[56]"] }, { "birthDateFromCnp": [{ "var": ["child2_cnp"] }] }, null] },
+    "child3Birth": { "if": [{ "match": [{ "var": ["child3_cnp"] }, "^[56]"] }, { "birthDateFromCnp": [{ "var": ["child3_cnp"] }] }, null] },
+    "child4Birth": { "if": [{ "match": [{ "var": ["child4_cnp"] }, "^[56]"] }, { "birthDateFromCnp": [{ "var": ["child4_cnp"] }] }, null] },
+    "newestBirthTo2": {
+      "if": [{ "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] }, { ">": [{ "var": ["child2Birth"] }, { "var": ["child1Birth"] }] }] }, { "var": ["child2Birth"] }, { "var": ["child1Birth"] }]
+    },
+    "newestBirthTo3": {
+      "if": [
+        { "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] }, { ">": [{ "var": ["child3Birth"] }, { "var": ["newestBirthTo2"] }] }] },
+        { "var": ["child3Birth"] },
+        { "var": ["newestBirthTo2"] }
+      ]
+    },
+    "newestBirthTo4": {
+      "if": [
+        { "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] }, { ">": [{ "var": ["child4Birth"] }, { "var": ["newestBirthTo3"] }] }] },
+        { "var": ["child4Birth"] },
+        { "var": ["newestBirthTo3"] }
+      ]
+    },
+    "birthDate": {
+      "if": [
+        {
+          "and": [
+            { "if": [true, { "filled": [{ "var": ["child1Birth"] }] }, true] },
+            { "if": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] }, { "filled": [{ "var": ["child2Birth"] }] }, true] },
+            { "if": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] }, { "filled": [{ "var": ["child3Birth"] }] }, true] },
+            { "if": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] }, { "filled": [{ "var": ["child4Birth"] }] }, true] }
+          ]
+        },
+        { "var": ["newestBirthTo4"] },
+        null
+      ]
+    },
+    "dayBeforeBirth": { "addDays": [{ "var": ["birthDate"] }, -1] },
+    "oneYearBefore": { "addDays": [{ "addMonths": [{ "var": ["dayBeforeBirth"] }, -12] }, 1] },
+    "twoYearsBefore": { "addDays": [{ "addMonths": [{ "var": ["dayBeforeBirth"] }, -24] }, 1] }
+  },
+  "steps": [
+    {
+      "group": "Despre dvs.",
+      "title": "Pentru cine depuneți cererea?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "applyingAs",
+              "label": "Depun cererea",
+              "required": true,
+              "options": [
+                { "value": "self", "label": "Pentru mine", "hint": "Eu voi primi indemnizația. Formularul spune „persoană îndreptățită”.", "tick": "Check Box5" },
+                { "value": "representative", "label": "Pentru altcineva, ca reprezentant legal", "tick": "Check Box6" },
+                { "value": "proxy", "label": "Pentru altcineva, ca mandatar", "hint": "Am împuternicire să depun cererea.", "tick": "Check Box7" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Cum vă numiți?",
+      "intro": "Exact ca în buletin.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "applicant_lastName",
+              "label": "Nume",
+              "width": 3,
+              "required": true,
+              "autocomplete": "family-name",
+              "fills": {
+                "child1_lastName": { "if": [{ "===": [{ "var": ["applyingAs"] }, "self"] }, { "or": [{ "var": ["applicant_lastName"] }, ""] }, null] },
+                "child2_lastName": { "if": [{ "===": [{ "var": ["applyingAs"] }, "self"] }, { "or": [{ "var": ["applicant_lastName"] }, ""] }, null] },
+                "child3_lastName": { "if": [{ "===": [{ "var": ["applyingAs"] }, "self"] }, { "or": [{ "var": ["applicant_lastName"] }, ""] }, null] },
+                "child4_lastName": { "if": [{ "===": [{ "var": ["applyingAs"] }, "self"] }, { "or": [{ "var": ["applicant_lastName"] }, ""] }, null] }
+              },
+              "pdf": "Text1"
+            },
+            { "type": "text", "key": "applicant_firstName", "label": "Prenume", "width": 3, "required": true, "autocomplete": "given-name", "pdf": "Text2" },
+            {
+              "type": "choice",
+              "key": "applicant_citizenship",
+              "label": "Cetățenie",
+              "required": true,
+              "options": [{ "value": "ro", "label": "Română", "tick": "Check Box1" }, { "value": "other", "label": "Altă țară", "tick": "Check Box2" }]
+            },
+            { "type": "text", "key": "applicant_country", "label": "Țara", "show": { "===": [{ "var": ["applicant_citizenship"] }, "other"] }, "required": true, "pdf": "applicant_country_line" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Datele din buletin",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "applicant_cnp",
+              "label": "CNP",
+              "required": { "!==": [{ "var": ["applicant_citizenship"] }, "other"] },
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "Text3"
+            },
+            {
+              "type": "select",
+              "key": "applicant_idType",
+              "label": "Tipul actului",
+              "required": true,
+              "pdf": "Text4",
+              "options": [
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" },
+                    { "value": "P", "label": "P – pașaport" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [
+                    { "value": "PST", "label": "PST – permis de ședere temporară" },
+                    { "value": "PSTL", "label": "PSTL – permis de ședere pe termen lung" },
+                    { "value": "DI", "label": "DI – document de identitate" },
+                    { "value": "CR", "label": "CR – carte de rezidență" },
+                    { "value": "CRP", "label": "CRP – carte de rezidență permanentă" }
+                  ]
+                }
+              ]
+            },
+            { "type": "text", "key": "applicant_idSeries", "label": "Seria", "hint": "Ex.: MZ", "width": 2, "required": { "in": [{ "var": ["applicant_idType"] }, ["CI", "BI"]] }, "pdf": "Text5" },
+            { "type": "text", "key": "applicant_idNumber", "label": "Numărul", "hint": "Ex.: 123456", "width": 4, "required": true, "pdf": "Text6" },
+            { "type": "text", "key": "applicant_issuedBy", "label": "Emis de", "hint": "Ex.: SPCLEP Iași", "width": 3, "required": true, "pdf": "Text7" },
+            { "type": "date", "key": "applicant_issuedOn", "label": "Data emiterii", "hint": "Pe buletin: prima dată de la „Valabilitate”", "width": 3, "required": true, "pdf": "Text8" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Unde locuiți?",
+      "intro": "Adresa din buletin.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "applicantId_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "Text16"
+            },
+            { "type": "text", "key": "applicantId_city", "label": "Localitatea", "width": 3, "required": true, "pdf": "Text15" },
+            {
+              "type": "text",
+              "key": "applicantId_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "var": ["applicantIdInBucharest"] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "Text14"
+            },
+            { "type": "text", "key": "applicantId_street", "label": "Strada", "width": 4, "required": true, "autocomplete": "address-line1", "pdf": "Text9" },
+            { "type": "text", "key": "applicantId_number", "label": "Nr.", "width": 2, "pdf": "Text10" },
+            { "type": "text", "key": "applicantId_building", "label": "Bloc", "width": 2, "pdf": "Text11" },
+            { "type": "text", "key": "applicantId_entrance", "label": "Scara", "width": 2, "pdf": "Text12" },
+            { "type": "text", "key": "applicantId_apartment", "label": "Apart.", "width": 2, "pdf": "Text13" },
+            { "type": "check", "key": "applicant_same", "label": "Locuiesc și primesc corespondența la această adresă" }
+          ]
+        },
+        {
+          "title": "Adresa la care locuiți sau primiți corespondența",
+          "fields": [
+            {
+              "type": "text",
+              "key": "applicantHome_county",
+              "label": "Județul",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "var": ["applicant_same"] }, "value": { "var": ["applicantId_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "Text153"
+            },
+            {
+              "type": "text",
+              "key": "applicantHome_city",
+              "label": "Localitatea",
+              "width": 3,
+              "required": true,
+              "calculate": { "when": { "var": ["applicant_same"] }, "value": { "var": ["applicantId_city"] } },
+              "pdf": "Text152"
+            },
+            {
+              "type": "text",
+              "key": "applicantHome_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "var": ["applicantHomeInBucharest"] },
+              "required": true,
+              "calculate": { "when": { "var": ["applicant_same"] }, "value": { "var": ["applicantId_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "Text24"
+            },
+            {
+              "type": "text",
+              "key": "applicantHome_street",
+              "label": "Strada",
+              "width": 4,
+              "required": true,
+              "calculate": { "when": { "var": ["applicant_same"] }, "value": { "var": ["applicantId_street"] } },
+              "pdf": "Text19"
+            },
+            {
+              "type": "text",
+              "key": "applicantHome_number",
+              "label": "Nr.",
+              "width": 2,
+              "calculate": { "when": { "var": ["applicant_same"] }, "value": { "var": ["applicantId_number"] } },
+              "pdf": "Text20"
+            },
+            {
+              "type": "text",
+              "key": "applicantHome_building",
+              "label": "Bloc",
+              "width": 2,
+              "calculate": { "when": { "var": ["applicant_same"] }, "value": { "var": ["applicantId_building"] } },
+              "pdf": "Text21"
+            },
+            {
+              "type": "text",
+              "key": "applicantHome_entrance",
+              "label": "Scara",
+              "width": 2,
+              "calculate": { "when": { "var": ["applicant_same"] }, "value": { "var": ["applicantId_entrance"] } },
+              "pdf": "Text22"
+            },
+            {
+              "type": "text",
+              "key": "applicantHome_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "calculate": { "when": { "var": ["applicant_same"] }, "value": { "var": ["applicantId_apartment"] } },
+              "pdf": "Text23"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Despre dvs.",
+      "title": "Cum vă putem contacta?",
+      "intro": "Instituția vă caută aici dacă lipsește ceva din dosar.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "applicant_mobile", "label": "Telefon mobil", "required": true, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "Text26" },
+            { "type": "text", "key": "applicant_email", "label": "E-mail", "validate": "email", "autocomplete": "email", "pdf": "Text28" },
+            { "type": "check", "key": "applicant_morePhones", "label": "Am și telefon fix sau fax" },
+            { "type": "text", "key": "applicant_landline", "label": "Telefon fix", "width": 3, "show": { "var": ["applicant_morePhones"] }, "validate": "phone", "inputMode": "tel", "pdf": "Text25" },
+            { "type": "text", "key": "applicant_fax", "label": "Fax", "width": 3, "show": { "var": ["applicant_morePhones"] }, "validate": "phone", "inputMode": "tel", "pdf": "Text27" },
+            {
+              "type": "choice",
+              "key": "applicant_abroad",
+              "label": "Locuiți de obicei în afara României?",
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": {
+                "when": { "!": [{ "var": ["isNotSelf"] }] },
+                "value": { "if": [{ ">": [{ "count": [{ "var": ["rare"] }] }, 0] }, { "if": [{ "in": ["livesAbroad", { "var": ["rare"] }] }, "yes", "no"] }, null] }
+              },
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box3" }, { "value": "yes", "label": "Da", "tick": "Check Box4" }]
+            },
+            {
+              "type": "heading",
+              "key": "applicantAway_abroadHeading",
+              "label": "Locuința din străinătate",
+              "show": { "and": [{ "var": ["isNotSelf"] }, { "===": [{ "var": ["applicant_abroad"] }, "yes"] }] }
+            },
+            {
+              "type": "text",
+              "key": "applicantAway_abroadCity",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "and": [{ "var": ["isNotSelf"] }, { "===": [{ "var": ["applicant_abroad"] }, "yes"] }] },
+              "required": true
+            },
+            {
+              "type": "text",
+              "key": "applicantAway_abroadCountry",
+              "label": "Țara",
+              "width": 3,
+              "show": { "and": [{ "var": ["isNotSelf"] }, { "===": [{ "var": ["applicant_abroad"] }, "yes"] }] },
+              "required": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoana reprezentată",
+      "title": "Cum se numește persoana pe care o reprezentați?",
+      "intro": "Persoana care va primi indemnizația, exact ca în actul de identitate.",
+      "show": { "var": ["isNotSelf"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "beneficiary_lastName",
+              "label": "Nume",
+              "width": 3,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_lastName"] } },
+              "pdf": "Text29"
+            },
+            {
+              "type": "text",
+              "key": "beneficiary_firstName",
+              "label": "Prenume",
+              "width": 3,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_firstName"] } },
+              "pdf": "Text30"
+            },
+            {
+              "type": "choice",
+              "key": "beneficiary_citizenship",
+              "label": "Cetățenie",
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_citizenship"] } },
+              "options": [{ "value": "ro", "label": "Română", "tick": "Check Box8" }, { "value": "other", "label": "Altă țară", "tick": "Check Box9" }]
+            },
+            {
+              "type": "text",
+              "key": "beneficiary_country",
+              "label": "Țara",
+              "show": { "and": [{ "var": ["isNotSelf"] }, { "===": [{ "var": ["beneficiary_citizenship"] }, "other"] }] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_country"] } },
+              "pdf": "Text31"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoana reprezentată",
+      "title": "Actul ei de identitate",
+      "show": { "var": ["isNotSelf"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "beneficiary_cnp",
+              "label": "CNP",
+              "show": { "var": ["isNotSelf"] },
+              "required": { "!==": [{ "var": ["beneficiary_citizenship"] }, "other"] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_cnp"] } },
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "Text32"
+            },
+            {
+              "type": "select",
+              "key": "beneficiary_idType",
+              "label": "Tipul actului",
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_idType"] } },
+              "pdf": "Text33",
+              "options": [
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" },
+                    { "value": "P", "label": "P – pașaport" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [
+                    { "value": "PST", "label": "PST – permis de ședere temporară" },
+                    { "value": "PSTL", "label": "PSTL – permis de ședere pe termen lung" },
+                    { "value": "DI", "label": "DI – document de identitate" },
+                    { "value": "CR", "label": "CR – carte de rezidență" },
+                    { "value": "CRP", "label": "CRP – carte de rezidență permanentă" }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "beneficiary_idSeries",
+              "label": "Seria",
+              "hint": "Ex.: MZ",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "required": { "in": [{ "var": ["beneficiary_idType"] }, ["CI", "BI"]] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_idSeries"] } },
+              "pdf": "Text34"
+            },
+            {
+              "type": "text",
+              "key": "beneficiary_idNumber",
+              "label": "Numărul",
+              "hint": "Ex.: 123456",
+              "width": 4,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_idNumber"] } },
+              "pdf": "Text35"
+            },
+            {
+              "type": "text",
+              "key": "beneficiary_issuedBy",
+              "label": "Emis de",
+              "hint": "Ex.: SPCLEP Iași",
+              "width": 3,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_issuedBy"] } },
+              "pdf": "Text36"
+            },
+            {
+              "type": "date",
+              "key": "beneficiary_issuedOn",
+              "label": "Data emiterii",
+              "hint": "Pe buletin: prima dată de la „Valabilitate”",
+              "width": 3,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_issuedOn"] } },
+              "pdf": "Text37"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoana reprezentată",
+      "title": "Unde locuiește?",
+      "intro": "Adresa din actul de identitate.",
+      "show": { "var": ["isNotSelf"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "beneficiaryId_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicantId_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "Text45"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryId_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicantId_city"] } },
+              "pdf": "Text44"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryId_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiaryIdInBucharest"] }] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicantId_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "Text43"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryId_street",
+              "label": "Strada",
+              "width": 4,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicantId_street"] } },
+              "pdf": "Text38"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryId_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicantId_number"] } },
+              "pdf": "Text39"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryId_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicantId_building"] } },
+              "pdf": "Text40"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryId_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicantId_entrance"] } },
+              "pdf": "Text41"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryId_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicantId_apartment"] } },
+              "pdf": "Text42"
+            },
+            { "type": "check", "key": "beneficiary_same", "label": "Locuiește și primește corespondența la această adresă", "show": { "var": ["isNotSelf"] } }
+          ]
+        },
+        {
+          "title": "Adresa la care locuiește sau primește corespondența",
+          "fields": [
+            {
+              "type": "text",
+              "key": "beneficiaryHome_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": {
+                "when": { "or": [{ "var": ["isCopiedToC"] }, { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_same"] }] }] },
+                "value": { "if": [{ "var": ["isCopiedToC"] }, { "var": ["applicantHome_county"] }, { "var": ["beneficiaryId_county"] }] }
+              },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "Text55"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryHome_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": {
+                "when": { "or": [{ "var": ["isCopiedToC"] }, { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_same"] }] }] },
+                "value": { "if": [{ "var": ["isCopiedToC"] }, { "var": ["applicantHome_city"] }, { "var": ["beneficiaryId_city"] }] }
+              },
+              "pdf": "Text54"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryHome_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiaryHomeInBucharest"] }] },
+              "required": true,
+              "calculate": {
+                "when": { "or": [{ "var": ["isCopiedToC"] }, { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_same"] }] }] },
+                "value": { "if": [{ "var": ["isCopiedToC"] }, { "var": ["applicantHome_sector"] }, { "var": ["beneficiaryId_sector"] }] }
+              },
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "Text53"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryHome_street",
+              "label": "Strada",
+              "width": 4,
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": {
+                "when": { "or": [{ "var": ["isCopiedToC"] }, { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_same"] }] }] },
+                "value": { "if": [{ "var": ["isCopiedToC"] }, { "var": ["applicantHome_street"] }, { "var": ["beneficiaryId_street"] }] }
+              },
+              "pdf": "Text48"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryHome_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "calculate": {
+                "when": { "or": [{ "var": ["isCopiedToC"] }, { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_same"] }] }] },
+                "value": { "if": [{ "var": ["isCopiedToC"] }, { "var": ["applicantHome_number"] }, { "var": ["beneficiaryId_number"] }] }
+              },
+              "pdf": "Text49"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryHome_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "calculate": {
+                "when": { "or": [{ "var": ["isCopiedToC"] }, { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_same"] }] }] },
+                "value": { "if": [{ "var": ["isCopiedToC"] }, { "var": ["applicantHome_building"] }, { "var": ["beneficiaryId_building"] }] }
+              },
+              "pdf": "Text50"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryHome_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "calculate": {
+                "when": { "or": [{ "var": ["isCopiedToC"] }, { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_same"] }] }] },
+                "value": { "if": [{ "var": ["isCopiedToC"] }, { "var": ["applicantHome_entrance"] }, { "var": ["beneficiaryId_entrance"] }] }
+              },
+              "pdf": "Text51"
+            },
+            {
+              "type": "text",
+              "key": "beneficiaryHome_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "var": ["isNotSelf"] },
+              "calculate": {
+                "when": { "or": [{ "var": ["isCopiedToC"] }, { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_same"] }] }] },
+                "value": { "if": [{ "var": ["isCopiedToC"] }, { "var": ["applicantHome_apartment"] }, { "var": ["beneficiaryId_apartment"] }] }
+              },
+              "pdf": "Text52"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoana reprezentată",
+      "title": "Contact și studii",
+      "show": { "var": ["isNotSelf"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "beneficiary_mobile",
+              "label": "Telefon mobil",
+              "show": { "var": ["isNotSelf"] },
+              "required": false,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_mobile"] } },
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "Text57"
+            },
+            {
+              "type": "text",
+              "key": "beneficiary_email",
+              "label": "E-mail",
+              "show": { "var": ["isNotSelf"] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_email"] } },
+              "validate": "email",
+              "pdf": "Text59"
+            },
+            {
+              "type": "check",
+              "key": "beneficiary_morePhones",
+              "label": "Am și telefon fix sau fax",
+              "show": { "var": ["isNotSelf"] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_morePhones"] } }
+            },
+            {
+              "type": "text",
+              "key": "beneficiary_landline",
+              "label": "Telefon fix",
+              "width": 3,
+              "show": { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_morePhones"] }] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_landline"] } },
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "Text56"
+            },
+            {
+              "type": "text",
+              "key": "beneficiary_fax",
+              "label": "Fax",
+              "width": 3,
+              "show": { "and": [{ "var": ["isNotSelf"] }, { "var": ["beneficiary_morePhones"] }] },
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["applicant_fax"] } },
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "Text58"
+            },
+            {
+              "type": "choice",
+              "key": "education",
+              "label": "Ultimele studii absolvite",
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["education_copy"] } },
+              "options": [
+                { "value": "Fără studii", "label": "Fără studii", "tick": "Check Box12" },
+                { "value": "Generale", "label": "Generale", "tick": "Check Box13" },
+                { "value": "Medii", "label": "Medii", "tick": "Check Box14" },
+                { "value": "Superioare", "label": "Superioare", "tick": "Check Box15" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "beneficiary_disability",
+              "label": "Este persoană cu dizabilitate?",
+              "show": { "var": ["isNotSelf"] },
+              "required": true,
+              "calculate": { "when": { "var": ["isCopiedToC"] }, "value": { "var": ["disability_copy"] } },
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box16" }, { "value": "yes", "label": "Da", "tick": "Check Box17" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Ce doriți să cereți?",
+      "intro": "Puteți alege mai multe.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "benefits",
+              "label": "Cer",
+              "required": true,
+              "options": [
+                { "value": "until2", "label": "Indemnizația de creștere a copilului, până la 2 ani", "tick": "Check Box41" },
+                { "value": "stateAllowance", "label": "Alocația de stat pentru copii", "hint": "Se poate cere odată cu indemnizația, în aceeași cerere.", "tick": "Check Box48" },
+                { "value": "insertion", "label": "Stimulentul de inserție", "tick": "Check Box43" },
+                { "value": "until3", "label": "Indemnizația de creștere, până la 3 ani", "hint": "Pentru copilul cu dizabilitate.", "tick": "Check Box42" },
+                { "value": "monthly3to7", "label": "Indemnizația lunară, între 3 și 7 ani", "hint": "Pentru copilul cu dizabilitate.", "tick": "Check Box44" },
+                { "value": "reducedHours", "label": "Indemnizația lunară pentru program de lucru redus", "tick": "Check Box45" },
+                { "value": "support0to3", "label": "Sprijinul lunar pentru îngrijire, 0 – 3(2) ani", "tick": "Check Box46" },
+                { "value": "support3to7", "label": "Sprijinul lunar pentru îngrijire, 3(2) – 7 ani", "tick": "Check Box47" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "childCount",
+              "label": "Pentru câți copii?",
+              "required": true,
+              "options": [{ "value": "1", "label": "1" }, { "value": "2", "label": "2" }, { "value": "3", "label": "3" }, { "value": "4", "label": "4" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Datele copilului",
+      "intro": "Le găsiți în certificatul de naștere.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "child1_lastName", "label": "Nume", "width": 3, "required": true, "pdf": "Text71" },
+            { "type": "text", "key": "child1_firstName", "label": "Prenume", "width": 3, "required": true, "pdf": "Text72" },
+            { "type": "text", "key": "child1_cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "Text73" },
+            {
+              "type": "select",
+              "key": "child1_idType",
+              "label": "Tipul actului",
+              "required": true,
+              "pdf": "Text74",
+              "options": [
+                { "label": "Cel mai des", "options": [{ "value": "CN", "label": "CN – certificat de naștere" }] },
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" },
+                    { "value": "P", "label": "P – pașaport" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [
+                    { "value": "PST", "label": "PST – permis de ședere temporară" },
+                    { "value": "PSTL", "label": "PSTL – permis de ședere pe termen lung" },
+                    { "value": "DI", "label": "DI – document de identitate" },
+                    { "value": "CR", "label": "CR – carte de rezidență" },
+                    { "value": "CRP", "label": "CRP – carte de rezidență permanentă" }
+                  ]
+                }
+              ]
+            },
+            { "type": "text", "key": "child1_idSeries", "label": "Seria", "width": 2, "pdf": "Text75" },
+            { "type": "text", "key": "child1_idNumber", "label": "Numărul", "width": 4, "required": true, "pdf": "Text76" },
+            {
+              "type": "select",
+              "key": "child1_relation",
+              "label": "Persoana care cere dreptul este",
+              "required": true,
+              "options": [
+                { "value": "parent", "label": "Părinte", "tick": "Check Box49" },
+                { "value": "adoptive", "label": "Părinte adoptiv", "tick": "Check Box53" },
+                { "value": "guardian", "label": "Tutore", "tick": "Check Box51" },
+                { "value": "custody", "label": "Persoană care are copilul în încredințare", "tick": "Check Box50" },
+                { "value": "placement", "label": "Persoană care are copilul în plasament", "tick": "Check Box52" },
+                { "value": "emergencyPlacement", "label": "Persoană care are copilul în plasament în regim de urgență", "tick": "Check Box54" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "child1_disability",
+              "label": "Copilul are certificat de handicap?",
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box55" }, { "value": "yes", "label": "Da", "tick": "Check Box56" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Datele copilului 2",
+      "intro": "Le găsiți în certificatul de naștere.",
+      "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "child2_lastName", "label": "Nume", "width": 3, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] }, "required": true, "pdf": "Text77" },
+            { "type": "text", "key": "child2_firstName", "label": "Prenume", "width": 3, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] }, "required": true, "pdf": "Text78" },
+            {
+              "type": "text",
+              "key": "child2_cnp",
+              "label": "CNP",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "Text79"
+            },
+            {
+              "type": "select",
+              "key": "child2_idType",
+              "label": "Tipul actului",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] },
+              "required": true,
+              "pdf": "Text80",
+              "options": [
+                { "label": "Cel mai des", "options": [{ "value": "CN", "label": "CN – certificat de naștere" }] },
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" },
+                    { "value": "P", "label": "P – pașaport" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [
+                    { "value": "PST", "label": "PST – permis de ședere temporară" },
+                    { "value": "PSTL", "label": "PSTL – permis de ședere pe termen lung" },
+                    { "value": "DI", "label": "DI – document de identitate" },
+                    { "value": "CR", "label": "CR – carte de rezidență" },
+                    { "value": "CRP", "label": "CRP – carte de rezidență permanentă" }
+                  ]
+                }
+              ]
+            },
+            { "type": "text", "key": "child2_idSeries", "label": "Seria", "width": 2, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] }, "pdf": "Text81" },
+            { "type": "text", "key": "child2_idNumber", "label": "Numărul", "width": 4, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] }, "required": true, "pdf": "Text82" },
+            {
+              "type": "select",
+              "key": "child2_relation",
+              "label": "Persoana care cere dreptul este",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] },
+              "required": true,
+              "options": [
+                { "value": "parent", "label": "Părinte", "tick": "Check Box57" },
+                { "value": "adoptive", "label": "Părinte adoptiv", "tick": "Check Box61" },
+                { "value": "guardian", "label": "Tutore", "tick": "Check Box59" },
+                { "value": "custody", "label": "Persoană care are copilul în încredințare", "tick": "Check Box58" },
+                { "value": "placement", "label": "Persoană care are copilul în plasament", "tick": "Check Box60" },
+                { "value": "emergencyPlacement", "label": "Persoană care are copilul în plasament în regim de urgență", "tick": "Check Box62" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "child2_disability",
+              "label": "Copilul are certificat de handicap?",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box63" }, { "value": "yes", "label": "Da", "tick": "Check Box64" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Datele copilului 3",
+      "intro": "Le găsiți în certificatul de naștere.",
+      "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "child3_lastName", "label": "Nume", "width": 3, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] }, "required": true, "pdf": "Text83" },
+            { "type": "text", "key": "child3_firstName", "label": "Prenume", "width": 3, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] }, "required": true, "pdf": "Text84" },
+            {
+              "type": "text",
+              "key": "child3_cnp",
+              "label": "CNP",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "Text85"
+            },
+            {
+              "type": "select",
+              "key": "child3_idType",
+              "label": "Tipul actului",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] },
+              "required": true,
+              "pdf": "Text86",
+              "options": [
+                { "label": "Cel mai des", "options": [{ "value": "CN", "label": "CN – certificat de naștere" }] },
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" },
+                    { "value": "P", "label": "P – pașaport" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [
+                    { "value": "PST", "label": "PST – permis de ședere temporară" },
+                    { "value": "PSTL", "label": "PSTL – permis de ședere pe termen lung" },
+                    { "value": "DI", "label": "DI – document de identitate" },
+                    { "value": "CR", "label": "CR – carte de rezidență" },
+                    { "value": "CRP", "label": "CRP – carte de rezidență permanentă" }
+                  ]
+                }
+              ]
+            },
+            { "type": "text", "key": "child3_idSeries", "label": "Seria", "width": 2, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] }, "pdf": "Text87" },
+            { "type": "text", "key": "child3_idNumber", "label": "Numărul", "width": 4, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] }, "required": true, "pdf": "Text88" },
+            {
+              "type": "select",
+              "key": "child3_relation",
+              "label": "Persoana care cere dreptul este",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] },
+              "required": true,
+              "options": [
+                { "value": "parent", "label": "Părinte", "tick": "Check Box65" },
+                { "value": "adoptive", "label": "Părinte adoptiv", "tick": "Check Box69" },
+                { "value": "guardian", "label": "Tutore", "tick": "Check Box67" },
+                { "value": "custody", "label": "Persoană care are copilul în încredințare", "tick": "Check Box66" },
+                { "value": "placement", "label": "Persoană care are copilul în plasament", "tick": "Check Box68" },
+                { "value": "emergencyPlacement", "label": "Persoană care are copilul în plasament în regim de urgență", "tick": "Check Box70" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "child3_disability",
+              "label": "Copilul are certificat de handicap?",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box71" }, { "value": "yes", "label": "Da", "tick": "Check Box72" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Copilul",
+      "title": "Datele copilului 4",
+      "intro": "Le găsiți în certificatul de naștere.",
+      "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "child4_lastName", "label": "Nume", "width": 3, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] }, "required": true, "pdf": "Text89" },
+            { "type": "text", "key": "child4_firstName", "label": "Prenume", "width": 3, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] }, "required": true, "pdf": "Text90" },
+            {
+              "type": "text",
+              "key": "child4_cnp",
+              "label": "CNP",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] },
+              "required": true,
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "Text91"
+            },
+            {
+              "type": "select",
+              "key": "child4_idType",
+              "label": "Tipul actului",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] },
+              "required": true,
+              "pdf": "Text92",
+              "options": [
+                { "label": "Cel mai des", "options": [{ "value": "CN", "label": "CN – certificat de naștere" }] },
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" },
+                    { "value": "P", "label": "P – pașaport" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [
+                    { "value": "PST", "label": "PST – permis de ședere temporară" },
+                    { "value": "PSTL", "label": "PSTL – permis de ședere pe termen lung" },
+                    { "value": "DI", "label": "DI – document de identitate" },
+                    { "value": "CR", "label": "CR – carte de rezidență" },
+                    { "value": "CRP", "label": "CRP – carte de rezidență permanentă" }
+                  ]
+                }
+              ]
+            },
+            { "type": "text", "key": "child4_idSeries", "label": "Seria", "width": 2, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] }, "pdf": "Text93" },
+            { "type": "text", "key": "child4_idNumber", "label": "Numărul", "width": 4, "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] }, "required": true, "pdf": "Text94" },
+            {
+              "type": "select",
+              "key": "child4_relation",
+              "label": "Persoana care cere dreptul este",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] },
+              "required": true,
+              "options": [
+                { "value": "parent", "label": "Părinte", "tick": "Check Box73" },
+                { "value": "adoptive", "label": "Părinte adoptiv", "tick": "Check Box77" },
+                { "value": "guardian", "label": "Tutore", "tick": "Check Box75" },
+                { "value": "custody", "label": "Persoană care are copilul în încredințare", "tick": "Check Box74" },
+                { "value": "placement", "label": "Persoană care are copilul în plasament", "tick": "Check Box76" },
+                { "value": "emergencyPlacement", "label": "Persoană care are copilul în plasament în regim de urgență", "tick": "Check Box78" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "child4_disability",
+              "label": "Copilul are certificat de handicap?",
+              "show": { ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box79" }, { "value": "yes", "label": "Da", "tick": "Check Box80" }]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Munca",
+      "title": "Cu ce vă ocupați?",
+      "intro": "Dacă depuneți cererea pentru altcineva, răspundeți pentru acea persoană.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "occupation",
+              "label": "Bifați tot ce se potrivește",
+              "required": true,
+              "options": [
+                { "value": "employee", "label": "Salariat", "tick": "Check Box22" },
+                { "value": "selfEmployed", "label": "Independent", "tick": "Check Box21" },
+                { "value": "student", "label": "Student", "tick": "Check Box19" },
+                { "value": "pupil", "label": "Elev", "tick": "Check Box18" },
+                { "value": "unemployed", "label": "Șomer", "tick": "Check Box23" },
+                { "value": "homemaker", "label": "Casnic(ă)", "tick": "Check Box27" },
+                { "value": "noJob", "label": "Fără loc de muncă", "tick": "Check Box26" },
+                { "value": "farmer", "label": "Lucrător agricol", "tick": "Check Box20" },
+                { "value": "casual", "label": "Lucrător ocazional", "tick": "Check Box24" },
+                { "value": "pensioner", "label": "Pensionar", "tick": "Check Box25" },
+                { "value": "other", "label": "Altceva", "tick": "Check Box28" }
+              ]
+            },
+            { "type": "text", "key": "occupationOther", "label": "Ce anume?", "show": { "in": ["other", { "var": ["occupation"] }] }, "required": true, "pdf": "Text60" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Munca",
+      "title": "Înainte de nașterea copilului",
+      "intro": "De aceste răspunsuri depinde dreptul la indemnizație.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "note",
+              "key": "n1",
+              "text": {
+                "cat": [
+                  "Contează doar cei 2 ani dinaintea nașterii: ",
+                  { "formatDate": [{ "var": ["twoYearsBefore"] }, "DD.MM.YYYY"] },
+                  " – ",
+                  { "formatDate": [{ "var": ["dayBeforeBirth"] }, "DD.MM.YYYY"] },
+                  "."
+                ]
+              },
+              "show": { "filled": [{ "var": ["birthDate"] }] }
+            },
+            {
+              "type": "choice",
+              "key": "work_worked",
+              "label": "Ați lucrat cel puțin 12 luni la rând în cei 2 ani dinaintea nașterii copilului?",
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box31" }, { "value": "yes", "label": "Da", "tick": "Check Box32" }]
+            },
+            {
+              "type": "multi",
+              "key": "work_where",
+              "label": "Unde?",
+              "show": { "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }] },
+              "required": true,
+              "options": [{ "value": "ro", "label": "În România", "tick": "Check Box33" }, { "value": "eu", "label": "În UE, SEE sau Elveția", "tick": "Check Box34" }]
+            },
+            {
+              "type": "heading",
+              "key": "work_ro_h",
+              "label": "Perioada lucrată în România",
+              "show": { "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["ro", { "var": ["work_where"] }] }] }
+            },
+            {
+              "type": "quick",
+              "key": "work_ro_12",
+              "label": "Ultimele 12 luni înainte de naștere",
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["ro", { "var": ["work_where"] }] }] }, { "filled": [{ "var": ["birthDate"] }] }] },
+              "set": { "work_ro_from": { "var": ["oneYearBefore"] }, "work_ro_to": { "var": ["dayBeforeBirth"] } }
+            },
+            {
+              "type": "note",
+              "key": "work_ro_12n",
+              "text": "După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.",
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["ro", { "var": ["work_where"] }] }] }, { "!": [{ "filled": [{ "var": ["birthDate"] }] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "work_ro_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["ro", { "var": ["work_where"] }] }] },
+              "required": true,
+              "pdf": "Text61"
+            },
+            {
+              "type": "date",
+              "key": "work_ro_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["ro", { "var": ["work_where"] }] }] },
+              "required": true,
+              "notBefore": "work_ro_from",
+              "pdf": "Text62"
+            },
+            {
+              "type": "heading",
+              "key": "work_eu_h",
+              "label": "Perioada lucrată în UE, SEE sau Elveția",
+              "show": { "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["eu", { "var": ["work_where"] }] }] }
+            },
+            {
+              "type": "quick",
+              "key": "work_eu_12",
+              "label": "Ultimele 12 luni înainte de naștere",
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["eu", { "var": ["work_where"] }] }] }, { "filled": [{ "var": ["birthDate"] }] }] },
+              "set": { "work_eu_from": { "var": ["oneYearBefore"] }, "work_eu_to": { "var": ["dayBeforeBirth"] } }
+            },
+            {
+              "type": "note",
+              "key": "work_eu_12n",
+              "text": "După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.",
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["eu", { "var": ["work_where"] }] }] }, { "!": [{ "filled": [{ "var": ["birthDate"] }] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "work_eu_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["eu", { "var": ["work_where"] }] }] },
+              "required": true,
+              "pdf": "Text63"
+            },
+            {
+              "type": "date",
+              "key": "work_eu_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["work_worked"] }, "yes"] }, { "in": ["eu", { "var": ["work_where"] }] }] },
+              "required": true,
+              "notBefore": "work_eu_from",
+              "pdf": "Text64"
+            },
+            {
+              "type": "multi",
+              "key": "income",
+              "label": "Ce venituri au fost în cele 12 luni?",
+              "show": { "===": [{ "var": ["work_worked"] }, "yes"] },
+              "required": true,
+              "options": [
+                { "value": "salary", "label": "Salariu", "hint": "Sau venituri asimilate salariilor.", "tick": "Check Box35" },
+                { "value": "selfEmployment", "label": "Activități independente", "hint": "De exemplu PFA.", "tick": "Check Box36" },
+                { "value": "farming", "label": "Agricultură, silvicultură, piscicultură", "tick": "Check Box37" },
+                { "value": "assimilated", "label": "Venituri din perioade asimilate", "tick": "Check Box38" }
+              ]
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "work_assimilated",
+              "label": "Ați avut 12 luni la rând de șomaj, concediu medical, concediu de creștere a copilului, studii la zi sau altă perioadă asimilată?",
+              "hint": "Tot în cei 2 ani dinaintea nașterii. Formularul le numește „perioade asimilate”.",
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box39" }, { "value": "yes", "label": "Da", "tick": "Check Box40" }]
+            },
+            {
+              "type": "select",
+              "key": "work_assimilated1_code",
+              "label": "Ce fel de perioadă?",
+              "show": { "and": [{ "===": [{ "var": ["work_assimilated"] }, "yes"] }] },
+              "required": true,
+              "pdf": "Text65",
+              "options": [
+                {
+                  "label": "Conform anexei",
+                  "options": [
+                    { "value": "01", "label": "01 – Indemnizație de șomaj sau stagiu de cotizare în concedieri colective" },
+                    { "value": "02", "label": "02 – În evidența AJOFM/AMOFM, în vederea acordării șomajului" },
+                    { "value": "03", "label": "03 – Concedii și indemnizații de asigurări sociale de sănătate (OUG 158/2005)" },
+                    { "value": "04", "label": "04 – Concedii medicale pentru accidente de muncă sau boli profesionale (Legea 346/2002)" },
+                    { "value": "05", "label": "05 – Pensie de invaliditate" },
+                    { "value": "06", "label": "06 – Întreruperea temporară a activității din inițiativa angajatorului" },
+                    { "value": "07", "label": "07 – Concediu și indemnizație lunară pentru creșterea copilului" },
+                    { "value": "08", "label": "08 – Concediu și indemnizație pentru copilul cu handicap" },
+                    { "value": "09", "label": "09 – Concediu fără plată pentru creșterea copilului" },
+                    { "value": "10", "label": "10 – Cel mult 3 luni între două contracte de muncă pe durată determinată" },
+                    { "value": "11", "label": "11 – Însoțirea soțului/soției în misiune permanentă în străinătate" },
+                    { "value": "12", "label": "12 – Serviciu militar voluntar, concentrare, mobilizare sau prizonierat" },
+                    { "value": "13", "label": "13 – Cursuri de zi: preuniversitar, universitar, master sau postuniversitar" },
+                    { "value": "14", "label": "14 – Doctorand" },
+                    { "value": "15", "label": "15 – Între două forme de învățământ preuniversitar, în același an" },
+                    { "value": "16", "label": "16 – Între absolvirea liceului și începerea facultății, în același an" },
+                    { "value": "17", "label": "17 – Între două forme de învățământ universitar, în același an" },
+                    { "value": "18", "label": "18 – Între studii universitare/master și o altă formă universitară, în același an" },
+                    { "value": "19", "label": "19 – Între două forme de învățământ postuniversitar, în același an" },
+                    { "value": "20", "label": "20 – 60 de zile de la finalizarea studiilor, în vederea angajării sau șomajului" },
+                    { "value": "21", "label": "21 – Concediu fără plată pentru formare profesională" },
+                    { "value": "22", "label": "22 – Între absolvirea medicinei și începerea primului rezidențiat" },
+                    { "value": "23", "label": "23 – Indemnizație acordată în contextul COVID-19 (OUG 30/2020, OUG 132/2020)" }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "quick",
+              "key": "work_assimilated1_12",
+              "label": "Ultimele 12 luni înainte de naștere",
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["work_assimilated"] }, "yes"] }] }, { "filled": [{ "var": ["birthDate"] }] }] },
+              "set": { "work_assimilated1_from": { "var": ["oneYearBefore"] }, "work_assimilated1_to": { "var": ["dayBeforeBirth"] } }
+            },
+            {
+              "type": "note",
+              "key": "work_assimilated1_12n",
+              "text": "După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.",
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["work_assimilated"] }, "yes"] }] }, { "!": [{ "filled": [{ "var": ["birthDate"] }] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "work_assimilated1_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["work_assimilated"] }, "yes"] }] },
+              "required": true,
+              "pdf": "Text66"
+            },
+            {
+              "type": "date",
+              "key": "work_assimilated1_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["work_assimilated"] }, "yes"] }] },
+              "required": true,
+              "notBefore": "work_assimilated1_from",
+              "pdf": "Text67"
+            },
+            {
+              "type": "select",
+              "key": "work_assimilated2_code",
+              "label": "Încă o perioadă (opțional)",
+              "show": { "and": [{ "===": [{ "var": ["work_assimilated"] }, "yes"] }, { "var": ["work_assimilated1_code"] }] },
+              "required": false,
+              "pdf": "Text68",
+              "options": [
+                {
+                  "label": "Conform anexei",
+                  "options": [
+                    { "value": "01", "label": "01 – Indemnizație de șomaj sau stagiu de cotizare în concedieri colective" },
+                    { "value": "02", "label": "02 – În evidența AJOFM/AMOFM, în vederea acordării șomajului" },
+                    { "value": "03", "label": "03 – Concedii și indemnizații de asigurări sociale de sănătate (OUG 158/2005)" },
+                    { "value": "04", "label": "04 – Concedii medicale pentru accidente de muncă sau boli profesionale (Legea 346/2002)" },
+                    { "value": "05", "label": "05 – Pensie de invaliditate" },
+                    { "value": "06", "label": "06 – Întreruperea temporară a activității din inițiativa angajatorului" },
+                    { "value": "07", "label": "07 – Concediu și indemnizație lunară pentru creșterea copilului" },
+                    { "value": "08", "label": "08 – Concediu și indemnizație pentru copilul cu handicap" },
+                    { "value": "09", "label": "09 – Concediu fără plată pentru creșterea copilului" },
+                    { "value": "10", "label": "10 – Cel mult 3 luni între două contracte de muncă pe durată determinată" },
+                    { "value": "11", "label": "11 – Însoțirea soțului/soției în misiune permanentă în străinătate" },
+                    { "value": "12", "label": "12 – Serviciu militar voluntar, concentrare, mobilizare sau prizonierat" },
+                    { "value": "13", "label": "13 – Cursuri de zi: preuniversitar, universitar, master sau postuniversitar" },
+                    { "value": "14", "label": "14 – Doctorand" },
+                    { "value": "15", "label": "15 – Între două forme de învățământ preuniversitar, în același an" },
+                    { "value": "16", "label": "16 – Între absolvirea liceului și începerea facultății, în același an" },
+                    { "value": "17", "label": "17 – Între două forme de învățământ universitar, în același an" },
+                    { "value": "18", "label": "18 – Între studii universitare/master și o altă formă universitară, în același an" },
+                    { "value": "19", "label": "19 – Între două forme de învățământ postuniversitar, în același an" },
+                    { "value": "20", "label": "20 – 60 de zile de la finalizarea studiilor, în vederea angajării sau șomajului" },
+                    { "value": "21", "label": "21 – Concediu fără plată pentru formare profesională" },
+                    { "value": "22", "label": "22 – Între absolvirea medicinei și începerea primului rezidențiat" },
+                    { "value": "23", "label": "23 – Indemnizație acordată în contextul COVID-19 (OUG 30/2020, OUG 132/2020)" }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "date",
+              "key": "work_assimilated2_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["work_assimilated"] }, "yes"] }, { "var": ["work_assimilated1_code"] }] }, { "var": ["work_assimilated2_code"] }] },
+              "required": true,
+              "pdf": "Text69"
+            },
+            {
+              "type": "date",
+              "key": "work_assimilated2_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["work_assimilated"] }, "yes"] }, { "var": ["work_assimilated1_code"] }] }, { "var": ["work_assimilated2_code"] }] },
+              "required": true,
+              "notBefore": "work_assimilated2_from",
+              "pdf": "Text70"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Situații mai rare",
+      "title": "Se aplică ceva din lista de mai jos?",
+      "intro": "Pentru cei mai mulți răspunsul este „Nimic din listă”. Dacă depuneți cererea pentru altcineva, răspundeți pentru acea persoană.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "rare",
+              "label": "Persoana care va primi indemnizația",
+              "required": true,
+              "options": [
+                { "value": "none", "label": "Nimic din listă", "exclusive": true },
+                { "value": "received", "label": "A mai primit indemnizații pentru copii", "hint": "Maternitate, creșterea copilului, stimulent, sprijin lunar." },
+                { "value": "livesAbroad", "label": "Locuiește de obicei în afara României" },
+                { "value": "worksAbroad", "label": "Lucrează în afara României" },
+                { "value": "personalAssistant", "label": "Este asistent personal", "hint": "Al unei persoane cu handicap grav." },
+                { "value": "article42", "label": "Primește indemnizația de la art. 42 din Legea 448/2006", "hint": "Se acordă în locul unui asistent personal." }
+              ]
+            },
+            { "type": "heading", "key": "abroadHome_abroadHeading", "label": "Locuința din străinătate", "show": { "in": ["livesAbroad", { "var": ["rare"] }] } },
+            { "type": "text", "key": "abroadHome_abroadCity", "label": "Localitatea", "width": 3, "show": { "in": ["livesAbroad", { "var": ["rare"] }] }, "required": true },
+            { "type": "text", "key": "abroadHome_abroadCountry", "label": "Țara", "width": 3, "show": { "in": ["livesAbroad", { "var": ["rare"] }] }, "required": true },
+            {
+              "type": "multi",
+              "key": "pastBenefits",
+              "label": "Ce a mai primit?",
+              "show": { "in": ["received", { "var": ["rare"] }] },
+              "required": true,
+              "options": [
+                { "value": "maternity", "label": "Indemnizație de maternitate", "tick": "Check Box84" },
+                { "value": "childRaising", "label": "Indemnizație de creștere a copilului", "tick": "Check Box85" },
+                { "value": "insertion", "label": "Stimulent lunar / de inserție", "tick": "Check Box86" },
+                { "value": "monthly", "label": "Indemnizație lunară", "tick": "Check Box87" },
+                { "value": "support", "label": "Sprijin lunar", "tick": "Check Box88" }
+              ]
+            },
+            {
+              "type": "heading",
+              "key": "past_maternity_t",
+              "label": "Indemnizație de maternitate",
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["maternity", { "var": ["pastBenefits"] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "past_maternity_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["maternity", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "pdf": "Text98"
+            },
+            {
+              "type": "date",
+              "key": "past_maternity_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["maternity", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "notBefore": "past_maternity_from",
+              "pdf": "Text99"
+            },
+            {
+              "type": "heading",
+              "key": "past_childRaising_t",
+              "label": "Indemnizație de creștere a copilului",
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["childRaising", { "var": ["pastBenefits"] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "past_childRaising_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["childRaising", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "pdf": "Text100"
+            },
+            {
+              "type": "date",
+              "key": "past_childRaising_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["childRaising", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "notBefore": "past_childRaising_from",
+              "pdf": "Text101"
+            },
+            {
+              "type": "heading",
+              "key": "past_insertion_t",
+              "label": "Stimulent lunar / de inserție",
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["insertion", { "var": ["pastBenefits"] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "past_insertion_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["insertion", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "pdf": "Text102"
+            },
+            {
+              "type": "date",
+              "key": "past_insertion_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["insertion", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "notBefore": "past_insertion_from",
+              "pdf": "Text103"
+            },
+            {
+              "type": "heading",
+              "key": "past_monthly_t",
+              "label": "Indemnizație lunară",
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["monthly", { "var": ["pastBenefits"] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "past_monthly_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["monthly", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "pdf": "Text104"
+            },
+            {
+              "type": "date",
+              "key": "past_monthly_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["monthly", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "notBefore": "past_monthly_from",
+              "pdf": "Text105"
+            },
+            {
+              "type": "heading",
+              "key": "past_support_t",
+              "label": "Sprijin lunar",
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["support", { "var": ["pastBenefits"] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "past_support_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["support", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "pdf": "Text106"
+            },
+            {
+              "type": "date",
+              "key": "past_support_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "in": ["received", { "var": ["rare"] }] }, { "in": ["support", { "var": ["pastBenefits"] }] }] },
+              "required": true,
+              "notBefore": "past_support_from",
+              "pdf": "Text107"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Plata",
+      "title": "Cum doriți să primiți banii?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "paymentMethod",
+              "label": "Doresc banii",
+              "required": true,
+              "options": [
+                { "value": "account", "label": "În cont bancar", "tick": "Check Box82" },
+                { "value": "post", "label": "Prin mandat poștal", "tick": "Check Box81" },
+                { "value": "other", "label": "Altfel", "tick": "Check Box83" }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "iban",
+              "label": "IBAN",
+              "hint": "Îl găsiți în aplicația băncii. Începe cu RO.",
+              "show": { "===": [{ "var": ["paymentMethod"] }, "account"] },
+              "required": true,
+              "validate": "iban",
+              "fills": { "bank": { "bankFromIban": [{ "var": ["iban"] }] } },
+              "pdf": "Text96"
+            },
+            { "type": "text", "key": "bank", "label": "Banca", "show": { "===": [{ "var": ["paymentMethod"] }, "account"] }, "required": true, "pdf": "Text97" },
+            { "type": "check", "key": "accountIsMine", "label": "Contul este pe numele meu", "show": { "===": [{ "var": ["paymentMethod"] }, "account"] } },
+            {
+              "type": "text",
+              "key": "accountHolder",
+              "label": "Pe numele cui este contul?",
+              "show": { "===": [{ "var": ["paymentMethod"] }, "account"] },
+              "required": true,
+              "calculate": {
+                "when": { "and": [{ "===": [{ "var": ["paymentMethod"] }, "account"] }, { "var": ["accountIsMine"] }] },
+                "value": { "join": [[{ "var": ["applicant_lastName"] }, { "var": ["applicant_firstName"] }], " "] }
+              },
+              "pdf": "Text95"
+            },
+            { "type": "text", "key": "paymentOther", "label": "Cum anume?", "show": { "===": [{ "var": ["paymentMethod"] }, "other"] }, "required": true, "pdf": "payment_other_line" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Celălalt părinte",
+      "title": "Declarația celuilalt părinte",
+      "intro": "Formularul are o pagină pentru soțul sau soția persoanei care primește indemnizația.",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "partnerDeclares",
+              "label": "Completați și această pagină?",
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu", "hint": "Pagina rămâne goală." }]
+            },
+            { "type": "text", "key": "partner_lastName", "label": "Nume", "width": 3, "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] }, "required": true, "pdf": "Text109" },
+            { "type": "text", "key": "partner_firstName", "label": "Prenume", "width": 3, "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] }, "required": true, "pdf": "Text110" },
+            {
+              "type": "choice",
+              "key": "partner_citizenship",
+              "label": "Cetățenie",
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "options": [{ "value": "ro", "label": "Română", "tick": "Check Box94" }, { "value": "other", "label": "Altă țară", "tick": "Check Box95" }]
+            },
+            {
+              "type": "text",
+              "key": "partner_country",
+              "label": "Țara",
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_citizenship"] }, "other"] }] },
+              "required": true,
+              "pdf": "Text111"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Celălalt părinte",
+      "title": "Buletinul celuilalt părinte",
+      "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "partner_cnp",
+              "label": "CNP",
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": { "!==": [{ "var": ["partner_citizenship"] }, "other"] },
+              "validate": "cnp",
+              "inputMode": "numeric",
+              "pdf": "Text112"
+            },
+            {
+              "type": "select",
+              "key": "partner_idType",
+              "label": "Tipul actului",
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "pdf": "Text113",
+              "options": [
+                {
+                  "label": "Cetățeni români",
+                  "options": [
+                    { "value": "CI", "label": "CI – carte de identitate" },
+                    { "value": "BI", "label": "BI – buletin de identitate" },
+                    { "value": "CIP", "label": "CIP – carte de identitate provizorie" },
+                    { "value": "P", "label": "P – pașaport" }
+                  ]
+                },
+                {
+                  "label": "Cetățeni străini sau apatrizi",
+                  "options": [
+                    { "value": "PST", "label": "PST – permis de ședere temporară" },
+                    { "value": "PSTL", "label": "PSTL – permis de ședere pe termen lung" },
+                    { "value": "DI", "label": "DI – document de identitate" },
+                    { "value": "CR", "label": "CR – carte de rezidență" },
+                    { "value": "CRP", "label": "CRP – carte de rezidență permanentă" }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "key": "partner_idSeries",
+              "label": "Seria",
+              "hint": "Ex.: MZ",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": { "in": [{ "var": ["partner_idType"] }, ["CI", "BI"]] },
+              "pdf": "Text114"
+            },
+            {
+              "type": "text",
+              "key": "partner_idNumber",
+              "label": "Numărul",
+              "hint": "Ex.: 123456",
+              "width": 4,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "pdf": "Text115"
+            },
+            {
+              "type": "text",
+              "key": "partner_issuedBy",
+              "label": "Emis de",
+              "hint": "Ex.: SPCLEP Iași",
+              "width": 3,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "pdf": "Text116"
+            },
+            {
+              "type": "date",
+              "key": "partner_issuedOn",
+              "label": "Data emiterii",
+              "hint": "Pe buletin: prima dată de la „Valabilitate”",
+              "width": 3,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "pdf": "Text117"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Celălalt părinte",
+      "title": "Adresă și contact",
+      "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "check", "key": "partner_sameAsApplicant", "label": "Are în buletin aceeași adresă ca mine", "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] } },
+            {
+              "type": "text",
+              "key": "partnerId_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_sameAsApplicant"] }] }, "value": { "var": ["applicantId_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "Text125"
+            },
+            {
+              "type": "text",
+              "key": "partnerId_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_sameAsApplicant"] }] }, "value": { "var": ["applicantId_city"] } },
+              "pdf": "Text124"
+            },
+            {
+              "type": "text",
+              "key": "partnerId_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partnerIdInBucharest"] }] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_sameAsApplicant"] }] }, "value": { "var": ["applicantId_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "Text123"
+            },
+            {
+              "type": "text",
+              "key": "partnerId_street",
+              "label": "Strada",
+              "width": 4,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_sameAsApplicant"] }] }, "value": { "var": ["applicantId_street"] } },
+              "pdf": "Text118"
+            },
+            {
+              "type": "text",
+              "key": "partnerId_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_sameAsApplicant"] }] }, "value": { "var": ["applicantId_number"] } },
+              "pdf": "Text119"
+            },
+            {
+              "type": "text",
+              "key": "partnerId_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_sameAsApplicant"] }] }, "value": { "var": ["applicantId_building"] } },
+              "pdf": "Text120"
+            },
+            {
+              "type": "text",
+              "key": "partnerId_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_sameAsApplicant"] }] }, "value": { "var": ["applicantId_entrance"] } },
+              "pdf": "Text121"
+            },
+            {
+              "type": "text",
+              "key": "partnerId_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_sameAsApplicant"] }] }, "value": { "var": ["applicantId_apartment"] } },
+              "pdf": "Text122"
+            },
+            { "type": "check", "key": "partner_same", "label": "Locuiește la adresa din buletin", "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] } }
+          ]
+        },
+        {
+          "title": "Adresa la care locuiește sau primește corespondența",
+          "fields": [
+            {
+              "type": "text",
+              "key": "partnerHome_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_same"] }] }, "value": { "var": ["partnerId_county"] } },
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"],
+              "pdf": "Text133"
+            },
+            {
+              "type": "text",
+              "key": "partnerHome_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_same"] }] }, "value": { "var": ["partnerId_city"] } },
+              "pdf": "Text132"
+            },
+            {
+              "type": "text",
+              "key": "partnerHome_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partnerHomeInBucharest"] }] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_same"] }] }, "value": { "var": ["partnerId_sector"] } },
+              "validate": "sector",
+              "inputMode": "numeric",
+              "pdf": "Text131"
+            },
+            {
+              "type": "text",
+              "key": "partnerHome_street",
+              "label": "Strada",
+              "width": 4,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_same"] }] }, "value": { "var": ["partnerId_street"] } },
+              "pdf": "Text126"
+            },
+            {
+              "type": "text",
+              "key": "partnerHome_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_same"] }] }, "value": { "var": ["partnerId_number"] } },
+              "pdf": "Text127"
+            },
+            {
+              "type": "text",
+              "key": "partnerHome_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_same"] }] }, "value": { "var": ["partnerId_building"] } },
+              "pdf": "Text128"
+            },
+            {
+              "type": "text",
+              "key": "partnerHome_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_same"] }] }, "value": { "var": ["partnerId_entrance"] } },
+              "pdf": "Text129"
+            },
+            {
+              "type": "text",
+              "key": "partnerHome_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "calculate": { "when": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_same"] }] }, "value": { "var": ["partnerId_apartment"] } },
+              "pdf": "Text130"
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "partner_mobile",
+              "label": "Telefon mobil",
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": false,
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "Text135"
+            },
+            { "type": "text", "key": "partner_email", "label": "E-mail", "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] }, "validate": "email", "pdf": "Text137" },
+            { "type": "check", "key": "partner_morePhones", "label": "Am și telefon fix sau fax", "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] } },
+            {
+              "type": "text",
+              "key": "partner_landline",
+              "label": "Telefon fix",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_morePhones"] }] },
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "Text134"
+            },
+            {
+              "type": "text",
+              "key": "partner_fax",
+              "label": "Fax",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "var": ["partner_morePhones"] }] },
+              "validate": "phone",
+              "inputMode": "tel",
+              "pdf": "Text136"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Celălalt părinte",
+      "title": "Munca celuilalt părinte",
+      "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "multi",
+              "key": "partner_rare",
+              "label": "Se aplică ceva din lista de mai jos?",
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "options": [
+                { "value": "none", "label": "Nimic din listă", "exclusive": true },
+                { "value": "livesAbroad", "label": "Locuiește de obicei în afara României" },
+                { "value": "worksAbroad", "label": "Lucrează în afara României" },
+                { "value": "receivesBenefit", "label": "Primește indemnizație pentru creșterea copilului sau stimulent" }
+              ]
+            },
+            {
+              "type": "note",
+              "key": "n2",
+              "text": {
+                "cat": [
+                  "Contează doar cei 2 ani dinaintea nașterii: ",
+                  { "formatDate": [{ "var": ["twoYearsBefore"] }, "DD.MM.YYYY"] },
+                  " – ",
+                  { "formatDate": [{ "var": ["dayBeforeBirth"] }, "DD.MM.YYYY"] },
+                  "."
+                ]
+              },
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "filled": [{ "var": ["birthDate"] }] }] }
+            },
+            {
+              "type": "choice",
+              "key": "partner_worked",
+              "label": "A lucrat cel puțin 12 luni la rând în cei 2 ani dinaintea nașterii copilului?",
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box100" }, { "value": "yes", "label": "Da", "tick": "Check Box101" }]
+            },
+            {
+              "type": "multi",
+              "key": "partner_where",
+              "label": "Unde?",
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }] },
+              "required": true,
+              "options": [{ "value": "ro", "label": "În România", "tick": "Check Box102" }, { "value": "eu", "label": "În UE, SEE sau Elveția", "tick": "Check Box103" }]
+            },
+            {
+              "type": "heading",
+              "key": "partner_ro_h",
+              "label": "Perioada lucrată în România",
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["ro", { "var": ["partner_where"] }] }] }
+            },
+            {
+              "type": "quick",
+              "key": "partner_ro_12",
+              "label": "Ultimele 12 luni înainte de naștere",
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["ro", { "var": ["partner_where"] }] }] },
+                  { "filled": [{ "var": ["birthDate"] }] }
+                ]
+              },
+              "set": { "partner_ro_from": { "var": ["oneYearBefore"] }, "partner_ro_to": { "var": ["dayBeforeBirth"] } }
+            },
+            {
+              "type": "note",
+              "key": "partner_ro_12n",
+              "text": "După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.",
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["ro", { "var": ["partner_where"] }] }] },
+                  { "!": [{ "filled": [{ "var": ["birthDate"] }] }] }
+                ]
+              }
+            },
+            {
+              "type": "date",
+              "key": "partner_ro_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["ro", { "var": ["partner_where"] }] }] },
+              "required": true,
+              "pdf": "Text138"
+            },
+            {
+              "type": "date",
+              "key": "partner_ro_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["ro", { "var": ["partner_where"] }] }] },
+              "required": true,
+              "notBefore": "partner_ro_from",
+              "pdf": "Text139"
+            },
+            {
+              "type": "heading",
+              "key": "partner_eu_h",
+              "label": "Perioada lucrată în UE, SEE sau Elveția",
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["eu", { "var": ["partner_where"] }] }] }
+            },
+            {
+              "type": "quick",
+              "key": "partner_eu_12",
+              "label": "Ultimele 12 luni înainte de naștere",
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["eu", { "var": ["partner_where"] }] }] },
+                  { "filled": [{ "var": ["birthDate"] }] }
+                ]
+              },
+              "set": { "partner_eu_from": { "var": ["oneYearBefore"] }, "partner_eu_to": { "var": ["dayBeforeBirth"] } }
+            },
+            {
+              "type": "note",
+              "key": "partner_eu_12n",
+              "text": "După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.",
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["eu", { "var": ["partner_where"] }] }] },
+                  { "!": [{ "filled": [{ "var": ["birthDate"] }] }] }
+                ]
+              }
+            },
+            {
+              "type": "date",
+              "key": "partner_eu_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["eu", { "var": ["partner_where"] }] }] },
+              "required": true,
+              "pdf": "Text140"
+            },
+            {
+              "type": "date",
+              "key": "partner_eu_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_worked"] }, "yes"] }, { "in": ["eu", { "var": ["partner_where"] }] }] },
+              "required": true,
+              "notBefore": "partner_eu_from",
+              "pdf": "Text141"
+            }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "partner_assimilated",
+              "label": "A avut 12 luni la rând de șomaj, concediu medical, concediu de creștere a copilului, studii la zi sau altă perioadă asimilată?",
+              "hint": "Tot în cei 2 ani dinaintea nașterii. Formularul le numește „perioade asimilate”.",
+              "show": { "===": [{ "var": ["partnerDeclares"] }, "yes"] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu", "tick": "Check Box104" }, { "value": "yes", "label": "Da", "tick": "Check Box105" }]
+            },
+            {
+              "type": "select",
+              "key": "partner_assimilated1_code",
+              "label": "Ce fel de perioadă?",
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }] },
+              "required": true,
+              "pdf": "Text142",
+              "options": [
+                {
+                  "label": "Conform anexei",
+                  "options": [
+                    { "value": "01", "label": "01 – Indemnizație de șomaj sau stagiu de cotizare în concedieri colective" },
+                    { "value": "02", "label": "02 – În evidența AJOFM/AMOFM, în vederea acordării șomajului" },
+                    { "value": "03", "label": "03 – Concedii și indemnizații de asigurări sociale de sănătate (OUG 158/2005)" },
+                    { "value": "04", "label": "04 – Concedii medicale pentru accidente de muncă sau boli profesionale (Legea 346/2002)" },
+                    { "value": "05", "label": "05 – Pensie de invaliditate" },
+                    { "value": "06", "label": "06 – Întreruperea temporară a activității din inițiativa angajatorului" },
+                    { "value": "07", "label": "07 – Concediu și indemnizație lunară pentru creșterea copilului" },
+                    { "value": "08", "label": "08 – Concediu și indemnizație pentru copilul cu handicap" },
+                    { "value": "09", "label": "09 – Concediu fără plată pentru creșterea copilului" },
+                    { "value": "10", "label": "10 – Cel mult 3 luni între două contracte de muncă pe durată determinată" },
+                    { "value": "11", "label": "11 – Însoțirea soțului/soției în misiune permanentă în străinătate" },
+                    { "value": "12", "label": "12 – Serviciu militar voluntar, concentrare, mobilizare sau prizonierat" },
+                    { "value": "13", "label": "13 – Cursuri de zi: preuniversitar, universitar, master sau postuniversitar" },
+                    { "value": "14", "label": "14 – Doctorand" },
+                    { "value": "15", "label": "15 – Între două forme de învățământ preuniversitar, în același an" },
+                    { "value": "16", "label": "16 – Între absolvirea liceului și începerea facultății, în același an" },
+                    { "value": "17", "label": "17 – Între două forme de învățământ universitar, în același an" },
+                    { "value": "18", "label": "18 – Între studii universitare/master și o altă formă universitară, în același an" },
+                    { "value": "19", "label": "19 – Între două forme de învățământ postuniversitar, în același an" },
+                    { "value": "20", "label": "20 – 60 de zile de la finalizarea studiilor, în vederea angajării sau șomajului" },
+                    { "value": "21", "label": "21 – Concediu fără plată pentru formare profesională" },
+                    { "value": "22", "label": "22 – Între absolvirea medicinei și începerea primului rezidențiat" },
+                    { "value": "23", "label": "23 – Indemnizație acordată în contextul COVID-19 (OUG 30/2020, OUG 132/2020)" }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "quick",
+              "key": "partner_assimilated1_12",
+              "label": "Ultimele 12 luni înainte de naștere",
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }] }, { "filled": [{ "var": ["birthDate"] }] }] },
+              "set": { "partner_assimilated1_from": { "var": ["oneYearBefore"] }, "partner_assimilated1_to": { "var": ["dayBeforeBirth"] } }
+            },
+            {
+              "type": "note",
+              "key": "partner_assimilated1_12n",
+              "text": "După ce scrieți CNP-ul copilului, puteți alege aici ultimele 12 luni dintr-o apăsare.",
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }] }, { "!": [{ "filled": [{ "var": ["birthDate"] }] }] }] }
+            },
+            {
+              "type": "date",
+              "key": "partner_assimilated1_from",
+              "label": "De la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }] },
+              "required": true,
+              "pdf": "Text143"
+            },
+            {
+              "type": "date",
+              "key": "partner_assimilated1_to",
+              "label": "Până la",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }] },
+              "required": true,
+              "notBefore": "partner_assimilated1_from",
+              "pdf": "Text144"
+            },
+            {
+              "type": "select",
+              "key": "partner_assimilated2_code",
+              "label": "Încă o perioadă (opțional)",
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }, { "var": ["partner_assimilated1_code"] }] },
+              "required": false,
+              "pdf": "Text145",
+              "options": [
+                {
+                  "label": "Conform anexei",
+                  "options": [
+                    { "value": "01", "label": "01 – Indemnizație de șomaj sau stagiu de cotizare în concedieri colective" },
+                    { "value": "02", "label": "02 – În evidența AJOFM/AMOFM, în vederea acordării șomajului" },
+                    { "value": "03", "label": "03 – Concedii și indemnizații de asigurări sociale de sănătate (OUG 158/2005)" },
+                    { "value": "04", "label": "04 – Concedii medicale pentru accidente de muncă sau boli profesionale (Legea 346/2002)" },
+                    { "value": "05", "label": "05 – Pensie de invaliditate" },
+                    { "value": "06", "label": "06 – Întreruperea temporară a activității din inițiativa angajatorului" },
+                    { "value": "07", "label": "07 – Concediu și indemnizație lunară pentru creșterea copilului" },
+                    { "value": "08", "label": "08 – Concediu și indemnizație pentru copilul cu handicap" },
+                    { "value": "09", "label": "09 – Concediu fără plată pentru creșterea copilului" },
+                    { "value": "10", "label": "10 – Cel mult 3 luni între două contracte de muncă pe durată determinată" },
+                    { "value": "11", "label": "11 – Însoțirea soțului/soției în misiune permanentă în străinătate" },
+                    { "value": "12", "label": "12 – Serviciu militar voluntar, concentrare, mobilizare sau prizonierat" },
+                    { "value": "13", "label": "13 – Cursuri de zi: preuniversitar, universitar, master sau postuniversitar" },
+                    { "value": "14", "label": "14 – Doctorand" },
+                    { "value": "15", "label": "15 – Între două forme de învățământ preuniversitar, în același an" },
+                    { "value": "16", "label": "16 – Între absolvirea liceului și începerea facultății, în același an" },
+                    { "value": "17", "label": "17 – Între două forme de învățământ universitar, în același an" },
+                    { "value": "18", "label": "18 – Între studii universitare/master și o altă formă universitară, în același an" },
+                    { "value": "19", "label": "19 – Între două forme de învățământ postuniversitar, în același an" },
+                    { "value": "20", "label": "20 – 60 de zile de la finalizarea studiilor, în vederea angajării sau șomajului" },
+                    { "value": "21", "label": "21 – Concediu fără plată pentru formare profesională" },
+                    { "value": "22", "label": "22 – Între absolvirea medicinei și începerea primului rezidențiat" },
+                    { "value": "23", "label": "23 – Indemnizație acordată în contextul COVID-19 (OUG 30/2020, OUG 132/2020)" }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "date",
+              "key": "partner_assimilated2_from",
+              "label": "De la",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }, { "var": ["partner_assimilated1_code"] }] },
+                  { "var": ["partner_assimilated2_code"] }
+                ]
+              },
+              "required": true,
+              "pdf": "Text146"
+            },
+            {
+              "type": "date",
+              "key": "partner_assimilated2_to",
+              "label": "Până la",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }, { "var": ["partner_assimilated1_code"] }] },
+                  { "var": ["partner_assimilated2_code"] }
+                ]
+              },
+              "required": true,
+              "notBefore": "partner_assimilated2_from",
+              "pdf": "Text147"
+            },
+            {
+              "type": "select",
+              "key": "partner_assimilated3_code",
+              "label": "Încă o perioadă (opțional)",
+              "show": { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }, { "var": ["partner_assimilated2_code"] }] },
+              "required": false,
+              "pdf": "Text148",
+              "options": [
+                {
+                  "label": "Conform anexei",
+                  "options": [
+                    { "value": "01", "label": "01 – Indemnizație de șomaj sau stagiu de cotizare în concedieri colective" },
+                    { "value": "02", "label": "02 – În evidența AJOFM/AMOFM, în vederea acordării șomajului" },
+                    { "value": "03", "label": "03 – Concedii și indemnizații de asigurări sociale de sănătate (OUG 158/2005)" },
+                    { "value": "04", "label": "04 – Concedii medicale pentru accidente de muncă sau boli profesionale (Legea 346/2002)" },
+                    { "value": "05", "label": "05 – Pensie de invaliditate" },
+                    { "value": "06", "label": "06 – Întreruperea temporară a activității din inițiativa angajatorului" },
+                    { "value": "07", "label": "07 – Concediu și indemnizație lunară pentru creșterea copilului" },
+                    { "value": "08", "label": "08 – Concediu și indemnizație pentru copilul cu handicap" },
+                    { "value": "09", "label": "09 – Concediu fără plată pentru creșterea copilului" },
+                    { "value": "10", "label": "10 – Cel mult 3 luni între două contracte de muncă pe durată determinată" },
+                    { "value": "11", "label": "11 – Însoțirea soțului/soției în misiune permanentă în străinătate" },
+                    { "value": "12", "label": "12 – Serviciu militar voluntar, concentrare, mobilizare sau prizonierat" },
+                    { "value": "13", "label": "13 – Cursuri de zi: preuniversitar, universitar, master sau postuniversitar" },
+                    { "value": "14", "label": "14 – Doctorand" },
+                    { "value": "15", "label": "15 – Între două forme de învățământ preuniversitar, în același an" },
+                    { "value": "16", "label": "16 – Între absolvirea liceului și începerea facultății, în același an" },
+                    { "value": "17", "label": "17 – Între două forme de învățământ universitar, în același an" },
+                    { "value": "18", "label": "18 – Între studii universitare/master și o altă formă universitară, în același an" },
+                    { "value": "19", "label": "19 – Între două forme de învățământ postuniversitar, în același an" },
+                    { "value": "20", "label": "20 – 60 de zile de la finalizarea studiilor, în vederea angajării sau șomajului" },
+                    { "value": "21", "label": "21 – Concediu fără plată pentru formare profesională" },
+                    { "value": "22", "label": "22 – Între absolvirea medicinei și începerea primului rezidențiat" },
+                    { "value": "23", "label": "23 – Indemnizație acordată în contextul COVID-19 (OUG 30/2020, OUG 132/2020)" }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "date",
+              "key": "partner_assimilated3_from",
+              "label": "De la",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }, { "var": ["partner_assimilated2_code"] }] },
+                  { "var": ["partner_assimilated3_code"] }
+                ]
+              },
+              "required": true,
+              "pdf": "Text149"
+            },
+            {
+              "type": "date",
+              "key": "partner_assimilated3_to",
+              "label": "Până la",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "===": [{ "var": ["partner_assimilated"] }, "yes"] }, { "var": ["partner_assimilated2_code"] }] },
+                  { "var": ["partner_assimilated3_code"] }
+                ]
+              },
+              "required": true,
+              "notBefore": "partner_assimilated3_from",
+              "pdf": "Text150"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [
+        {
+          "title": "Ultimele detalii",
+          "fields": [
+            { "type": "date", "key": "signedOn", "label": "Data semnării", "required": true, "format": "line", "pdf": "Text108" },
+            {
+              "type": "check",
+              "key": "copyToChapterC",
+              "label": "Instituția îmi cere completat și capitolul C",
+              "hint": "De obicei rămâne gol când cereți pentru dvs. Dacă bifați, îl completăm cu datele deja introduse.",
+              "show": { "===": [{ "var": ["applyingAs"] }, "self"] }
+            },
+            {
+              "type": "choice",
+              "key": "education_copy",
+              "label": "Ultimele studii absolvite",
+              "show": { "var": ["isCopiedToC"] },
+              "required": true,
+              "options": [
+                { "value": "Fără studii", "label": "Fără studii" },
+                { "value": "Generale", "label": "Generale" },
+                { "value": "Medii", "label": "Medii" },
+                { "value": "Superioare", "label": "Superioare" }
+              ]
+            },
+            {
+              "type": "choice",
+              "key": "disability_copy",
+              "label": "Aveți o dizabilitate?",
+              "show": { "var": ["isCopiedToC"] },
+              "required": true,
+              "options": [{ "value": "no", "label": "Nu" }, { "value": "yes", "label": "Da" }]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "printed": [
+    {
+      "tick": "Check Box10",
+      "when": {
+        "and": [{ "and": [{ "or": [{ "var": ["isNotSelf"] }, { "var": ["isCopiedToC"] }] }, { ">": [{ "count": [{ "var": ["rare"] }] }, 0] }] }, { "!": [{ "in": ["livesAbroad", { "var": ["rare"] }] }] }]
+      }
+    },
+    {
+      "tick": "Check Box11",
+      "when": { "and": [{ "and": [{ "or": [{ "var": ["isNotSelf"] }, { "var": ["isCopiedToC"] }] }, { ">": [{ "count": [{ "var": ["rare"] }] }, 0] }] }, { "in": ["livesAbroad", { "var": ["rare"] }] }] }
+    },
+    { "tick": "Check Box29", "when": { "and": [{ "and": [{ ">": [{ "count": [{ "var": ["rare"] }] }, 0] }] }, { "!": [{ "in": ["worksAbroad", { "var": ["rare"] }] }] }] } },
+    { "tick": "Check Box30", "when": { "and": [{ "and": [{ ">": [{ "count": [{ "var": ["rare"] }] }, 0] }] }, { "in": ["worksAbroad", { "var": ["rare"] }] }] } },
+    { "tick": "Check Box91", "when": { "and": [{ "and": [{ ">": [{ "count": [{ "var": ["rare"] }] }, 0] }] }, { "!": [{ "in": ["personalAssistant", { "var": ["rare"] }] }] }] } },
+    { "tick": "Check Box90", "when": { "and": [{ "and": [{ ">": [{ "count": [{ "var": ["rare"] }] }, 0] }] }, { "in": ["personalAssistant", { "var": ["rare"] }] }] } },
+    { "tick": "Check Box93", "when": { "and": [{ "and": [{ ">": [{ "count": [{ "var": ["rare"] }] }, 0] }] }, { "!": [{ "in": ["article42", { "var": ["rare"] }] }] }] } },
+    { "tick": "Check Box92", "when": { "and": [{ "and": [{ ">": [{ "count": [{ "var": ["rare"] }] }, 0] }] }, { "in": ["article42", { "var": ["rare"] }] }] } },
+    { "tick": "Check Box89", "when": { "and": [{ ">": [{ "count": [{ "var": ["rare"] }] }, 0] }, { "!": [{ "in": ["received", { "var": ["rare"] }] }] }] } },
+    {
+      "pdf": "Text17",
+      "value": {
+        "if": [
+          { "===": [{ "var": ["applyingAs"] }, "self"] },
+          { "if": [{ "in": ["livesAbroad", { "var": ["rare"] }] }, { "var": ["abroadHome_abroadCity"] }, null] },
+          { "===": [{ "var": ["applicant_abroad"] }, "yes"] },
+          { "var": ["applicantAway_abroadCity"] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "Text46",
+      "value": { "if": [{ "and": [{ "or": [{ "var": ["isNotSelf"] }, { "var": ["isCopiedToC"] }] }, { "in": ["livesAbroad", { "var": ["rare"] }] }] }, { "var": ["abroadHome_abroadCity"] }, null] }
+    },
+    {
+      "pdf": "Text18",
+      "value": {
+        "if": [
+          { "===": [{ "var": ["applyingAs"] }, "self"] },
+          { "if": [{ "in": ["livesAbroad", { "var": ["rare"] }] }, { "var": ["abroadHome_abroadCountry"] }, null] },
+          { "===": [{ "var": ["applicant_abroad"] }, "yes"] },
+          { "var": ["applicantAway_abroadCountry"] },
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "Text47",
+      "value": { "if": [{ "and": [{ "or": [{ "var": ["isNotSelf"] }, { "var": ["isCopiedToC"] }] }, { "in": ["livesAbroad", { "var": ["rare"] }] }] }, { "var": ["abroadHome_abroadCountry"] }, null] }
+    },
+    {
+      "tick": "Check Box96",
+      "when": {
+        "and": [{ "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { ">": [{ "count": [{ "var": ["partner_rare"] }] }, 0] }] }, { "!": [{ "in": ["livesAbroad", { "var": ["partner_rare"] }] }] }]
+      }
+    },
+    {
+      "tick": "Check Box97",
+      "when": { "and": [{ "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { ">": [{ "count": [{ "var": ["partner_rare"] }] }, 0] }] }, { "in": ["livesAbroad", { "var": ["partner_rare"] }] }] }
+    },
+    {
+      "tick": "Check Box98",
+      "when": {
+        "and": [{ "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { ">": [{ "count": [{ "var": ["partner_rare"] }] }, 0] }] }, { "!": [{ "in": ["worksAbroad", { "var": ["partner_rare"] }] }] }]
+      }
+    },
+    {
+      "tick": "Check Box99",
+      "when": { "and": [{ "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { ">": [{ "count": [{ "var": ["partner_rare"] }] }, 0] }] }, { "in": ["worksAbroad", { "var": ["partner_rare"] }] }] }
+    },
+    {
+      "tick": "Check Box106",
+      "when": {
+        "and": [
+          { "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { ">": [{ "count": [{ "var": ["partner_rare"] }] }, 0] }] },
+          { "!": [{ "in": ["receivesBenefit", { "var": ["partner_rare"] }] }] }
+        ]
+      }
+    },
+    {
+      "tick": "Check Box107",
+      "when": { "and": [{ "and": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { ">": [{ "count": [{ "var": ["partner_rare"] }] }, 0] }] }, { "in": ["receivesBenefit", { "var": ["partner_rare"] }] }] }
+    },
+    { "pdf": "Text151", "value": { "if": [{ "===": [{ "var": ["partnerDeclares"] }, "yes"] }, { "formatDate": [{ "var": ["signedOn"] }, "DD.MM.YYYY"] }, null] } }
+  ],
+  "attachments": [
+    {
+      "text": "Adeverință privind situația profesională, de la unitatea școlară, angajator sau organele competente",
+      "when": { "some": [{ "var": ["occupation"] }, { "in": [{ "var": [""] }, ["pupil", "student", "employee", "unemployed", "pensioner"]] }] }
+    },
+    { "text": "Adeverință de la angajator pentru cele 12 luni lucrate, cu CUI-ul pentru România", "when": { "===": [{ "var": ["work_worked"] }, "yes"] } },
+    {
+      "text": "Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință",
+      "when": { "if": [{ "var": ["isNotSelf"] }, { "===": [{ "var": ["beneficiary_disability"] }, "yes"] }, { "and": [{ "var": ["isCopiedToC"] }, { "===": [{ "var": ["disability_copy"] }, "yes"] }] }] }
+    },
+    { "text": "Copie după certificatul de încadrare în grad de handicap pentru copilul 1", "when": { "and": [{ "===": [{ "var": ["child1_disability"] }, "yes"] }] } },
+    {
+      "text": "Copie după certificatul de încadrare în grad de handicap pentru copilul 2",
+      "when": { "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 2] }, { "===": [{ "var": ["child2_disability"] }, "yes"] }] }
+    },
+    {
+      "text": "Copie după certificatul de încadrare în grad de handicap pentru copilul 3",
+      "when": { "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 3] }, { "===": [{ "var": ["child3_disability"] }, "yes"] }] }
+    },
+    {
+      "text": "Copie după certificatul de încadrare în grad de handicap pentru copilul 4",
+      "when": { "and": [{ ">=": [{ "or": [{ "var": ["childCount"] }, 1] }, 4] }, { "===": [{ "var": ["child4_disability"] }, "yes"] }] }
+    }
+  ],
+  "after": [
+    { "text": "Tipăriți cererea și semnați-o la pagina 4." },
+    { "text": "Celălalt părinte semnează declarația de la pagina 5.", "when": { "===": [{ "var": ["partnerDeclares"] }, "yes"] } },
+    { "text": "Lăsați liberă caseta „Certificare primar” de pe prima pagină." }
+  ]
+}
