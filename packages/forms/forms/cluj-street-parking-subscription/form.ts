@@ -1,17 +1,16 @@
 // Cluj-Napoca: request for a subscription for a neighbourhood parking place, for natural persons (code 700001).
 // template.pdf: https://files.primariaclujnapoca.ro/2024/12/11/1-CERERE-PARCARE-STRADA-PF.pdf, linked from https://primariaclujnapoca.ro/cereri-tip-parcari/
+import { getText } from '@formulare/engine/answers';
+import { getToday } from '@formulare/engine/dates';
 import { createOption } from '@formulare/engine/kit';
 import type { Form, When } from '@formulare/engine/types';
 
-const wantsEmail: When = (d) => d.reply === 'email';
+const wantsEmail: When = (answers) => getText(answers, 'reply') === 'email';
 
 const form: Form = {
   prepare: ['Buletinul', 'Certificatul de înmatriculare al mașinii (talonul)'],
-  fileName: (d) => `abonament-parcare-${d.name || 'cerere'}`,
-  defaults: () => {
-    const now = new Date();
-    return { signingDate: new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) };
-  },
+  fileName: (answers) => `abonament-parcare-${getText(answers, 'name') || 'cerere'}`,
+  defaults: () => ({ signingDate: getToday() }),
   unused: ['office_number', 'office_date', 'signature'], // filled in by the city hall; signed by hand
   steps: [
     {

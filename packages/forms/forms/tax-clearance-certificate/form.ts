@@ -2,20 +2,18 @@
 // `pdf` names refer to layout.json. Printed parts that this form never fills in, because someone else submits the request then:
 // section B (shareholders asking about a company) and section D (notaries).
 
-import { createAddressFields, isAlwaysTrue, combineConditions, createFieldFromList, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
-import type { Data, Field, Form, When } from '@formulare/engine/types';
+import { getFlag, getText } from '@formulare/engine/answers';
+import { createAddressFields, isAlwaysTrue, combineConditions, createFieldFromList, has, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
+import type { Field, Form, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
+import { getToday } from '@formulare/engine/dates';
 
-const isRepresented: When = (d) => Boolean(d.represented);
+const isRepresented: When = (d) => getFlag(d, 'represented');
 const hasBusiness: When = (d) => has(d, 'situations', 'business');
 const hasDebts: When = (d) => has(d, 'situations', 'debts');
 const hasReceivables: When = (d) => has(d, 'extras', 'receivables');
 const isFilled = (key: string): When => (d) => Boolean(d[key]);
 const createNoneOption = (label: string) => ({ ...createOption('none', label), exclusive: true });
-
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null): Field =>
-  ({ key, label, pdf, derive: { when: isAlwaysTrue, get } });
 
 /** The shared address, plus the floor and postcode this form has. In Bucharest the city is not asked again. */
 const createAddressQuestions = (who: string): Field[] => {
@@ -49,13 +47,12 @@ const createAuthorityFields = (n: number): Field[] => showOnlyWhen((d) => hasRec
   { key: `authority${n}_amount`, label: 'Suma (lei)', check: 'amount', numeric: true, w: 2, req: true, show: isFilled(`authority${n}_name`), pdf: `authority${n}_amount` },
 ]);
 
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
 /** The paper has separate places for day, month and year. */
 const createDatePart = (key: string, label: string, pdf: string, index: number) =>
-  createWrittenField(key, label, pdf, (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signingDate ?? '') ? d.signingDate.split('-')[index] : null));
+  createWrittenField(key, pdf, (d) => {
+    const signingDate = getText(d, 'signingDate') ?? '';
+    return /^\d{4}-\d\d-\d\d$/.test(signingDate) ? signingDate.split('-').at(index) ?? null : null;
+  }, { label });
 
 const form: Form = {
   prepare: [
@@ -77,9 +74,9 @@ const form: Form = {
       sections: [
         { fields: [
           { key: 'name', label: 'Numele și prenumele', req: true, pdf: 'taxpayer_name', auto: 'name', hint: 'Ca în buletin' },
-          { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, show: (d) => !d.hasNif },
-          { key: 'nif', label: 'NIF', req: true, numeric: true, show: (d) => Boolean(d.hasNif) },
-          createWrittenField('taxpayerId', 'Cod de identificare fiscală', 'taxpayer_id', (d) => (d.hasNif ? d.nif : d.cnp)),
+          { key: 'cnp', label: 'CNP', req: true, check: 'cnp', numeric: true, show: (d) => !getFlag(d, 'hasNif') },
+          { key: 'nif', label: 'NIF', req: true, numeric: true, show: (d) => getFlag(d, 'hasNif') },
+          createWrittenField('taxpayerId', 'taxpayer_id', (d) => getText(d, getFlag(d, 'hasNif') ? 'nif' : 'cnp'), { label: 'Cod de identificare fiscală' }),
           { key: 'hasNif', type: 'check', label: 'Nu am CNP, am număr de identificare fiscală (NIF)' },
           { key: 'phone', label: 'Telefon', w: 3, check: 'phone', tel: true, auto: 'tel', pdf: 'taxpayer_phone' },
           { key: 'email', label: 'E-mail', w: 3, check: 'email', auto: 'email', pdf: 'taxpayer_email' },
@@ -132,7 +129,7 @@ const form: Form = {
         ] },
         { title: 'Activitatea independentă', fields: showOnlyWhen(hasBusiness, [
           { key: 'businessId', label: 'Codul fiscal al activității (CUI sau CIF)', w: 3 },
-          createWrittenField('businessIdLine', 'CIF', 'taxpayer_business_id', (d) => (hasBusiness(d) && d.businessId ? `CIF ${d.businessId}` : null)),
+          createWrittenField('businessIdLine', 'taxpayer_business_id', (d) => (hasBusiness(d) && d.businessId ? `CIF ${d.businessId}` : null), { label: 'CIF' }),
           { key: 'registryNumber', label: 'Numărul din registrul comerțului', w: 3, pdf: 'taxpayer_registry_number', hint: 'Dacă aveți' },
         ]) },
         { title: 'Sumele neplătite, din evidența dvs.', fields: [...createDebtFields(1), ...createDebtFields(2), ...createDebtFields(3)] },
@@ -166,7 +163,7 @@ const form: Form = {
       sections: [{ title: 'Ultimul detaliu', fields: [
         { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getToday() }) },
         { key: 'signingDate', label: 'Data semnării', type: 'date', req: true },
-        createWrittenField('signerName', 'Numele semnatarului', 'signer_name', (d) => (isRepresented(d) ? d.representativeName : d.name)),
+        createWrittenField('signerName', 'signer_name', (d) => getText(d, isRepresented(d) ? 'representativeName' : 'name'), { label: 'Numele semnatarului' }),
         createDatePart('signingDay', 'Ziua', 'signing_day', 2),
         createDatePart('signingMonth', 'Luna', 'signing_month', 1),
         createDatePart('signingYear', 'Anul', 'signing_year', 0),

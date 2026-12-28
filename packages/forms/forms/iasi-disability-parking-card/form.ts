@@ -4,21 +4,19 @@
 // `pdf` names refer to layout.json. The person with the disability is `self` when they apply themselves, `person` when someone
 // applies for them (`representative`): separate questions, so that each one can say whose details it wants.
 
-import { COUNTIES, isAlwaysTrue, combineConditions, isInBucharest, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { getText } from '@formulare/engine/answers';
+import { COUNTIES, combineConditions, isInBucharest, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
+import { getToday } from '@formulare/engine/dates';
 
 const isForSelf: When = (d) => d.applyingFor === 'self';
 const isForOther: When = (d) => d.applyingFor === 'other';
-
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | null, extra: Partial<Field> = {}): Field =>
-  ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get }, ...extra });
 
 // ---- Questions
 
 const createAddressQuestions = (who: string, show: When): Field[] => showOnlyWhen(show, [
   { key: `${who}_county`, label: 'Județul', w: 3, req: true, suggest: COUNTIES },
-  { key: `${who}_city`, label: 'Localitatea', w: 3, req: true, show: (d) => !isInBucharest(who)({ [`${who}_county`]: d[`${who}_county`] }) },
+  { key: `${who}_city`, label: 'Localitatea', w: 3, req: true, show: (d) => !isInBucharest(who)({ [`${who}_county`]: getText(d, `${who}_county`) }) },
   { key: `${who}_sector`, label: 'Sectorul', w: 3, req: true, check: 'sector', numeric: true, show: isInBucharest(who) },
   { key: `${who}_street`, label: 'Strada', w: 4, hint: 'Lăsați gol dacă localitatea nu are străzi.', auto: who === 'person' ? undefined : 'address-line1' },
   { key: `${who}_number`, label: 'Nr.', w: 2 },
@@ -34,9 +32,9 @@ const createContactFields = (who: string, show: When): Field[] => showOnlyWhen(s
   { key: `${who}_email`, label: 'E-mail', w: 3, check: 'email', auto: who === 'person' ? undefined : 'email' },
 ]);
 
-const createPersonSteps = (who: 'self' | 'person', group: string, titles: [string, string, string], show: When): Step[] => [
+const createPersonSteps = (who: 'self' | 'person', group: string, [identityTitle, addressTitle, certificateTitle]: [string, string, string], show: When): Step[] => [
   {
-    group, title: titles[0], show,
+    group, title: identityTitle, show,
     sections: [{ fields: [
       ...showOnlyWhen(show, [
         { key: `${who}_name`, label: 'Numele și prenumele', req: true, hint: 'Ca în buletin sau în certificatul de naștere', auto: who === 'self' ? 'name' : undefined },
@@ -45,9 +43,9 @@ const createPersonSteps = (who: 'self' | 'person', group: string, titles: [strin
       ...createContactFields(who, show),
     ] }],
   },
-  { group, title: titles[1], show, intro: 'Adresa din buletin.', sections: [{ fields: createAddressQuestions(who, show) }] },
+  { group, title: addressTitle, show, intro: 'Adresa din buletin.', sections: [{ fields: createAddressQuestions(who, show) }] },
   {
-    group, title: titles[2], show, intro: 'Certificatul de încadrare în grad de handicap.',
+    group, title: certificateTitle, show, intro: 'Certificatul de încadrare în grad de handicap.',
     sections: [{ fields: showOnlyWhen(show, [
       { key: `${who}_certificateNumber`, label: 'Numărul', w: 3, req: true },
       { key: `${who}_certificateSeries`, label: 'Seria', w: 3, hint: 'Dacă are' },
@@ -101,11 +99,6 @@ const getCertificate = (d: Data) => {
 const getAct = (d: Data) => (isForOther(d) && d.act
   ? [d.act, d.actValidity && `valabil: ${d.actValidity}`].filter(Boolean).join(', ') : null);
 const ACT_ROOM = 13;
-
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
 
 const form: Form = {
   prepare: [

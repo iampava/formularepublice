@@ -36,7 +36,7 @@ test('the address of the spouse is copied only while it is the same', () => {
 });
 
 test('papers get DA or NU only after the checklist is answered', () => {
-  assert.ok(!planMarks(form, { ...single, papers: undefined }).some((m) => String(m.target).startsWith('paper_')));
+  assert.ok(!planMarks(form, { ...single, papers: null }).some((m) => String(m.target).startsWith('paper_')));
   assert.equal(getTextAt(single, 'paper_identity'), 'DA');
   assert.equal(getTextAt(single, 'paper_divorce'), 'NU');
   assert.equal(getTextAt({ ...single, papers: ['none'] }, 'paper_identity'), 'NU');

@@ -8,6 +8,9 @@ const { title, description, image = 'og/index.png', noindex } = Astro.props;
 const institutions = [...new Set(catalog.map((f) => f.institution))].sort();
 const cities = [...new Set(catalog.flatMap((f) => f.cities))].sort((a, b) => a.localeCompare(b, 'ro'));
 const canonical = new URL(Astro.url.pathname, Astro.site);
+// Public by design: it ships in every page and only lets the beacon report visits, not read them.
+const cloudflareAnalyticsToken = 'fae614140485429f92e7c03d4f632586';
+const isProductionBuild = import.meta.env.PROD;
 ---
 <!doctype html>
 <html lang="ro">
@@ -28,6 +31,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <link rel="icon" type="image/svg+xml" href={`${homePath}favicon.svg`} />
+    {isProductionBuild && (
+      <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: cloudflareAnalyticsToken })}></script>
+    )}
   </head>
   <body class="flex min-h-dvh flex-col">
     <header class="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-5 py-5">

@@ -2,7 +2,7 @@ import { PDFDocument, PDFDict, PDFName, rgb } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { getAllFields, resolve } from './model';
 import { validateDate } from './validators';
-import type { Data, Form, Layout, Target } from './types';
+import type { Data, Field, Form, Layout, Target } from './types';
 
 export type Mark = { target: Target; text?: string; tick?: boolean };
 
@@ -20,16 +20,7 @@ export function planMarks(form: Form, data: Data): Mark[] {
       for (const o of field.options) if (o.pdf && chosen.includes(o.value)) marks.push({ target: o.pdf, tick: true });
     }
     if (!field.pdf) continue;
-    let text = String(value).normalize('NFC').trim();
-    if (field.type === 'date') {
-      if (validateDate(text)) continue; // half-typed
-      const [y, m, d] = text.split('-');
-      text = field.long ? `${d}.${m}.${y}` : d + m + y.slice(2);
-    } else if (field.check === 'iban' || field.check === 'phone') {
-      text = text.replace(/[\s.\-()]/g, '').toUpperCase();
-    } else if (field.check !== 'email' && !field.options) {
-      text = text.toLocaleUpperCase('ro');
-    }
+    const text = formatForPdf(field, String(value).normalize('NFC').trim());
     if (text) marks.push({ target: field.pdf, text });
   }
   for (const printedEntry of form.printed ?? []) {
@@ -67,8 +58,8 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
   };
   const replaceUnknownLetters = (s: string) => [...s].map((c) => {
     if (isKnownLetter(c)) return c;
-    const base = c.normalize('NFD')[0];
-    return isKnownLetter(base) ? base : '?';
+    const base = c.normalize('NFD').at(0);
+    return base != null && isKnownLetter(base) ? base : '?';
   }).join('');
 
   const pages = doc.getPages();
@@ -84,7 +75,8 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
   for (const { target, text, tick } of planMarks(form, data)) {
     const spot = typeof target === 'string' ? layout[target] : target;
     if (!spot) throw new Error(`Câmp necunoscut în PDF: ${JSON.stringify(target)}`);
-    const page = pages[spot.page];
+    const page = pages.at(spot.page);
+    if (page == null) throw new Error(`Pagina ${spot.page} nu există în PDF: ${JSON.stringify(target)}`);
     if ('check' in spot) {
       if (!tick) throw new Error('Text pus într-o căsuță de bifat');
       const [cx, cy, r] = spot.check;
@@ -119,4 +111,64 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
   doc.setTitle(title);
   // pdf-lib types its bytes as backed by any buffer. A copy is backed by a plain ArrayBuffer, which is what `Blob` takes.
   return new Uint8Array(await doc.save());
+}
+
+/**
+ * Writes an answer the way the paper form expects it. Returns null for a date that is still half-typed, which must not be written.
+ */
+function formatForPdf(
+  /** The question the answer is for. */
+  field: Field,
+  /** The answer, trimmed and in NFC. */
+  answerText: string,
+): string | null {
+  switch (field.type) {
+    case 'date': {
+      if (validateDate(answerText)) return null;
+      // validateDate passed, so the text is YYYY-MM-DD.
+      const year = answerText.slice(0, 4);
+      const month = answerText.slice(5, 7);
+      const day = answerText.slice(8, 10);
+      return field.long ? `${day}.${month}.${year}` : day + month + year.slice(2);
+    }
+    case undefined:
+    case 'text':
+    case 'select':
+    case 'choice':
+    case 'multi':
+    case 'check':
+    case 'heading':
+    case 'note':
+    case 'quick': return formatForPdfByCheck(field, answerText);
+    default: {
+      const unhandledType = field.type satisfies never;
+      throw new Error(`Unhandled field type: ${String(unhandledType)}`);
+    }
+  }
+}
+
+/**
+ * Writes an answer that is not a date the way its `check` asks: IBANs and phone numbers without separators, e-mails and chosen options as typed, the rest in capitals.
+ */
+function formatForPdfByCheck(
+  /** The question the answer is for. */
+  field: Field,
+  /** The answer, trimmed and in NFC. */
+  answerText: string,
+): string {
+  switch (field.check) {
+    case 'iban':
+    case 'phone': return answerText.replace(/[\s.\-()]/g, '').toUpperCase();
+    case 'email': return answerText;
+    case undefined:
+    case 'cnp':
+    case 'date':
+    case 'sector':
+    case 'amount':
+    case 'number': return field.options ? answerText : answerText.toLocaleUpperCase('ro');
+    default: {
+      const unhandledCheck = field.check satisfies never;
+      throw new Error(`Unhandled field check: ${String(unhandledCheck)}`);
+    }
+  }
 }

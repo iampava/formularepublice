@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import form, { parseLei, getPreviousMonth, getTotalIncome } from './form';
+import form from './form';
 import { isVisible, getOptionsFor } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
@@ -50,23 +50,24 @@ test('the disability checklist offers only this family', () => {
 });
 
 test('amounts', () => {
-  assert.deepEqual(['2500', '2.500', '2500,50 lei', '0', '1.234.567', '12.5'].map(parseLei), [2500, 2500, 2501, 0, 1234567, 13]);
-  assert.deepEqual(['', 'zero', '2,500', '-5', undefined].map(parseLei), [null, null, null, null, null]);
+  const getPrintedPartnerIncome = (partnerIncome: string | null) => getTextAt({ role: 'family', members: ['partner'], partner_income: partnerIncome }, 'partner.income');
+  assert.deepEqual(['2500', '2.500', '2500,50 lei', '0', '1.234.567', '12.5'].map(getPrintedPartnerIncome), ['2500', '2500', '2501', '0', '1234567', '13']);
+  assert.deepEqual(['', 'zero', '2,500', '-5', null].map(getPrintedPartnerIncome), [undefined, undefined, undefined, undefined, undefined]);
 });
 
 test('the family total adds up, and waits for every adult', () => {
   const data = { role: 'family', members: ['partner'], applicant_income: '1.800', partner_income: '0' };
   assert.equal(getTextAt(data, 'beneficiary.income'), '1800');
   assert.equal(getTextAt({ ...data, role: 'other', beneficiary_income: '700' }, 'beneficiary.income'), '700');
-  assert.equal(getTotalIncome(data), 1800);
-  assert.equal(getTotalIncome({ ...data, extraIncome: '200' }), 2000);
-  assert.equal(getTotalIncome({ ...data, partner_income: '' }), null);
-  assert.equal(getTextAt(data, 'partner.income'), '0');
   assert.equal(getTextAt(data, 'income.total'), '1800');
+  assert.equal(getTextAt({ ...data, extraIncome: '200' }, 'income.total'), '2000');
+  assert.equal(getTextAt({ ...data, partner_income: '' }, 'income.total'), undefined);
+  assert.equal(getTextAt(data, 'partner.income'), '0');
 });
 
 test('income is for the month before signing', () => {
-  assert.deepEqual(getPreviousMonth({ signedOn: '2026-01-15' }), { month: 'decembrie', year: 2025 });
+  assert.equal(getTextAt({ signedOn: '2026-01-15' }, 'income.month'), 'DECEMBRIE');
+  assert.equal(getTextAt({ signedOn: '2026-01-15' }, 'month'), 'DECEMBRIE 2025');
   assert.equal(getTextAt({ signedOn: '2026-10-05' }, 'income.month'), 'SEPTEMBRIE');
   assert.equal(getTextAt({ signedOn: '2026-10-05' }, 'month'), 'SEPTEMBRIE 2026');
   assert.equal(getTextAt({ signedOn: '05.1' }, 'income.month'), undefined);

@@ -36,21 +36,33 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
     document.documentElement.toggleAttribute('data-filling', appState.status === 'filling');
   }, [appState.status]);
 
-  if (appState.status === 'filling') {
-    const { loadedForm } = appState;
-    return (
-      <Wizard
-        key={round}
-        entry={entry}
-        {...loadedForm}
-        initial={getStartingProgress(entry.id, loadedForm.form)}
-        onReset={() => {
-          clearProgress(entry.id);
-          setRound(round + 1);
-        }}
-        onExit={() => setAppState({ status: 'start' })}
-      />
-    );
+  switch (appState.status) {
+    case 'filling': {
+      const { loadedForm } = appState;
+      return (
+        <Wizard
+          key={round}
+          entry={entry}
+          {...loadedForm}
+          initial={getStartingProgress(entry.id, loadedForm.form)}
+          onReset={() => {
+            clearProgress(entry.id);
+            setRound(round + 1);
+          }}
+          onExit={() => setAppState({ status: 'start' })}
+        />
+      );
+    }
+    // The start of the page, rendered below.
+    case 'start':
+    case 'loading':
+    case 'failed':
+    case 'missing': break;
+    default: {
+      const unhandledState = appState satisfies never;
+      console.error({ state: unhandledState }, 'Forgot to render a form app state');
+      break;
+    }
   }
 
   return (

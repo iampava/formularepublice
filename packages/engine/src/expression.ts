@@ -1,6 +1,7 @@
 // Works out the value of an expression of the form spec, following JSON Logic (https://jsonlogic.com/operations.html)
 // except where `expressionSchema` lists a difference.
 import { parseAmount } from './amounts';
+import { getToday } from './dates';
 import type { Expression } from './form-spec';
 import { getBankFromIban } from './kit';
 import { validateDate } from './validators';
@@ -122,7 +123,7 @@ export function evaluateExpression(
     const joinedText = evaluateList(listOperand).filter(isFilled).map((part) => convertToText(part).trim()).join(convertToText(evaluate(separatorOperand)));
     return joinedText === '' ? null : joinedText;
   }
-  if ('today' in expression) return formatIsoDate(new Date());
+  if ('today' in expression) return getToday();
   if ('addMonths' in expression) {
     const [dateOperand, monthsOperand] = expression.addMonths;
     return addMonthsToDate(evaluate(dateOperand), convertToNumber(evaluate(monthsOperand)));
@@ -408,14 +409,6 @@ function keepFiniteNumber(
   value: number | null,
 ): number | null {
   return value != null && Number.isFinite(value) ? value : null;
-}
-
-/** The ISO date of a moment, in the user's own time zone. */
-function formatIsoDate(
-  /** The moment. */
-  moment: Date,
-): string {
-  return new Date(moment.getTime() - moment.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
 /** An ISO date a number of months later (or earlier, when negative). The 31st of a shorter month becomes its last day. */

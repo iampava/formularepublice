@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
+import { convertToSlug } from '@formulare/engine/text';
 import { UnusablePdf, writeAnalysis } from './analyze.ts';
 import { ROOT, fail, getFormDir, resolveUserPath, isId, getWorkDir } from './paths.ts';
 
@@ -26,14 +27,15 @@ function readArgs() {
   }
 }
 const { values, positionals } = readArgs();
-if (positionals.length !== 1) fail(USAGE);
-const pdf = resolveUserPath(positionals[0]);
+const [pdfArgument] = positionals;
+if (positionals.length !== 1 || pdfArgument == null) fail(USAGE);
+const pdf = resolveUserPath(pdfArgument);
 if (!existsSync(pdf)) fail(`No such file: ${pdf}`);
 const { id, source } = values;
 if (id && !isId(id)) fail(`--id must be lowercase English words joined by "-", like "child-raising-allowance", not "${id}".`);
 if (id && existsSync(getFormDir(id))) fail(`The form "${id}" already exists. Choose another --id, or edit packages/forms/forms/${id}/.`);
 
-const slug = basename(pdf).replace(/\.pdf$/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slug = convertToSlug(basename(pdf).replace(/\.pdf$/i, ''));
 const dir = getWorkDir(id ?? (slug || 'form'));
 const template = join(dir, 'template.pdf');
 mkdirSync(dir, { recursive: true });

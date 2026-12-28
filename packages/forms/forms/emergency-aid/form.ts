@@ -1,14 +1,15 @@
 // Emergency aid from the Iași local budget: questions, when they are asked, and where each answer goes in layout.json.
 
-import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, COUNTIES, isAlwaysTrue, has, mirrorFieldsFrom, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { getList, getText } from '@formulare/engine/answers';
+import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, COUNTIES, isAlwaysTrue, has, mirrorFieldsFrom, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
 import { validateCnp, validateDate } from '@formulare/engine/validators';
 import { formatAmount, parseAmount } from '@formulare/engine/amounts';
+import { joinFullName } from '@formulare/engine/text';
+import { getToday } from '@formulare/engine/dates';
 import { formatDate, endSentence, wrap } from './text';
 
 const createYesNoOptions = () => [createOption('yes', 'Da'), createOption('no', 'Nu')];
-/** Written on the PDF but never asked. */
-const createDerivedField = (key: string, pdf: string, get: (d: Data) => string | null): Field => ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
 
 // ---- Who the aid is for
 
@@ -16,7 +17,7 @@ const isForOther: When = (d) => d.forWhom === 'other';
 const isAlone: When = (d) => d.forWhom === 'self' || (isForOther(d) && d.representedHousehold === 'alone');
 const isFamily: When = (d) => d.forWhom === 'family' || (isForOther(d) && d.representedHousehold === 'family');
 /** The applicant's own marital status already says whether there is a partner. */
-const hasPartner: When = (d) => isFamily(d) && (isForOther(d) ? d.hasPartner === 'yes' : ['married', 'cohabiting'].includes(d.marital));
+const hasPartner: When = (d) => isFamily(d) && (isForOther(d) ? d.hasPartner === 'yes' : ['married', 'cohabiting'].includes(getText(d, 'marital') ?? ''));
 const MAX_CHILDREN = 6;
 const countChildren = (d: Data) => (!isFamily(d) ? 0 : d.childCount === 'more' ? MAX_CHILDREN : Number(d.childCount || 0));
 const suggestFamilySize = (_: string, d: Data): Record<string, string> => {
@@ -25,7 +26,7 @@ const suggestFamilySize = (_: string, d: Data): Record<string, string> => {
   return { familySize: isFamily(d) && d.childCount && d.childCount !== 'more' && size > 1 ? String(size) : '' };
 };
 
-const getFullName = (d: Data, person: string) => [d[`${person}_surname`], d[`${person}_givenName`]].filter(Boolean).join(' ').trim();
+const getFullName = (d: Data, person: string) => joinFullName(getText(d, `${person}_surname`), getText(d, `${person}_givenName`));
 
 // ---- Description of the situation: a few short questions, written as one text on the lines of page 2
 
@@ -36,19 +37,6 @@ const SITUATION_WIDTH = 74;
 /** Beyond this many characters per line the text gets too small to read comfortably. */
 const SITUATION_MAX_WIDTH = 92;
 
-export function describeSituation(d: Data): string {
-  const say = (when: boolean, before: string, answer?: string) => (when && answer?.trim() ? endSentence(before + answer.trim()) : '');
-  return [
-    say(isForOther(d), 'Cererea este pentru: ', d.representedName),
-    say(wantsFuneralAid(d), 'Persoana decedată: ', d.deceased),
-    say(wantsFuneralAid(d) && !validateDate(d.deathDate ?? ''), 'Data decesului: ', formatDate(d.deathDate)),
-    say(wantsHardshipAid(d), '', d.whatHappened),
-    say(wantsHardshipAid(d), 'Când: ', d.whenHappened),
-    say(wantsHardshipAid(d), 'Ajutorul este necesar pentru: ', d.neededFor),
-    say(wantsHardshipAid(d), 'Cost estimat: ', d.estimatedCost),
-    say(true, '', d.moreDetails),
-  ].filter(Boolean).join(' ');
-}
 const getSituationLines = (d: Data) => wrap(describeSituation(d), SITUATION_LINES, SITUATION_WIDTH);
 
 // ---- An adult
@@ -56,14 +44,16 @@ const getSituationLines = (d: Data) => wrap(describeSituation(d), SITUATION_LINE
 const createIdCardFields = (p: string, cnpRequired: Field['req'] = true): Field[] => [
   { key: `${p}_cnp`, label: 'CNP', req: cnpRequired, check: 'cnp', numeric: true, pdf: `${p}_cnp` },
   { key: `${p}_idType`, label: 'Tipul actului', type: 'select', req: true, pdf: `${p}_idType`, groups: [['Cetățeni români', ROMANIAN_IDS], ['Cetățeni străini sau apatrizi', FOREIGN_IDS]] },
-  { key: `${p}_idSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(d[`${p}_idType`]), pdf: `${p}_idSeries`, hint: 'Ex.: MZ' },
+  { key: `${p}_idSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(getText(d, `${p}_idType`) ?? ''), pdf: `${p}_idSeries`, hint: 'Ex.: MZ' },
   { key: `${p}_idNumber`, label: 'Numărul', w: 4, req: true, pdf: `${p}_idNumber`, hint: 'Ex.: 123456' },
   { key: `${p}_issuedBy`, label: 'Emis de', w: 3, req: true, pdf: `${p}_issuedBy`, hint: 'Ex.: SPCLEP Iași' },
   { key: `${p}_issuedOn`, label: 'Data emiterii', type: 'date', w: 3, req: true, hint: 'Pe buletin: prima dată de la „Valabilitate”' },
 ];
 /** The paper has 8 boxes for this date: DDMMYYYY. */
-const createIssuedOnBoxes = (p: string, when: When = isAlwaysTrue) => createDerivedField(`${p}_issuedOnBoxes`, `${p}_issuedOn`, (d) =>
-  (when(d) && !validateDate(d[`${p}_issuedOn`] ?? '') ? formatDate(d[`${p}_issuedOn`]).replaceAll('.', '') : null));
+const createIssuedOnBoxes = (p: string, when: When = isAlwaysTrue) => createWrittenField(`${p}_issuedOnBoxes`, `${p}_issuedOn`, (d) => {
+  const issuedOn = getText(d, `${p}_issuedOn`) ?? '';
+  return when(d) && !validateDate(issuedOn) ? formatDate(issuedOn).replaceAll('.', '') : null;
+});
 
 const createAddressQuestions = (k: string): Field[] => [
   { key: `${k}_locality`, label: 'Localitatea', w: 3, req: true, pdf: `${k}_locality` },
@@ -80,7 +70,8 @@ function getAddressLine(d: Data, k: string): string | null {
   const street = get('street');
   if (!street) return null;
   const named = /^(str|b-?dul|bd|bulevard|al\.|alee|calea|șos|sos|piața|piata|splai|fund)/i.test(street) ? street : `str. ${street}`;
-  const parts = [['nr.', 'number'], ['bl.', 'building'], ['sc.', 'entrance'], ['et.', 'floor'], ['ap.', 'apartment']]
+  const addressParts: [short: string, part: string][] = [['nr.', 'number'], ['bl.', 'building'], ['sc.', 'entrance'], ['et.', 'floor'], ['ap.', 'apartment']];
+  const parts = addressParts
     .filter(([, part]) => get(part)).map(([short, part]) => `${short} ${get(part)}`);
   return [get('locality'), named, ...parts, get('county') && `jud. ${get('county')}`].filter(Boolean).join(', ');
 }
@@ -92,7 +83,7 @@ function suggestChildDocument(value: string): string {
   const code = value.trim();
   if (validateCnp(code) || !/^[1256]/.test(code)) return '';
   const now = new Date();
-  const year = (Number(code[0]) > 2 ? 2000 : 1900) + Number(code.slice(1, 3));
+  const year = (Number(code.at(0)) > 2 ? 2000 : 1900) + Number(code.slice(1, 3));
   const birthdayPassed = (now.getMonth() + 1) * 100 + now.getDate() >= Number(code.slice(3, 7));
   return now.getFullYear() - year - (birthdayPassed ? 0 : 1) < 14 ? 'CN' : 'CI';
 }
@@ -114,7 +105,7 @@ const createChildStep = (i: number): Step => {
       { key: `${p}_school`, label: 'Școala', w: 4, req: true, show: isPupil, pdf: `${p}_school`, hint: 'Ex.: Șc. Gimn. nr. 1 Iași' },
       { key: `${p}_class`, label: 'Clasa', w: 2, req: true, show: isPupil, pdf: `${p}_class`, hint: 'Ex.: a V-a' },
     ]),
-    createDerivedField(`${p}_document`, `${p}_document`, (d) =>
+    createWrittenField(`${p}_document`, `${p}_document`, (d) =>
       (exists(d) && d[`${p}_idNumber`] ? [d[`${p}_idType`], d[`${p}_idSeries`], d[`${p}_idNumber`]].filter(Boolean).join(' ') : null)),
     ] }],
   };
@@ -134,23 +125,16 @@ const INCOMES = [
   { key: 'other', label: 'Alt venit' },
 ];
 const getChosenIncomes = (d: Data) => INCOMES.filter((x) => has(d, 'incomes', x.key));
-const getIncomeName = (d: Data, x: (typeof INCOMES)[number]) => (x.key === 'other' && d.income_other_name?.trim()) || x.label;
+const getIncomeName = (d: Data, x: (typeof INCOMES)[number]) => (x.key === 'other' && getText(d, 'income_other_name')?.trim()) || x.label;
 
 function getEarners(d: Data, key: string): string {
-  if (isAlone(d)) return isForOther(d) ? (d.representedName ?? '').trim() : getFullName(d, 'applicant');
+  if (isAlone(d)) return isForOther(d) ? (getText(d, 'representedName') ?? '').trim() : getFullName(d, 'applicant');
   const names: Record<string, string> = {
-    me: getFullName(d, 'applicant'), represented: (d.representedName ?? '').trim(), partner: getFullName(d, 'partner'),
-    children: countChildren(d) === 1 ? getFullName(d, 'child1') : 'copiii', other: (d[`income_${key}_whoName`] ?? '').trim(),
+    me: getFullName(d, 'applicant'), represented: (getText(d, 'representedName') ?? '').trim(), partner: getFullName(d, 'partner'),
+    children: countChildren(d) === 1 ? getFullName(d, 'child1') : 'copiii', other: (getText(d, `income_${key}_whoName`) ?? '').trim(),
   };
   const offered: Record<string, boolean> = { me: !isForOther(d), represented: isForOther(d), partner: hasPartner(d), children: countChildren(d) > 0, other: true };
-  return (d[`income_${key}_who`] ?? []).filter((w: string) => offered[w]).map((w: string) => names[w]).filter(Boolean).join(', ');
-}
-/** null until every ticked income has a readable amount. */
-export function getIncomeTotal(d: Data): string | null {
-  if (has(d, 'incomes', 'none')) return '0';
-  const amounts = getChosenIncomes(d).map((x) => parseAmount(d[`income_${x.key}_amount`]));
-  const readAmounts = amounts.filter((a) => a != null);
-  return amounts.length && readAmounts.length === amounts.length ? formatAmount(readAmounts.reduce((sum, a) => sum + a, 0)) : null;
+  return getList(d, `income_${key}_who`).filter((w) => offered[w]).map((w) => names[w]).filter(Boolean).join(', ');
 }
 function getIncomeText(d: Data): string {
   if (has(d, 'incomes', 'none')) return 'Fără venituri';
@@ -182,7 +166,7 @@ const createAssetField = (i: number): Field => ({
   key: `asset${i}`, label: i === 1 ? 'Ce bunuri?' : 'Încă un bun', req: i === 1, hint: i === 5 ? 'Dacă mai sunt și altele, scrieți-le tot aici.' : ASSET_EXAMPLES[i - 1],
   // Row 1 also records "none", see `assetLine1`.
   pdf: i === 1 ? undefined : `asset_line${i}`,
-  show: (d) => d.hasAssets === 'yes' && Array.from({ length: i - 1 }, (_, n) => d[`asset${n + 1}`]).every((v) => v?.trim()),
+  show: (d) => d.hasAssets === 'yes' && Array.from({ length: i - 1 }, (_, n) => getText(d, `asset${n + 1}`)).every((v) => v?.trim()),
 });
 
 const createAnswerForThemNote = (key: string): Field => ({ key, type: 'note', label: 'Răspundeți pentru persoana în numele căreia depuneți cererea.', show: isForOther });
@@ -191,8 +175,7 @@ const form: Form = {
   prepare: ['actul dvs. de identitate', 'sumele pe care le primește familia (salariu, pensie, alocații)', 'dacă aveți partener(ă): actul de identitate', 'dacă aveți copii: certificatele de naștere sau buletinele lor'],
   fileName: (d) => ['cerere-ajutor-urgenta', d.applicant_surname, d.applicant_givenName].filter(Boolean).join('-'),
   defaults: () => {
-    const now = new Date();
-    const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const today = getToday();
     // The aid is for people who live in Iași, so the visible address boxes start with it.
     const iasi = Object.fromEntries(['idAddress', 'homeAddress'].flatMap((k) => [[`${k}_locality`, 'Iași'], [`${k}_county`, 'Iași']]));
     return { ...iasi, applicant_idType: 'CI', partner_idType: 'CI', signedOn: today };
@@ -237,7 +220,7 @@ const form: Form = {
           { key: 'situationPreview', type: 'note', label: '', show: (d) => Boolean(describeSituation(d)), text: describeSituation },
           { key: 'situationLong', type: 'note', label: 'Textul este lung și va fi scris foarte mic. Încercați să îl scurtați puțin.',
             show: (d) => getSituationLines(d).some((line) => line.length > SITUATION_MAX_WIDTH) },
-          ...Array.from({ length: SITUATION_LINES }, (_, i) => createDerivedField(`situationLine${i + 1}`, `situation_line${i + 1}`, (d) => getSituationLines(d)[i]))] },
+          ...Array.from({ length: SITUATION_LINES }, (_, i) => createWrittenField(`situationLine${i + 1}`, `situation_line${i + 1}`, (d) => getSituationLines(d).at(i) ?? null))] },
       ],
     },
 
@@ -326,14 +309,14 @@ const form: Form = {
           { key: 'incomes', type: 'multi', label: 'Bifați toate veniturile familiei sau ale persoanei singure', req: true, options: [
             ...INCOMES.map((x) => createOption(x.key, x.label, undefined, x.hint)), { ...createOption('none', 'Niciun venit', undefined, 'Pe formular va scrie „Fără venituri”.'), exclusive: true }] },
           ...INCOMES.flatMap(createIncomeFields),
-          { key: 'incomeTotalNote', type: 'note', label: '', show: (d) => getChosenIncomes(d).some((x) => d[`income_${x.key}_amount`]?.trim()),
+          { key: 'incomeTotalNote', type: 'note', label: '', show: (d) => getChosenIncomes(d).some((x) => getText(d, `income_${x.key}_amount`)?.trim()),
             text: (d) => {
               const total = getIncomeTotal(d);
               return total ? `Total, calculat de noi: ${total} lei.` : 'Calculăm totalul după ce scrieți toate sumele.';
             } },
-          createDerivedField('incomeLine1', 'income_line1', (d) => wrap(getIncomeText(d), 2, 46)[0]),
-          createDerivedField('incomeLine2', 'income_line2', (d) => wrap(getIncomeText(d), 2, 46)[1]),
-          createDerivedField('incomeTotal', 'income_total', getIncomeTotal)] },
+          createWrittenField('incomeLine1', 'income_line1', (d) => wrap(getIncomeText(d), 2, 46).at(0) ?? null),
+          createWrittenField('incomeLine2', 'income_line2', (d) => wrap(getIncomeText(d), 2, 46).at(1) ?? null),
+          createWrittenField('incomeTotal', 'income_total', getIncomeTotal)] },
         { title: 'Beneficii de asistență socială', fields: [
           { key: 'benefits', type: 'multi', label: 'Dvs., care semnați cererea, primiți deja vreun beneficiu social?', req: true, options: [
             { ...createOption('none', 'Nu', 'benefits_none'), exclusive: true }, createOption('romania', 'Da, din România', 'benefits_romania'), createOption('abroad', 'Da, din altă țară', 'benefits_abroad')] }] },
@@ -345,7 +328,7 @@ const form: Form = {
         createAnswerForThemNote('assetsNote'),
         { key: 'hasAssets', type: 'choice', label: 'Există astfel de bunuri?', req: true, options: [createOption('yes', 'Da'), createOption('no', 'Nu', undefined, 'Pe formular va scrie „Fără bunuri”.')] },
         ...[1, 2, 3, 4, 5].map(createAssetField),
-        createDerivedField('assetLine1', 'asset_line1', (d) => (d.hasAssets === 'no' ? 'Fără bunuri' : d.hasAssets === 'yes' ? d.asset1 : null))] }],
+        createWrittenField('assetLine1', 'asset_line1', (d) => (d.hasAssets === 'no' ? 'Fără bunuri' : d.hasAssets === 'yes' ? getText(d, 'asset1') : null))] }],
     },
 
     {
@@ -354,10 +337,10 @@ const form: Form = {
         { title: 'Ultimele detalii', fields: [
           { key: 'signedOn', type: 'date', long: true, label: 'Data semnării', req: true, pdf: 'signed_date' },
           { key: 'consentSignedOn', type: 'date', long: true, label: 'Consent date', pdf: 'consent_date', mirror: { when: isAlwaysTrue, key: 'signedOn' } },
-          createDerivedField('consentName', 'consent_name', (d) => getFullName(d, 'applicant')),
-          createDerivedField('consentSignedName', 'consent_signedName', (d) => getFullName(d, 'applicant')),
-          createDerivedField('consentCnp', 'consent_cnp', (d) => d.applicant_cnp),
-          createDerivedField('consentAddress', 'consent_address', (d) => getAddressLine(d, 'idAddress'))] },
+          createWrittenField('consentName', 'consent_name', (d) => getFullName(d, 'applicant')),
+          createWrittenField('consentSignedName', 'consent_signedName', (d) => getFullName(d, 'applicant')),
+          createWrittenField('consentCnp', 'consent_cnp', (d) => getText(d, 'applicant_cnp')),
+          createWrittenField('consentAddress', 'consent_address', (d) => getAddressLine(d, 'idAddress'))] },
         { title: 'Ce declarați când semnați', fields: [
           { key: 'purposeNotice', type: 'note', label: 'Pagina 3: știți că ajutorul trebuie folosit în scopul pentru care a fost dat, altfel va fi recuperat.' },
           { key: 'collectNotice', type: 'note', label: 'Pagina 3: știți că banii neridicați în 6 luni de la înregistrarea dispoziției se întorc la bugetul local.' },
@@ -375,3 +358,33 @@ const form: Form = {
 };
 
 export default form;
+
+/** Writes the answers about the situation as one text, leaving out the answers to questions that are hidden. */
+function describeSituation(
+  /** The answers so far. */
+  data: Data,
+): string {
+  const writeSentence = (applies: boolean, before: string, answer: string | null) => (applies && answer?.trim() ? endSentence(before + answer.trim()) : '');
+  const deathDate = getText(data, 'deathDate') ?? '';
+  return [
+    writeSentence(isForOther(data), 'Cererea este pentru: ', getText(data, 'representedName')),
+    writeSentence(wantsFuneralAid(data), 'Persoana decedată: ', getText(data, 'deceased')),
+    writeSentence(wantsFuneralAid(data) && !validateDate(deathDate), 'Data decesului: ', formatDate(deathDate)),
+    writeSentence(wantsHardshipAid(data), '', getText(data, 'whatHappened')),
+    writeSentence(wantsHardshipAid(data), 'Când: ', getText(data, 'whenHappened')),
+    writeSentence(wantsHardshipAid(data), 'Ajutorul este necesar pentru: ', getText(data, 'neededFor')),
+    writeSentence(wantsHardshipAid(data), 'Cost estimat: ', getText(data, 'estimatedCost')),
+    writeSentence(true, '', getText(data, 'moreDetails')),
+  ].filter(Boolean).join(' ');
+}
+
+/** Adds up the ticked incomes; null until every ticked income has a readable amount. */
+function getIncomeTotal(
+  /** The answers so far. */
+  data: Data,
+): string | null {
+  if (has(data, 'incomes', 'none')) return '0';
+  const amounts = getChosenIncomes(data).map((income) => parseAmount(data[`income_${income.key}_amount`]));
+  const readAmounts = amounts.filter((amount) => amount != null);
+  return amounts.length && readAmounts.length === amounts.length ? formatAmount(readAmounts.reduce((sum, amount) => sum + amount, 0)) : null;
+}

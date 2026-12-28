@@ -5,25 +5,19 @@
 // The paper has two "a / b" choices to mark by hand. The words that do not apply are crossed out: a tick would have to sit
 // on top of the text and could be read as crossing out the right word, and the template already underlines both of the first two.
 
-import { isAlwaysTrue, createOption } from '@formulare/engine/kit';
+import { getText } from '@formulare/engine/answers';
+import { createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
+import { getToday } from '@formulare/engine/dates';
 
 const isForSelf: When = (d) => d.relation === 'self';
 const isForOther: When = (d) => Boolean(d.relation) && !isForSelf(d);
 const isUnlisted: When = (d) => d.relation === 'other';
 const CAR_OF_RELATIVE = ['spouse', 'family'];
 
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, pdf: string, get: (data: Data) => string | null): Field =>
-  ({ key, label: key, pdf, derive: { when: isAlwaysTrue, get } });
 /** Crosses out a printed word once `question` is answered with something else. Long dashes join into one line. */
 const createStrikeField = (pdf: string, question: string, value: string, dashes: number): Field =>
   createWrittenField(pdf, pdf, (d) => (d[question] && d[question] !== value ? '—'.repeat(dashes) : null));
-
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
 
 /** The papers about the car depend on whose it is. When that is unknown, the conditions are spelled out as on the form. */
 const getCarPapers = (d: Data): string[] => {
@@ -114,7 +108,7 @@ const form: Form = {
           createOption('family', 'Părintele, copilul, fratele sau sora persoanei cu dizabilitate'),
           createOption('unknown', 'Altcineva sau nu știu încă')] },
         { key: 'carSameAddress', type: 'choice', label: 'Puteți dovedi că proprietarul mașinii locuiește la aceeași adresă cu persoana cu dizabilitate sau cu reprezentantul ei legal?', req: true,
-          show: (d) => CAR_OF_RELATIVE.includes(d.car), options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
+          show: (d) => CAR_OF_RELATIVE.includes(getText(d, 'car') ?? ''), options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
       ] }],
     },
     {

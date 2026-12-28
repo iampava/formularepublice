@@ -1,16 +1,14 @@
 // What the two housing requests of Iași City Hall share (this folder and iasi-youth-housing): the same two rows of
 // personal details, and a list of papers where the applicant writes DA or NU after each one.
 
-import { createAddressFields, isAlwaysTrue, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
+import { getFlag, getLabelledAnswer, getText } from '@formulare/engine/answers';
+import { createAddressFields, has, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
+import { getToday } from '@formulare/engine/dates';
 
 export type Person = 'applicant' | 'spouse';
 export const isMarried: When = (d) => d.married === 'yes';
-
-/** An answer that is only written on paper, never asked. */
-const createWrittenField = (key: string, label: string, pdf: string, get: (data: Data) => string | null, check?: Field['check']): Field =>
-  ({ key, label, pdf, check, derive: { when: isAlwaysTrue, get } });
 
 // ---- People
 
@@ -44,14 +42,14 @@ const createAddressQuestions = (who: Person): Field[] => {
 
 const getDetail = (d: Data, who: Person, part: string): string | null => {
   if (who === 'spouse' && !isMarried(d)) return null;
-  const from = who === 'spouse' && d.spouse_sameAddress && ADDRESS_PARTS.includes(part) ? 'applicant' : who;
-  if (part === 'city' && livesInBucharest(from)(d)) return d[`${from}_sector`] ? `Sector ${d[`${from}_sector`]}` : null;
-  return d[`${from}_${part}`];
+  const from = who === 'spouse' && getFlag(d, 'spouse_sameAddress') && ADDRESS_PARTS.includes(part) ? 'applicant' : who;
+  if (part === 'city' && livesInBucharest(from)(d)) return getLabelledAnswer(d, `${from}_sector`, 'Sector');
+  return getText(d, `${from}_${part}`);
 };
 
 /** Writes one person's details on a printed row. `row` starts the names in layout.json. */
 export const createPersonRow = (row: string, who: (data: Data) => Person): Field[] =>
-  ROW_PARTS.map((part) => createWrittenField(`row_${row}_${part}`, part, `${row}_${part}`, (d) => getDetail(d, who(d), part), part === 'phone' ? 'phone' : undefined));
+  ROW_PARTS.map((part) => createWrittenField(`row_${row}_${part}`, `${row}_${part}`, (d) => getDetail(d, who(d), part), { label: part, check: part === 'phone' ? 'phone' : undefined }));
 
 export const peopleSteps: Step[] = [
   { group: 'Despre dvs.', title: 'Cine cere locuința?', intro: 'Datele dvs., exact ca în buletin.', sections: [{ fields: createIdentityFields('applicant') }] },
@@ -67,7 +65,7 @@ export const peopleSteps: Step[] = [
       { title: 'Datele soțului sau ale soției', fields: showOnlyWhen(isMarried, [
         ...createIdentityFields('spouse'), createPhoneField('spouse'),
         { key: 'spouse_sameAddress', type: 'check', label: 'Are în buletin aceeași adresă ca mine' }]) },
-      { title: 'Adresa din buletinul soțului sau al soției', fields: showOnlyWhen((d) => isMarried(d) && !d.spouse_sameAddress, createAddressQuestions('spouse')) },
+      { title: 'Adresa din buletinul soțului sau al soției', fields: showOnlyWhen((d) => isMarried(d) && !getFlag(d, 'spouse_sameAddress'), createAddressQuestions('spouse')) },
     ],
   },
 ];
@@ -97,21 +95,15 @@ export const createPapersStep = (papers: Paper[]): Step => {
     intro: 'Pe cerere apare „DA” la actele bifate și „NU” la celelalte.',
     sections: [{ fields: [
       { key: 'papers', type: 'multi', label: 'Bifați actele pe care le aveți', req: true, options: [...options, { ...createOption('none', 'Nu am încă niciunul'), exclusive: true }] },
-      ...papers.map((p) => createWrittenField(`paper_${p.key}`, p.label, `paper_${p.key}`,
-        (d) => (isAnswered(d) ? (applies(p, d) && has(d, 'papers', p.key) ? 'DA' : 'NU') : null))),
+      ...papers.map((p) => createWrittenField(`paper_${p.key}`, `paper_${p.key}`, (d) => (isAnswered(d) ? (applies(p, d) && has(d, 'papers', p.key) ? 'DA' : 'NU') : null), { label: p.label })),
     ] }],
   };
 };
 
 export const getPapersToAttach = (papers: Paper[], d: Data) =>
-  papers.filter((p) => !p.show || p.show(d)).map((p) => (p.ifApplicable && !has(d, 'papers', p.key) ? `Dacă este cazul: ${p.attach[0].toLowerCase()}${p.attach.slice(1)}` : p.attach));
+  papers.filter((p) => !p.show || p.show(d)).map((p) => (p.ifApplicable && !has(d, 'papers', p.key) ? `Dacă este cazul: ${p.attach.charAt(0).toLowerCase()}${p.attach.slice(1)}` : p.attach));
 
 // ---- The end
-
-const getToday = () => {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-};
 
 export const createDefaults: Form['defaults'] = () => ({ spouse_sameAddress: true, signedOn: getToday() });
 
@@ -120,7 +112,10 @@ export const createFinalStep = (rows: Field[]): Step => ({
   sections: [{ title: 'Ultimul detaliu', fields: [
     { key: 'signedOn', type: 'date', label: 'Data semnării', req: true },
     // Eight printed positions: DDMMYYYY.
-    createWrittenField('signingDate', 'Data', 'signingDate', (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signedOn ?? '') ? d.signedOn.split('-').reverse().join('') : null)),
+    createWrittenField('signingDate', 'signingDate', (d) => {
+      const signingDate = getText(d, 'signedOn') ?? '';
+      return /^\d{4}-\d\d-\d\d$/.test(signingDate) ? signingDate.split('-').reverse().join('') : null;
+    }, { label: 'Data' }),
     ...rows,
   ] }],
 });

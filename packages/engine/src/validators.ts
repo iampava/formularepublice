@@ -6,7 +6,7 @@ export function validateCnp(v: string): string {
   if (!/^\d{13}$/.test(v)) return 'CNP-ul are exact 13 cifre.';
   const key = '279146358279';
   const sum = [...key].reduce((s, k, i) => s + Number(k) * Number(v[i]), 0) % 11;
-  return (sum === 10 ? 1 : sum) === Number(v[12]) ? '' : 'CNP-ul nu este valid. Verificați cifrele.';
+  return (sum === 10 ? 1 : sum) === Number(v.at(12)) ? '' : 'CNP-ul nu este valid. Verificați cifrele.';
 }
 
 export function validateIban(v: string): string {
@@ -37,10 +37,6 @@ export function validateSector(v: string): string {
   return /^[1-6]$/.test(v) ? '' : 'Sectorul este între 1 și 6.';
 }
 
-export function validateAmount(v: string): string {
-  return parseAmount(v) == null ? 'Scrieți suma doar cu cifre, de exemplu 2500.' : '';
-}
-
 export function validateNumber(v: string): string {
   return /^\d+([.,]\d+)?$/.test(v) ? '' : 'Scrieți doar cifre.';
 }
@@ -56,3 +52,11 @@ export const validators = {
   amount: validateAmount,
   number: validateNumber,
 };
+
+/** Checks that an amount can be read the way people write it, such as "2.500" or "2500,50". */
+function validateAmount(
+  /** The amount as typed, trimmed and not empty. */
+  typedAmount: string,
+): string {
+  return parseAmount(typedAmount) == null ? 'Scrieți suma doar cu cifre, de exemplu 2500.' : '';
+}

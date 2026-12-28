@@ -7,29 +7,46 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { afterAll, describe, test } from 'vitest';
 import { z } from 'zod';
 import { checkSpotSchema, layoutSchema, textSpotSchema } from '@formulare/engine/schemas';
-import type { CheckSpot, TextSpot } from '@formulare/engine/types';
-import { UnusablePdf, analyze, convertToLayout } from '../src/analyze.ts';
+import type { CheckSpot, Layout, TextSpot } from '@formulare/engine/types';
+import { UnusablePdf, analyze, writeAnalysis } from '../src/analyze.ts';
 import { ROOT, getFormDir } from '../src/paths.ts';
 
 const tmp = mkdtempSync(join(tmpdir(), 'importer-'));
 afterAll(() => rmSync(tmp, { recursive: true }));
 
-const getMiddle = (s: TextSpot | CheckSpot) => ('check' in s ? s.check : [s.x + s.w / 2, s.y]);
+const getMiddle = (s: TextSpot | CheckSpot): [x: number, y: number] => {
+  if (!('check' in s)) return [s.x + s.w / 2, s.y];
+  const [checkX, checkY] = s.check;
+  return [checkX, checkY];
+};
+/** Runs the analysis the way `pnpm import-form` does and reads back the layout.json it writes. */
+async function measureLayout(
+  /** The blank PDF to measure. */
+  pdfPath: string,
+): Promise<Layout> {
+  const analysisDir = mkdtempSync(join(tmp, 'analysis-'));
+  await writeAnalysis(pdfPath, analysisDir);
+  return layoutSchema.parse(JSON.parse(readFileSync(join(analysisDir, 'layout.json'), 'utf8')));
+}
 const assertNear = (actual: number, expected: number, tolerance: number, what: string) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${what}: ${actual} instead of ${expected}`);
 
 /** Compares with a layout checked by hand: every place found, right kind, right number of boxes, right position. */
 async function compare(form: string, sameCells: (name: string) => boolean = () => true) {
   const truth = layoutSchema.parse(JSON.parse(readFileSync(join(getFormDir(form), 'layout.json'), 'utf8')));
-  const found = Object.values(convertToLayout((await analyze(join(getFormDir(form), 'template.pdf'))).items));
+  const found = Object.values(await measureLayout(join(getFormDir(form), 'template.pdf')));
   for (const [name, spot] of Object.entries(truth)) {
     const [x, y] = getMiddle(spot);
-    const getDistance = (f: TextSpot | CheckSpot) => Math.hypot((getMiddle(f)[0] - x) / 3, getMiddle(f)[1] - y);
-    const best = found.filter((f) => f.page === spot.page && 'check' in f === 'check' in spot).sort((a, b) => getDistance(a) - getDistance(b))[0];
+    const getDistance = (f: TextSpot | CheckSpot) => {
+      const [middleX, middleY] = getMiddle(f);
+      return Math.hypot((middleX - x) / 3, middleY - y);
+    };
+    const best = found.filter((f) => f.page === spot.page && 'check' in f === 'check' in spot).sort((a, b) => getDistance(a) - getDistance(b)).at(0);
     assert.ok(best && getDistance(best) < 5, `${name} not found`);
     if ('check' in spot || 'check' in best) {
-      assertNear(getMiddle(best)[0], x, 0.8, `${name} x`);
-      assertNear(getMiddle(best)[1], y, 0.8, `${name} y`);
+      const [bestX, bestY] = getMiddle(best);
+      assertNear(bestX, x, 0.8, `${name} x`);
+      assertNear(bestY, y, 0.8, `${name} y`);
       continue;
     }
     assertNear(best.y, spot.y, 1, `${name} y`);
@@ -71,15 +88,16 @@ test('flat PDF with drawn and typed places', { timeout: 30_000 }, async () => {
   const file = join(tmp, 'flat.pdf');
   writeFileSync(file, await doc.save());
 
-  const layout = convertToLayout((await analyze(file)).items);
+  const layout = await measureLayout(file);
   assert.deepEqual(Object.keys(layout), ['p1_lastName', 'p1_yes', 'p1_street', 'p1_building', 'p1_cnp', 'p1_no', 'p1_phone']);
   const lastNameSpot = textSpotSchema.parse(layout.p1_lastName);
   assert.equal(lastNameSpot.cells, 10);
   assertNear(lastNameSpot.x, 80, 0.3, 'boxes x');
   assertNear(lastNameSpot.w, 140, 0.5, 'boxes width');
   const yesSpot = checkSpotSchema.parse(layout.p1_yes);
-  assertNear(yesSpot.check[0], 26, 0.3, 'tick x');
-  assertNear(yesSpot.check[1], 326, 0.3, 'tick y');
+  const [tickX, tickY] = yesSpot.check;
+  assertNear(tickX, 26, 0.3, 'tick x');
+  assertNear(tickY, 326, 0.3, 'tick y');
   assertNear(textSpotSchema.parse(layout.p1_street).w, 120, 2, 'dashed line width');
   assert.equal(textSpotSchema.parse(layout.p1_cnp).cells, 4);
 });
@@ -111,9 +129,11 @@ describe('pnpm import-form', { timeout: 60_000 }, () => {
     assert.equal(status, 0);
     for (const name of ['template.pdf', 'layout.json', 'inventory.md', 'page-1.png']) assert.ok(existsSync(join(work, name)), name);
     const args = z.array(z.string()).parse(JSON.parse(stdout.match(/^ARGS (.*)$/m)?.at(1) ?? 'null'));
-    assert.equal(args[0], '-p');
-    assert.match(args[1], /add-form skill/);
-    assert.ok(args[1].includes(`.import/${id}/`) && args[1].includes('HG 1/2020; $(touch x)'));
+    const [firstArgument, prompt] = args;
+    assert.equal(firstArgument, '-p');
+    assert.ok(prompt != null, 'no prompt for Claude Code');
+    assert.match(prompt, /add-form skill/);
+    assert.ok(prompt.includes(`.import/${id}/`) && prompt.includes('HG 1/2020; $(touch x)'));
     assert.equal(args[args.indexOf('--permission-mode') + 1], 'dontAsk');
     assert.ok(!args.some((a) => /dangerously|bypass/.test(a)));
   });

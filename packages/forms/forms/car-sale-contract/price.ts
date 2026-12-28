@@ -12,7 +12,9 @@ function spellUnit(n: number, gender: Gender): string {
   if (n === 1 && gender === 'feminine') return 'una';
   if (n === 2 && gender !== 'masculine') return 'două';
   if (n === 12 && gender !== 'masculine') return 'douăsprezece';
-  return UNITS[n];
+  const unit = UNITS.at(n);
+  if (unit == null) throw new Error(`Doar numerele de la 0 la 19 au un nume al lor, nu ${n}`);
+  return unit;
 }
 
 function spellBelowThousand(n: number, gender: Gender): string {
@@ -27,13 +29,6 @@ const getDeParticle = (n: number) => (n % 100 === 0 || n % 100 >= 20 ? 'de ' : '
 
 const spellGroup = (n: number, one: string, many: string, gender: Gender) =>
   (n === 0 ? '' : n === 1 ? one : `${spellBelowThousand(n, gender)} ${getDeParticle(n)}${many}`);
-
-/** Whole numbers below a billion, counting something masculine such as "lei". */
-export const spellNumber = (n: number): string => (n === 0 ? 'zero' : [
-  spellGroup(Math.floor(n / 1e6), 'un milion', 'milioane', 'neuter'),
-  spellGroup(Math.floor(n / 1000) % 1000, 'o mie', 'mii', 'feminine'),
-  spellBelowThousand(n % 1000, 'masculine'),
-].filter(Boolean).join(' '));
 
 const spellCount = (n: number, one: string, many: string) => (n === 1 ? `un ${one}` : `${spellNumber(n)} ${n ? getDeParticle(n) : ''}${many}`);
 
@@ -59,4 +54,17 @@ export function formatPrice(typed: unknown): string | null {
   if (!parts) return null;
   const [lei, bani] = parts;
   return String(lei).replace(/\B(?=(\d{3})+$)/g, '.') + (bani ? `,${String(bani).padStart(2, '0')}` : '');
+}
+
+/** Spells a whole number below a billion, counting something masculine such as "lei". */
+function spellNumber(
+  /** The whole number to spell. */
+  wholeNumber: number,
+): string {
+  if (wholeNumber === 0) return 'zero';
+  return [
+    spellGroup(Math.floor(wholeNumber / 1e6), 'un milion', 'milioane', 'neuter'),
+    spellGroup(Math.floor(wholeNumber / 1000) % 1000, 'o mie', 'mii', 'feminine'),
+    spellBelowThousand(wholeNumber % 1000, 'masculine'),
+  ].filter(Boolean).join(' ');
 }

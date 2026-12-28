@@ -1,6 +1,6 @@
-import { test } from 'vitest';
+import { afterEach, test, vi } from 'vitest';
 import assert from 'node:assert/strict';
-import form, { isValidOrgTaxId, getSuggestedYear } from './form';
+import form from './form';
 import { applyAnswer, isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
@@ -15,10 +15,19 @@ const countShownSteps = (data: Data) => form.steps.filter((s) => !s.show || s.sh
 const org = { orgName: 'Asociația Exemplu', orgTaxIdInput: 'RO 14399840', orgIban: 'RO49 AAAA 1B31 0075 9384 0000' };
 const typical: Data = { ...form.defaults(), special: ['none'], ...org, percent: 'max', cnp: '1800101221144' };
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 test('suggests the year whose deadline has not passed', () => {
-  assert.equal(getSuggestedYear(new Date(2026, 0, 10)), '2025');
-  assert.equal(getSuggestedYear(new Date(2026, 4, 25)), '2025');
-  assert.equal(getSuggestedYear(new Date(2026, 4, 26)), '2026');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const getSuggestedYearOn = (today: Date) => {
+    vi.setSystemTime(today);
+    return form.defaults().year;
+  };
+  assert.equal(getSuggestedYearOn(new Date(2026, 0, 10)), '2025');
+  assert.equal(getSuggestedYearOn(new Date(2026, 4, 25)), '2025');
+  assert.equal(getSuggestedYearOn(new Date(2026, 4, 26)), '2026');
 });
 
 test('nothing is declared or chosen before the user answers', () => {
@@ -43,12 +52,12 @@ test('two organisations fill in the annex and never exceed 3.5%', () => {
   const splitOptions = findField('percentSplit').options;
   assert.ok(splitOptions);
   for (const { value } of splitOptions) {
-    const shares = ['orgPercent', 'org2Percent'].map((t) => {
-      const percentText = getTextAt({ ...data, percentSplit: value }, t);
-      assert.ok(percentText != null, `Nothing written at ${t}`);
+    const getShare = (target: string) => {
+      const percentText = getTextAt({ ...data, percentSplit: value }, target);
+      assert.ok(percentText != null, `Nothing written at ${target}`);
       return Number(percentText.replace(',', '.'));
-    });
-    assert.equal(shares[0] + shares[1], 3.5);
+    };
+    assert.equal(getShare('orgPercent') + getShare('org2Percent'), 3.5);
   }
   assert.equal(getTextAt(data, 'orgPercent'), undefined); // the single-organisation answer is dropped
   assert.equal(getTextAt(data, 'annexTaxId'), '1800101221144');
@@ -79,6 +88,7 @@ test("a proxy's tax ID is aligned to the right", () => {
   const data = { special: ['proxy'], proxyTaxIdInput: 'RO14399840' };
   const [mark, ...rest] = planMarks(form, data).filter((m) => m.text === '14399840');
   assert.equal(rest.length, 0);
+  assert.ok(mark != null);
   assert.ok(typeof mark.target === 'object');
   assert.equal(mark.target.cells, 8);
   assert.ok(Math.abs(mark.target.x + mark.target.w - 572.3) < 0.5);
@@ -87,8 +97,8 @@ test("a proxy's tax ID is aligned to the right", () => {
 });
 
 test('a mistyped organisation tax ID is pointed out', () => {
-  assert.ok(isValidOrgTaxId('RO 14399840'));
-  assert.ok(!isValidOrgTaxId('14399841'));
-  assert.ok(isVisible(findField('orgTaxIdWarning'), { ...typical, orgTaxIdInput: '14399841' }));
+  const isWarningShownFor = (orgTaxIdInput: string) => isVisible(findField('orgTaxIdWarning'), { ...typical, orgTaxIdInput });
+  assert.ok(!isWarningShownFor('RO 14399840'));
+  assert.ok(isWarningShownFor('14399841'));
   assert.ok(!isVisible(findField('orgTaxIdWarning'), typical));
 });

@@ -29,7 +29,8 @@ test('a typical declaration has nothing missing', () => {
 
 test('the engine capacity decides the table', () => {
   const findTable = (vehicle1_capacity: string) => getMakes({ ...typical, vehicle1_capacity });
-  for (const [capacity, name] of [['1600', 'car1600'], ['1601', 'car2000'], ['2000', 'car2000'], ['2600', 'car2600'], ['3000', 'car3000'], ['3001', 'carOver3000']]) {
+  const capacityTables: [capacity: string, table: string][] = [['1600', 'car1600'], ['1601', 'car2000'], ['2000', 'car2000'], ['2600', 'car2600'], ['3000', 'car3000'], ['3001', 'carOver3000']];
+  for (const [capacity, name] of capacityTables) {
     assert.deepEqual(findTable(capacity), [`${name}_1_make`], capacity);
   }
   assert.deepEqual(findTable(''), []);
