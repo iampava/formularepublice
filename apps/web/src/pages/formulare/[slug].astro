@@ -15,12 +15,6 @@ const loadedForm = await loadForm(entry.id);
 if (loadedForm == null) throw new Error(`The catalog lists ${entry.id}, but there is no form with that id`);
 const { form, templateUrl } = loadedForm;
 const { id, title, institution, preview } = entry;
-
-// What a typical person meets: the default answers.
-const typical = form.defaults();
-const questions = [...new Set(form.steps.filter((s) => !s.final && (!s.show || s.show(typical))).map((s) => s.title))];
-const after = form.after(typical);
-const attachments = form.attachments(typical);
 ---
 <Base title={entry.seoTitle} description={`${entry.description} Completați online, gratuit și fără cont, apoi descărcați PDF-ul gata de semnat.`} image={`og/${entry.slug}.png`}>
   <Crumbs trail={[{ name: institution, path: getInstitutionPath(institution) }, { name: title, path: getFormPath(entry.slug) }]} />
@@ -28,43 +22,11 @@ const attachments = form.attachments(typical);
     <FormApp entry={{ id, title, institution, preview }} prepare={form.prepare} client:load />
     <noscript><p class="mx-auto max-w-5xl px-5 py-8">Completarea are nevoie de JavaScript. Puteți descărca mai jos formularul gol.</p></noscript>
 
-    <div class="about-form mx-auto mt-20 grid max-w-5xl gap-14 px-5">
-      <section class="max-w-prose">
-        <h2 class="text-3xl font-bold">La ce folosește</h2>
-        {entry.about.map((text) => <p class="mt-4 text-lg">{text}</p>)}
-      </section>
-
-      <div class="grid gap-14 md:grid-cols-2">
-        <section>
-          <h2 class="text-2xl font-bold">Ce vă întrebăm</h2>
-          <ul class="mt-4 list-disc space-y-1.5 pl-5">{questions.map((text) => <li>{text}</li>)}</ul>
-          <p class="mt-4 text-muted-foreground">Unele întrebări apar doar dacă vi se potrivesc.</p>
-        </section>
-        <section>
-          <h2 class="text-2xl font-bold">După ce îl completați</h2>
-          <ol class="mt-4 list-decimal space-y-2 pl-5">{after.map((text) => <li>{text}</li>)}</ol>
-        </section>
-      </div>
-
-      {attachments.length > 0 && (
-        <section class="max-w-prose">
-          <h2 class="text-2xl font-bold">Acte de pus la dosar</h2>
-          <ul class="mt-4 list-disc space-y-1.5 pl-5">{attachments.map((text) => <li>{text}</li>)}</ul>
-          <p class="mt-4 text-muted-foreground">Lista se adaptează la răspunsurile dvs. Instituția poate cere și alte documente.</p>
-        </section>
-      )}
-
-      <section class="max-w-prose">
-        <h2 class="text-2xl font-bold">Întrebări frecvente</h2>
-        {entry.faq.map(({ question, answer }) => (
-          <div class="mt-5"><h3 class="text-lg font-semibold">{question}</h3><p class="mt-1">{answer}</p></div>
-        ))}
-      </section>
-
+    <div class="hide-while-filling mx-auto mt-20 max-w-5xl px-5">
       <section class="max-w-prose rounded-3xl bg-muted p-6 sm:p-8">
         <h2 class="text-2xl font-bold">Formularul necompletat, în PDF</h2>
         <p class="mt-2">Dacă preferați să-l completați de mână, îl puteți <a class="font-semibold text-primary underline underline-offset-4" href={templateUrl} target="_blank" rel="noopener">descărca necompletat</a>.</p>
-        <p class="mt-3 text-sm text-muted-foreground">Versiunea folosită: {entry.source}. Întrebați instituția dacă o acceptă în continuare.</p>
+        <p class="mt-3 text-sm text-muted-foreground">Versiunea folosită: {entry.source}.</p>
         <p class="mt-3"><a class="font-semibold text-primary underline underline-offset-4" href={entry.sourceUrl} target="_blank" rel="noopener">Formularul original, pe site-ul oficial</a></p>
       </section>
     </div>

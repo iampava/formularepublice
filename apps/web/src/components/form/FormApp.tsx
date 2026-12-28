@@ -70,7 +70,6 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
       <div>
         <p className="font-semibold text-primary">{entry.institution}</p>
         <h1 className="mt-2 text-4xl leading-[1.08] font-bold sm:text-5xl">{entry.title}</h1>
-        <p className="mt-5 text-lg text-muted-foreground">Răspundeți la câteva întrebări, pe rând. La final primiți formularul oficial completat, gata de tipărit și semnat.</p>
         <h2 className="mt-9 text-xl font-semibold">Să aveți la îndemână</h2>
         <ul className="mt-4 grid gap-3">
           {prepare.map((item) => <li key={item} className="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{item}</li>)}
