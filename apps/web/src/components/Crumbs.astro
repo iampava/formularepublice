@@ -1,16 +1,16 @@
 ---
-import { homePath } from '@/lib/paths';
+import { formsPath } from '@/lib/paths';
 
-/** Links from the home page down to here, also as structured data for search results. */
+/** Links from the list of forms down to here, also as structured data for search results. */
 interface Props { trail: { name: string; path: string }[] }
-const trail = [{ name: 'Formulare', path: homePath }, ...Astro.props.trail];
+const trail = [{ name: 'Formulare', path: formsPath }, ...Astro.props.trail];
 const data = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: trail.map((item, i) => ({ '@type': 'ListItem', position: i + 1, name: item.name, item: new URL(item.path, Astro.site).href })),
 };
 ---
-<nav aria-label="Unde sunteți" class="about-form mx-auto max-w-5xl px-5 pt-4 text-sm text-muted-foreground">
+<nav aria-label="Unde sunteți" class="page-container pt-4 text-sm text-muted-foreground">
   <ol class="flex flex-wrap gap-x-2 gap-y-1">
     {trail.map((item, i) => (
       <li class="flex gap-2">
