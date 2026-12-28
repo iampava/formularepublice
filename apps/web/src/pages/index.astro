@@ -1,19 +1,20 @@
 ---
 import { catalog } from '@formulare/forms';
-import { FormGrid } from '@/components/FormCard';
 import PaperPreview from '@/components/PaperPreview.astro';
 import { SuggestForm } from '@/components/SuggestForm';
 import Base from '@/layouts/Base.astro';
 import { formsPath, privacyPath } from '@/lib/paths';
 
-const facts = [
-  { title: 'Întrebări, nu rubrici', text: 'Întrebăm pe rând, pe înțelesul tuturor, și doar ce se aplică în cazul dvs.' },
-  { title: 'Formularul oficial', text: 'Scriem pe PDF-ul instituției, literă cu literă în căsuțe. Îl tipăriți, îl semnați și îl depuneți.' },
-  { title: 'Datele rămân la dvs.', text: 'CNP-ul, adresa și restul nu pleacă de pe dispozitiv. Se șterg când închideți pagina.', link: { text: 'Ce se întâmplă cu datele dvs.', href: privacyPath } },
+// Each step also says what sets this apart from filling the paper by hand.
+const howItWorksSteps = [
+  { title: 'Răspundeți la întrebări', text: 'În loc de rubrici, întrebăm pe rând, pe înțelesul tuturor, și doar ce se aplică în cazul dvs.' },
+  {
+    title: 'Primiți formularul oficial',
+    text: 'Scriem pe PDF-ul instituției, literă cu literă în căsuțe, direct în browser. CNP-ul, adresa și restul nu pleacă de pe dispozitiv și se șterg când închideți pagina.',
+    link: { text: 'Ce se întâmplă cu datele dvs.', href: privacyPath },
+  },
+  { title: 'Tipăriți, semnați, depuneți', text: 'Îl duceți la instituție ca pe orice formular completat de mână, doar că fără greșeli și fără căsuțe înghesuite.' },
 ];
-const howItWorksSteps = ['Alegeți formularul', 'Îl completați ușor și rapid, direct în browser', 'Îl tipăriți, îl semnați și îl depuneți la instituție'];
-// A few forms to start from; the rest, with search, are on the list of forms.
-const featuredForms = catalog.slice(0, 4);
 const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Formulare Publice', url: Astro.site });
 ---
 <Base
@@ -22,7 +23,7 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
 >
   <script type="application/ld+json" is:inline set:html={siteData} />
   <main>
-    <section class="mx-auto max-w-6xl sm:px-5">
+    <section class="page-container max-sm:px-0">
       <div class="grid items-center gap-14 overflow-hidden bg-primary px-6 py-14 text-primary-foreground sm:rounded-[2rem] sm:px-12 lg:grid-cols-[1.15fr_1fr] lg:px-16 lg:py-20">
         <div class="min-w-0">
           <h1 class="text-5xl leading-[1.02] font-bold sm:text-6xl xl:text-7xl">Completați ușor formulare oficiale</h1>
@@ -34,24 +35,22 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
       </div>
     </section>
 
-    <section class="mx-auto max-w-6xl px-5 pt-24" aria-labelledby="cum-functioneaza-titlu">
+    <section class="page-container pt-24" aria-labelledby="cum-functioneaza-titlu">
       <h2 id="cum-functioneaza-titlu" class="text-4xl font-bold sm:text-5xl">Cum funcționează</h2>
-      <ol class="mt-8 grid gap-8 md:grid-cols-3">
-        {howItWorksSteps.map((step, stepIndex) => <li class="flex items-start gap-4"><span class="grid size-12 shrink-0 place-items-center rounded-full bg-primary font-heading text-xl font-bold text-primary-foreground" aria-hidden="true">{stepIndex + 1}</span><span class="pt-2.5 text-xl font-semibold">{step}</span></li>)}
+      <ol class="mt-10 grid gap-10 md:grid-cols-3">
+        {howItWorksSteps.map((step, stepIndex) => (
+          <li>
+            <span class="grid size-12 place-items-center rounded-full bg-primary font-heading text-xl font-bold text-primary-foreground" aria-hidden="true">{stepIndex + 1}</span>
+            <h3 class="mt-5 text-2xl font-bold">{step.title}</h3>
+            <p class="mt-2 text-lg text-muted-foreground">{step.text}</p>
+            {step.link && <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" href={step.link.href}>{step.link.text}</a>}
+          </li>
+        ))}
       </ol>
+      <a href={formsPath} class="mt-12 inline-flex h-14 items-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground transition hover:bg-primary/90">Vedeți toate formularele ({catalog.length})</a>
     </section>
 
-    <section class="mx-auto max-w-6xl px-5 pt-24" aria-labelledby="formulare-titlu">
-      <h2 id="formulare-titlu" class="text-4xl font-bold sm:text-5xl">Formulare disponibile</h2>
-      <FormGrid forms={featuredForms} />
-      <a href={formsPath} class="mt-8 inline-flex h-14 items-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground transition hover:bg-primary/90">Vedeți toate formularele ({catalog.length})</a>
-    </section>
-
-    <section class="mx-auto grid max-w-6xl gap-10 px-5 pt-28 md:grid-cols-3">
-      {facts.map((fact) => <div class="border-t-4 border-primary pt-5"><h2 class="text-2xl font-bold">{fact.title}</h2><p class="mt-2 text-lg text-muted-foreground">{fact.text}</p>{fact.link && <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" href={fact.link.href}>{fact.link.text}</a>}</div>)}
-    </section>
-
-    <section id="propune" class="mx-auto max-w-6xl scroll-mt-6 pt-28 sm:px-5">
+    <section id="propune" class="page-container scroll-mt-6 pt-28 max-sm:px-0">
       <div class="grid gap-10 bg-secondary px-5 py-14 sm:rounded-[2rem] sm:px-12 lg:grid-cols-2 lg:px-16 lg:py-20">
         <div>
           <h2 class="text-4xl font-bold sm:text-5xl">Propune un formular</h2>

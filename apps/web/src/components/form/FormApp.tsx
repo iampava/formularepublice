@@ -66,7 +66,7 @@ export default function FormApp({ entry, prepare }: { entry: AppEntry; prepare: 
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl items-center gap-14 px-5 pt-8 sm:pt-12 lg:grid-cols-[1.35fr_1fr]">
+    <div className="page-container grid items-center gap-14 pt-8 sm:pt-12 lg:grid-cols-[1.35fr_1fr]">
       <div>
         <p className="font-semibold text-primary">{entry.institution}</p>
         <h1 className="mt-2 text-4xl leading-[1.08] font-bold sm:text-5xl">{entry.title}</h1>

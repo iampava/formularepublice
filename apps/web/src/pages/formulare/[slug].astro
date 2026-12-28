@@ -20,9 +20,9 @@ const { id, title, institution, preview } = entry;
   <Crumbs trail={[{ name: institution, path: getInstitutionPath(institution) }, { name: title, path: getFormPath(entry.slug) }]} />
   <main>
     <FormApp entry={{ id, title, institution, preview }} prepare={form.prepare} client:load />
-    <noscript><p class="mx-auto max-w-5xl px-5 py-8">Completarea are nevoie de JavaScript. Puteți descărca mai jos formularul gol.</p></noscript>
+    <noscript><p class="page-container py-8">Completarea are nevoie de JavaScript. Puteți descărca mai jos formularul gol.</p></noscript>
 
-    <div class="hide-while-filling mx-auto mt-20 max-w-5xl px-5">
+    <div class="hide-while-filling page-container mt-20">
       <section class="max-w-prose rounded-3xl bg-muted p-6 sm:p-8">
         <h2 class="text-2xl font-bold">Formularul necompletat, în PDF</h2>
         <p class="mt-2">Dacă preferați să-l completați de mână, îl puteți <a class="font-semibold text-primary underline underline-offset-4" href={templateUrl} target="_blank" rel="noopener">descărca necompletat</a>.</p>
