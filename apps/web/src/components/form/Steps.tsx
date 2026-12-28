@@ -19,7 +19,7 @@ export function Steps({ pathScreens, currentStepIndex, activeGroup, visited, dat
   const groups = [...new Set(pathScreens.map(({ step }) => step.group))];
   const activeStepIndexes = pathScreens.filter(({ step }) => step.group === activeGroup).map(({ stepIndex }) => stepIndex);
   return (
-    <nav aria-label="Etapele cererii" className="mx-auto max-w-5xl px-5 pt-5">
+    <nav aria-label="Etapele cererii" className="page-container pt-5">
       <ol className="flex gap-1.5 sm:gap-2.5">
         {groups.map((group) => {
           const groupScreens = pathScreens.filter(({ step }) => step.group === group);
