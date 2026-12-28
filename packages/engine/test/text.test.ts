@@ -19,6 +19,6 @@ test('only the parts that are filled in are joined', () => {
   assert.equal(joinParts(['Str. Lungă nr. 5', undefined, false, null, '  ', ' bl. A2 ']), 'Str. Lungă nr. 5, bl. A2');
   assert.equal(joinParts([undefined, false]), '');
   assert.equal(joinFullName(' Popescu ', 'Ana Maria'), 'Popescu Ana Maria');
-  assert.equal(joinFullName(undefined, 'Ana'), 'Ana');
-  assert.equal(joinFullName(undefined, undefined), '');
+  assert.equal(joinFullName(null, 'Ana'), 'Ana');
+  assert.equal(joinFullName(null, null), '');
 });

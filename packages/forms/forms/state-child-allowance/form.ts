@@ -2,6 +2,7 @@
 // template.pdf is the official file without its 337,000 empty leftover objects (17 MB -> 0.25 MB); the pages are identical.
 // `pdf` names refer to layout.json; `mirror` = take the answer from another question.
 
+import { getText } from '@formulare/engine/answers';
 import * as kit from '@formulare/engine/kit';
 import { BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, createNoYesOptions, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
@@ -24,7 +25,7 @@ const ROLES: [string, string][] = [
 ];
 /** Still true if the count went back to 1 afterwards: the child's own screen then asks. */
 const varies: When = (d) => d.role === 'varies';
-const getRoleOf = (d: Data, i: number): string | null => (varies(d) ? d[`child${i}_role`] : d.role);
+const getRoleOf = (d: Data, i: number): string | null => getText(d, varies(d) ? `child${i}_role` : 'role');
 /** Is the applicant any of these for at least one child? */
 const isAny = (...roles: string[]): When => (d) => CHILDREN.some((i) => exists(i)(d) && roles.includes(getRoleOf(d, i) ?? ''));
 const isParent = isAny('naturalParent', 'adoptiveParent');
@@ -33,7 +34,7 @@ const hasDisability: When = (d) => CHILDREN.some((i) => exists(i)(d) && d[`child
 const hasOtherParent: When = (d) => isParent(d) && d.otherParent === 'yes';
 const otherParentDied: When = (d) => isParent(d) && d.otherParent === 'deceased';
 
-const getFullName = (d: Data, person: string) => joinFullName(d[`${person}_lastName`], d[`${person}_firstName`]) || null;
+const getFullName = (d: Data, person: string) => joinFullName(getText(d, `${person}_lastName`), getText(d, `${person}_firstName`)) || null;
 /** Parents and their children usually share the surname. */
 const suggestChildSurnames = (v: string, d: Data): Record<string, string> =>
   Object.fromEntries(CHILDREN.filter((i) => ['naturalParent', 'adoptiveParent'].includes(getRoleOf(d, i) ?? '')).map((i) => [`child${i}_lastName`, v]));
@@ -44,9 +45,9 @@ const createTickedField = (key: string, label: string, when: When): Field =>
 const createIdentityFields = (p: string): Field[] => [
   { key: `${p}_lastName`, label: 'Nume', w: 3, req: true, pdf: `${p}.lastName`, ...(p === 'applicant' ? { auto: 'family-name', fills: suggestChildSurnames } : {}) },
   { key: `${p}_firstName`, label: 'Prenume', w: 3, req: true, pdf: `${p}.firstName`, ...(p === 'applicant' ? { auto: 'given-name' } : {}) },
-  { key: `${p}_cnp`, label: 'CNP', req: (d) => !['LST', 'DI'].includes(d[`${p}_idType`]), check: 'cnp', numeric: true, pdf: `${p}.cnp` },
+  { key: `${p}_cnp`, label: 'CNP', req: (d) => !['LST', 'DI'].includes(getText(d, `${p}_idType`) ?? ''), check: 'cnp', numeric: true, pdf: `${p}.cnp` },
   { key: `${p}_idType`, label: 'Tipul actului', type: 'select', req: true, groups: ID_GROUPS, pdf: `${p}.idType` },
-  { key: `${p}_idSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(d[`${p}_idType`]), pdf: `${p}.idSeries`, hint: 'Ex.: MZ' },
+  { key: `${p}_idSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(getText(d, `${p}_idType`) ?? ''), pdf: `${p}.idSeries`, hint: 'Ex.: MZ' },
   { key: `${p}_idNumber`, label: 'Numărul', w: 4, req: true, pdf: `${p}.idNumber`, hint: 'Ex.: 123456' },
   { key: `${p}_idIssuer`, label: 'Emis de', req: true, pdf: `${p}.idIssuer`, hint: 'Ex.: SPCLEP Iași' },
 ];
@@ -113,10 +114,10 @@ const getPapers = (d: Data) => PAPERS.filter((p) => p.when(d)).map((p) => p.labe
 /** Those known without asking about papers. */
 const getDerivedPapers = (d: Data) => getPapers({ ...d, extraPapers: [], placementPaper: [] });
 
-const isPaidByAccount: When = (d) => ['account', 'card'].includes(d.payment);
+const isPaidByAccount: When = (d) => ['account', 'card'].includes(getText(d, 'payment') ?? '');
 const createAccountFields = (kind: 'account' | 'card'): Field[] => [
-  createWrittenField(`${kind}_iban`, `payment.${kind}.iban`, (d) => (d.payment === kind ? d.iban : null), { label: 'IBAN', check: 'iban' }),
-  createWrittenField(`${kind}_bank`, `payment.${kind}.bank`, (d) => (d.payment === kind ? d.bank : null), { label: 'Banca' }),
+  createWrittenField(`${kind}_iban`, `payment.${kind}.iban`, (d) => (d.payment === kind ? getText(d, 'iban') : null), { label: 'IBAN', check: 'iban' }),
+  createWrittenField(`${kind}_bank`, `payment.${kind}.bank`, (d) => (d.payment === kind ? getText(d, 'bank') : null), { label: 'Banca' }),
 ];
 
 const form: Form = {

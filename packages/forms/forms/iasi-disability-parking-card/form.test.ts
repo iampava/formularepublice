@@ -37,7 +37,7 @@ test('the shared address is asked once and written twice', () => {
   const data = { ...other, representative_sameAddress: 'yes' };
   assert.equal(getTextAt(data, 'representative_street'), 'FLORILOR');
   assert.equal(isVisible(getFieldByKey(form, 'representative_street'), data), false);
-  assert.equal(getTextAt({ ...other, representative_sameAddress: undefined }, 'representative_street'), undefined);
+  assert.equal(getTextAt({ ...other, representative_sameAddress: null }, 'representative_street'), undefined);
 });
 
 test('answers too long for their line move to a note', () => {

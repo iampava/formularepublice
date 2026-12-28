@@ -1,6 +1,7 @@
 // Definition of the form: questions, when they are asked, and the PDF field each answer goes to.
 // `pdf` names refer to layout.json. `mirror` = take the answer from another question.
 
+import { getFlag, getList, getText } from '@formulare/engine/answers';
 import { validateCnp } from '@formulare/engine/validators';
 import * as kit from '@formulare/engine/kit';
 import { ROMANIAN_IDS, FOREIGN_IDS, BIRTH_CERTIFICATE, createAddressFields, isAlwaysTrue, combineConditions, getBankFromIban, has, mirrorFieldsFrom, showOnlyWhen } from '@formulare/engine/kit';
@@ -70,7 +71,7 @@ const createIdentityFields = (p: string, t: number, [romanianBox, otherCountryBo
 const createIdCardFields = (p: string, t: number): Field[] => [
   { key: `${p}_cnp`, label: 'CNP', req: (d) => d[`${p}_citizenship`] !== 'other', check: 'cnp', numeric: true, pdf: getTextName(t) },
   { key: `${p}_idType`, label: 'Tipul actului', type: 'select', req: true, pdf: getTextName(t + 1), groups: [['Cetățeni români', ROMANIAN_IDS], ['Cetățeni străini sau apatrizi', FOREIGN_IDS]] },
-  { key: `${p}_idSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(d[`${p}_idType`]), pdf: getTextName(t + 2), hint: 'Ex.: MZ' },
+  { key: `${p}_idSeries`, label: 'Seria', w: 2, req: (d) => ['CI', 'BI'].includes(getText(d, `${p}_idType`) ?? ''), pdf: getTextName(t + 2), hint: 'Ex.: MZ' },
   { key: `${p}_idNumber`, label: 'Numărul', w: 4, req: true, pdf: getTextName(t + 3), hint: 'Ex.: 123456' },
   { key: `${p}_issuedBy`, label: 'Emis de', w: 3, req: true, pdf: getTextName(t + 4), hint: 'Ex.: SPCLEP Iași' },
   { key: `${p}_issuedOn`, label: 'Data emiterii', type: 'date', w: 3, req: true, pdf: getTextName(t + 5), hint: 'Pe buletin: prima dată de la „Valabilitate”' },
@@ -221,7 +222,7 @@ const form: Form = {
       group: 'Despre dvs.', title: 'Unde locuiți?', intro: 'Adresa din buletin.',
       sections: [
         { fields: [...createAddressQuestions('applicantId', 9), { key: 'applicant_same', type: 'check', label: 'Locuiesc și primesc corespondența la această adresă' }] },
-        { title: 'Adresa la care locuiți sau primiți corespondența', fields: mirrorFieldsFrom((d) => d.applicant_same, 'applicantId', /^applicantHome/, createAddressQuestions('applicantHome', 19, [152, 153])) },
+        { title: 'Adresa la care locuiți sau primiți corespondența', fields: mirrorFieldsFrom((d) => getFlag(d, 'applicant_same'), 'applicantId', /^applicantHome/, createAddressQuestions('applicantHome', 19, [152, 153])) },
       ],
     },
     {
@@ -229,7 +230,7 @@ const form: Form = {
       sections: [{ fields: [...createContactFields('applicant', 25), ...createMoreContactFields('applicant', 25),
         // Applying for yourself: asked in "Situații mai rare".
         { key: 'applicant_abroad', label: 'Locuiți de obicei în afara României?', type: 'choice', req: true, show: isNotSelf, options: createNoYesOptions(3, 4),
-          derive: { when: (d) => !isNotSelf(d), get: (d) => (d.rare?.length ? (has(d, 'rare', 'livesAbroad') ? 'yes' : 'no') : null) } },
+          derive: { when: (d) => !isNotSelf(d), get: (d) => (getList(d, 'rare').length ? (has(d, 'rare', 'livesAbroad') ? 'yes' : 'no') : null) } },
         ...showOnlyWhen(isNotSelf, createAbroadPlaceFields('applicantAway', 17, (d) => d.applicant_abroad === 'yes')).map((f) => ({ ...f, pdf: undefined }))] }],
     },
 
@@ -245,7 +246,7 @@ const form: Form = {
         { title: 'Adresa la care locuiește sau primește corespondența', fields: createAddressQuestions('beneficiaryHome', 48).map((f) => ({ ...f,
           show: f.show ? combineConditions(isNotSelf, f.show) : isNotSelf,
           // Copy of the applicant's A4, or this person's own C2 when both addresses match.
-          mirror: { when: (d: Data) => isCopiedToC(d) || (isNotSelf(d) && d.beneficiary_same), key: (d: Data) => f.key.replace('beneficiaryHome', isCopiedToC(d) ? 'applicantHome' : 'beneficiaryId') } })) },
+          mirror: { when: (d: Data) => isCopiedToC(d) || (isNotSelf(d) && getFlag(d, 'beneficiary_same')), key: (d: Data) => f.key.replace('beneficiaryHome', isCopiedToC(d) ? 'applicantHome' : 'beneficiaryId') } })) },
       ],
     },
     {
@@ -312,13 +313,13 @@ const form: Form = {
           ...PAST_BENEFITS.flatMap((b) => showOnlyWhen((d) => has(d, 'rare', 'received') && has(d, 'pastBenefits', b.k), [
             { key: `past_${b.k}_t`, type: 'heading', label: b.label }, ...createPeriodFields(`past_${b.k}`, b.t, b.t + 1)])),
           { key: 'noPastBenefits', label: 'Fără beneficii anterioare', type: 'choice', options: [createOption('no', 'Nu', 89)],
-            derive: { when: isAlwaysTrue, get: (d) => (d.rare?.length && !has(d, 'rare', 'received') ? 'no' : null) } },
+            derive: { when: isAlwaysTrue, get: (d) => (getList(d, 'rare').length && !has(d, 'rare', 'received') ? 'no' : null) } },
           // Where on paper the address abroad goes: A3 for the applicant, C3 for the person they act for.
           ...(['City', 'Country'] as const).flatMap((part, i): Field[] => [
             { key: `applicant_abroad${part}`, label: 'Reședința în străinătate (A3)', pdf: getTextName(17 + i), derive: { when: isAlwaysTrue, get: (d) =>
-              (isSelf(d) ? (has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : null) : d.applicant_abroad === 'yes' ? d[`applicantAway_abroad${part}`] : null) } },
+              (isSelf(d) ? (has(d, 'rare', 'livesAbroad') ? getText(d, `abroadHome_abroad${part}`) : null) : d.applicant_abroad === 'yes' ? getText(d, `applicantAway_abroad${part}`) : null) } },
             { key: `beneficiary_abroad${part}`, label: 'Reședința în străinătate (C3)', pdf: getTextName(46 + i), derive: { when: isAlwaysTrue, get: (d) =>
-              ((isNotSelf(d) || isCopiedToC(d)) && has(d, 'rare', 'livesAbroad') ? d[`abroadHome_abroad${part}`] : null) } }]),
+              ((isNotSelf(d) || isCopiedToC(d)) && has(d, 'rare', 'livesAbroad') ? getText(d, `abroadHome_abroad${part}`) : null) } }]),
         ] },
       ],
     },
@@ -333,7 +334,7 @@ const form: Form = {
           { key: 'bank', label: 'Banca', req: true, pdf: getTextName(97) },
           { key: 'accountIsMine', type: 'check', label: 'Contul este pe numele meu' },
           { key: 'accountHolder', label: 'Pe numele cui este contul?', req: true, pdf: getTextName(95),
-            derive: { when: (d: Data) => d.paymentMethod === 'account' && d.accountIsMine, get: (d: Data) => joinFullName(d.applicant_lastName, d.applicant_firstName) || null } }]),
+            derive: { when: (d: Data) => d.paymentMethod === 'account' && getFlag(d, 'accountIsMine'), get: (d: Data) => joinFullName(getText(d, 'applicant_lastName'), getText(d, 'applicant_firstName')) || null } }]),
         // The template has no input for this dotted line, so its position is given directly.
         { key: 'paymentOther', label: 'Cum anume?', req: true, show: (d) => d.paymentMethod === 'other', pdf: { page: 3, x: 94, y: 719, w: 392 } }] }],
     },
@@ -351,9 +352,9 @@ const form: Form = {
       sections: [
         { fields: [
           { key: 'partner_sameAsApplicant', type: 'check', show: doesPartnerDeclare, label: 'Are în buletin aceeași adresă ca mine' },
-          ...showOnlyWhen(doesPartnerDeclare, mirrorFieldsFrom((d) => doesPartnerDeclare(d) && d.partner_sameAsApplicant, 'applicantId', /^partnerId/, createAddressQuestions('partnerId', 118))),
+          ...showOnlyWhen(doesPartnerDeclare, mirrorFieldsFrom((d) => doesPartnerDeclare(d) && getFlag(d, 'partner_sameAsApplicant'), 'applicantId', /^partnerId/, createAddressQuestions('partnerId', 118))),
           { key: 'partner_same', type: 'check', show: doesPartnerDeclare, label: 'Locuiește la adresa din buletin' }] },
-        { title: 'Adresa la care locuiește sau primește corespondența', fields: showOnlyWhen(doesPartnerDeclare, mirrorFieldsFrom((d) => doesPartnerDeclare(d) && d.partner_same, 'partnerId', /^partnerHome/, createAddressQuestions('partnerHome', 126))) },
+        { title: 'Adresa la care locuiește sau primește corespondența', fields: showOnlyWhen(doesPartnerDeclare, mirrorFieldsFrom((d) => doesPartnerDeclare(d) && getFlag(d, 'partner_same'), 'partnerId', /^partnerHome/, createAddressQuestions('partnerHome', 126))) },
         { fields: showOnlyWhen(doesPartnerDeclare, [...createContactFields('partner', 134), ...createMoreContactFields('partner', 134)]) },
       ],
     },
@@ -387,7 +388,7 @@ const form: Form = {
     'Lăsați liberă caseta „Certificare primar” de pe prima pagină.'],
   attachments: (d) => {
     const list = [];
-    const jobs = (d.occupation ?? []).filter((o: string) => ['pupil', 'student', 'employee', 'unemployed', 'pensioner'].includes(o));
+    const jobs = getList(d, 'occupation').filter((o) => ['pupil', 'student', 'employee', 'unemployed', 'pensioner'].includes(o));
     if (jobs.length) list.push('Adeverință privind situația profesională, de la unitatea școlară, angajator sau organele competente');
     if (d.work_worked === 'yes') list.push('Adeverință de la angajator pentru cele 12 luni lucrate, cu CUI-ul pentru România');
     if ((isNotSelf(d) ? d.beneficiary_disability : isCopiedToC(d) && d.disability_copy) === 'yes') list.push('Acte doveditoare pentru dizabilitatea persoanei îndreptățite: mandat poștal, extras de cont, decizie sau adeverință');

@@ -1,6 +1,7 @@
 // What the two housing requests of Iași City Hall share (this folder and iasi-youth-housing): the same two rows of
 // personal details, and a list of papers where the applicant writes DA or NU after each one.
 
+import { getFlag, getLabelledAnswer, getText } from '@formulare/engine/answers';
 import { createAddressFields, has, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
@@ -41,9 +42,9 @@ const createAddressQuestions = (who: Person): Field[] => {
 
 const getDetail = (d: Data, who: Person, part: string): string | null => {
   if (who === 'spouse' && !isMarried(d)) return null;
-  const from = who === 'spouse' && d.spouse_sameAddress && ADDRESS_PARTS.includes(part) ? 'applicant' : who;
-  if (part === 'city' && livesInBucharest(from)(d)) return d[`${from}_sector`] ? `Sector ${d[`${from}_sector`]}` : null;
-  return d[`${from}_${part}`];
+  const from = who === 'spouse' && getFlag(d, 'spouse_sameAddress') && ADDRESS_PARTS.includes(part) ? 'applicant' : who;
+  if (part === 'city' && livesInBucharest(from)(d)) return getLabelledAnswer(d, `${from}_sector`, 'Sector');
+  return getText(d, `${from}_${part}`);
 };
 
 /** Writes one person's details on a printed row. `row` starts the names in layout.json. */
@@ -64,7 +65,7 @@ export const peopleSteps: Step[] = [
       { title: 'Datele soțului sau ale soției', fields: showOnlyWhen(isMarried, [
         ...createIdentityFields('spouse'), createPhoneField('spouse'),
         { key: 'spouse_sameAddress', type: 'check', label: 'Are în buletin aceeași adresă ca mine' }]) },
-      { title: 'Adresa din buletinul soțului sau al soției', fields: showOnlyWhen((d) => isMarried(d) && !d.spouse_sameAddress, createAddressQuestions('spouse')) },
+      { title: 'Adresa din buletinul soțului sau al soției', fields: showOnlyWhen((d) => isMarried(d) && !getFlag(d, 'spouse_sameAddress'), createAddressQuestions('spouse')) },
     ],
   },
 ];
@@ -111,7 +112,10 @@ export const createFinalStep = (rows: Field[]): Step => ({
   sections: [{ title: 'Ultimul detaliu', fields: [
     { key: 'signedOn', type: 'date', label: 'Data semnării', req: true },
     // Eight printed positions: DDMMYYYY.
-    createWrittenField('signingDate', 'signingDate', (d) => (/^\d{4}-\d\d-\d\d$/.test(d.signedOn ?? '') ? d.signedOn.split('-').reverse().join('') : null), { label: 'Data' }),
+    createWrittenField('signingDate', 'signingDate', (d) => {
+      const signingDate = getText(d, 'signedOn') ?? '';
+      return /^\d{4}-\d\d-\d\d$/.test(signingDate) ? signingDate.split('-').reverse().join('') : null;
+    }, { label: 'Data' }),
     ...rows,
   ] }],
 });

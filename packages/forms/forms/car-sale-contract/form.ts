@@ -2,6 +2,7 @@
 // (https://www.primaria-iasi.ro); its header is blank, so it is not tied to a city.
 // `pdf` names refer to layout.json. Either party may be the one typing, so nothing here has an `auto` (browser autofill).
 
+import { getFlag, getLabelledAnswer, getText } from '@formulare/engine/answers';
 import { parseAmount } from '@formulare/engine/amounts';
 import { createAddressFields, combineConditions, isInBucharest, mirrorFieldsFrom, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, Step, When } from '@formulare/engine/types';
@@ -26,11 +27,11 @@ const createPartySections = (p: Party, the: string): Step['sections'] => [
     { key: `${p}_kind`, type: 'choice', label: `${the} este`, req: true, options: [createOption('person', 'O persoană'), createOption('company', 'O firmă')] },
     { key: `${p}_personName`, label: 'Numele și prenumele', req: true, show: isPerson(p), hint: 'Ca în buletin' },
     { key: `${p}_companyName`, label: 'Denumirea firmei', req: true, show: isCompany(p) },
-    createWrittenField(`${p}_nameLine`, `${p}_name`, (d) => (isCompany(p)(d) ? d[`${p}_companyName`] : d[`${p}_personName`]), { label: 'Numele' }),
+    createWrittenField(`${p}_nameLine`, `${p}_name`, (d) => getText(d, isCompany(p)(d) ? `${p}_companyName` : `${p}_personName`), { label: 'Numele' }),
     { key: `${p}_cnp`, label: 'CNP', req: true, check: 'cnp', numeric: true, show: combineConditions(isPerson(p), negateCondition(isTicked(`${p}_hasNif`))) },
     { key: `${p}_nif`, label: 'NIF', req: true, numeric: true, show: combineConditions(isPerson(p), isTicked(`${p}_hasNif`)) },
     { key: `${p}_cui`, label: 'Codul fiscal al firmei (CUI)', req: true, show: isCompany(p) },
-    createWrittenField(`${p}_taxIdLine`, `${p}_taxId`, (d) => (isCompany(p)(d) ? d[`${p}_cui`] : d[`${p}_hasNif`] ? d[`${p}_nif`] : d[`${p}_cnp`]), { label: 'Codul de identificare fiscală' }),
+    createWrittenField(`${p}_taxIdLine`, `${p}_taxId`, (d) => getText(d, isCompany(p)(d) ? `${p}_cui` : getFlag(d, `${p}_hasNif`) ? `${p}_nif` : `${p}_cnp`), { label: 'Codul de identificare fiscală' }),
     { key: `${p}_idSeries`, label: 'Seria actului', w: 2, pdf: `${p}_idSeries`, show: isPerson(p), hint: 'Ex.: MZ' },
     { key: `${p}_idNumber`, label: 'Numărul actului', w: 4, req: true, pdf: `${p}_idNumber`, show: isPerson(p), hint: 'Din buletin sau pașaport' },
     { key: `${p}_phone`, label: 'Telefon', w: 3, check: 'phone', tel: true, pdf: `${p}_phone` },
@@ -63,7 +64,7 @@ const createAddressQuestions = (k: string): Field[] => {
     { ...getAddressField('city'), label: 'Orașul sau comuna', derive: { when: isInBucharestByCounty, get: () => 'București' } },
     { ...getAddressField('sector'), pdf: undefined, show: isBucharestAddress },
     { key: `${k}_village`, label: 'Satul', w: 3, hint: 'Doar la comune', show: negateCondition(isBucharestAddress) },
-    createWrittenField(`${k}_placeLine`, getPlaceKey('place'), (d) => (isBucharestAddress(d) ? d[`${k}_sector`] && `Sector ${d[`${k}_sector`]}` : d[`${k}_village`]), { label: 'Satul sau sectorul' }),
+    createWrittenField(`${k}_placeLine`, getPlaceKey('place'), (d) => (isBucharestAddress(d) ? getLabelledAnswer(d, `${k}_sector`, 'Sector') : getText(d, `${k}_village`)), { label: 'Satul sau sectorul' }),
     { key: `${k}_postcode`, label: 'Codul poștal', w: 3, pdf: getPlaceKey('postcode') },
     { ...getAddressField('street'), req: false, hint: 'Lăsați gol dacă nu există străzi.' },
     { ...getAddressField('number') },

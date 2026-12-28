@@ -2,6 +2,7 @@
 // Source: https://www.spit-ct.ro/documente-declarare-persoane-fizice/ (Declaratie-de-impunere-taxa-de-salubrizare_2026.pdf),
 // which also lists the papers to bring. Only section A (households) is filled in; section B is for businesses and stays blank.
 
+import { getFlag, getText } from '@formulare/engine/answers';
 import { createAddressFields, mirrorFieldsFrom, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import type { Data, Field, Form, When } from '@formulare/engine/types';
 import { requireValue } from '@formulare/engine/required';
@@ -9,23 +10,26 @@ import { getToday } from '@formulare/engine/dates';
 
 const ROWS = 4; // in the printed table
 
-const isRepresented: When = (d) => Boolean(d.represented);
+const isRepresented: When = (d) => getFlag(d, 'represented');
 const livesElsewhere: When = (d) => d.sameAddress === 'no';
 const isInhabited: When = (d) => Boolean(d.count) && d.count !== '0';
 
 const CAPACITIES: Record<string, string> = { owner: 'Proprietar', coowner: 'Coproprietar', tenant: 'Chiriaș' };
-const getCapacity = (d: Data): string | null => CAPACITIES[d.capacity] ?? (d.capacity === 'other' ? d.capacityOther : null);
+const getCapacity = (d: Data): string | null => {
+  const ownerCapacity = getText(d, 'capacity') ?? '';
+  return CAPACITIES[ownerCapacity] ?? (ownerCapacity === 'other' ? getText(d, 'capacityOther') : null);
+};
 
 /** People in the table besides the taxpayer. Unknown until both questions are answered. */
 const countOthers = (d: Data): number =>
   (isInhabited(d) && d.livesThere ? (d.count === 'more' ? ROWS : Number(d.count)) - (d.livesThere === 'yes' ? 1 : 0) : 0);
 
 /** What goes in a row of the table. The taxpayer comes first, if they live there. */
-const getPerson = (d: Data, row: number): { name?: string; cnp?: string; relation?: string | null } | null => {
+const getPerson = (d: Data, row: number): { name: string | null; cnp: string | null; relation: string | null } | null => {
   const self = isInhabited(d) && d.livesThere === 'yes';
-  if (self && row === 1) return { name: d.name, cnp: d.cnp, relation: getCapacity(d) };
+  if (self && row === 1) return { name: getText(d, 'name'), cnp: getText(d, 'cnp'), relation: getCapacity(d) };
   const n = self ? row - 1 : row;
-  return n <= countOthers(d) ? { name: d[`person${n}_name`], cnp: d[`person${n}_cnp`], relation: d[`person${n}_relation`] } : null;
+  return n <= countOthers(d) ? { name: getText(d, `person${n}_name`), cnp: getText(d, `person${n}_cnp`), relation: getText(d, `person${n}_relation`) } : null;
 };
 const createTableRow = (row: number): Field[] => [
   createWrittenField(`row${row}_index`, `person${row}_index`, (d) => (getPerson(d, row)?.name ? String(row) : null), { label: 'Nr. crt.' }),
@@ -111,7 +115,7 @@ const form: Form = {
         { key: 'count', type: 'choice', label: 'Câte sunt în total?', req: true, hint: 'Cu tot cu dvs., dacă locuiți acolo, și cu tot cu copiii.',
           options: [...['1', '2', '3', '4'].map((n) => createOption(n, n)), createOption('more', 'Mai multe'), createOption('0', 'Niciuna')] },
         { key: 'exactCount', label: 'Câte?', w: 3, req: true, check: 'amount', numeric: true, show: (d) => d.count === 'more' },
-        createWrittenField('countLine', 'person_count', (d) => (d.count === 'more' ? d.exactCount : d.count), { label: 'Declar ... persoane' }),
+        createWrittenField('countLine', 'person_count', (d) => getText(d, d.count === 'more' ? 'exactCount' : 'count'), { label: 'Declar ... persoane' }),
         { key: 'livesThere', type: 'choice', label: 'Locuiți și dvs. acolo?', req: true, show: isInhabited, options: [createOption('yes', 'Da'), createOption('no', 'Nu')] },
         { key: 'since', label: 'De la ce dată este valabil acest număr?', type: 'date', long: true, req: true, pdf: 'since', hint: 'De exemplu, data mutării sau ziua în care s-a schimbat numărul de persoane.' },
       ] }],
@@ -129,7 +133,7 @@ const form: Form = {
       sections: [{ title: 'Ultimul detaliu', fields: [
         { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getToday() }) },
         { key: 'signingDate', label: 'Data semnării', type: 'date', long: true, req: true, pdf: 'signing_date' },
-        createWrittenField('signerName', 'signer_name', (d) => (isRepresented(d) ? d.representativeName : d.name), { label: 'Numele semnatarului' }),
+        createWrittenField('signerName', 'signer_name', (d) => getText(d, isRepresented(d) ? 'representativeName' : 'name'), { label: 'Numele semnatarului' }),
       ] }],
     },
   ],

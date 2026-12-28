@@ -63,7 +63,7 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
             // One answer can suggest others (bank from IBAN), so apply whatever it changed.
             const before = getValues();
             const after = applyAnswer(field, value, before);
-            for (const key of Object.keys(after)) if (key !== field.key && after[key] !== before[key]) setValue(key, after[key]);
+            for (const [key, suggestedAnswer] of Object.entries(after)) if (key !== field.key && suggestedAnswer !== before[key]) setValue(key, suggestedAnswer);
             input.onChange(value);
           },
         };
@@ -139,7 +139,7 @@ function TextInput({ field, id, input, onAnswer, invalid, describedBy }: Control
         id={id}
         ref={input.ref}
         name={input.name}
-        value={input.value ?? ''}
+        value={readText(input.value)}
         onChange={(e) => onAnswer(e.target.value)}
         onBlur={input.onBlur}
         type={field.check === 'email' ? 'email' : field.tel ? 'tel' : 'text'}
@@ -162,7 +162,7 @@ function DateInput({ id, input, onAnswer, invalid, describedBy }: ControlProps) 
       id={id}
       ref={input.ref}
       name={input.name}
-      value={draft ?? showDate(input.value)}
+      value={draft ?? showDate(readText(input.value))}
       inputMode="numeric"
       autoComplete="off"
       placeholder="zz.ll.aaaa"
@@ -188,7 +188,7 @@ function Select({ field, data, id, input, onAnswer, invalid, describedBy }: Cont
         id={id}
         ref={input.ref}
         name={input.name}
-        value={input.value ?? ''}
+        value={readText(input.value)}
         onChange={(e) => onAnswer(e.target.value)}
         onBlur={input.onBlur}
         aria-invalid={invalid}
@@ -223,7 +223,7 @@ const getOptionGridClass = (options: Option[]) => (options.every((o) => o.label.
 function Choice({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
   const options = getOptionsFor(field, data);
   return (
-    <RadioGroup value={input.value ?? ''} onValueChange={onAnswer} onBlur={input.onBlur} aria-invalid={invalid} aria-describedby={describedBy} className={getOptionGridClass(options)}>
+    <RadioGroup value={readText(input.value)} onValueChange={onAnswer} onBlur={input.onBlur} aria-invalid={invalid} aria-describedby={describedBy} className={getOptionGridClass(options)}>
       {options.map((o, i) => (
         <OptionCard key={o.value} id={`${id}-${o.value}`} option={o}>
           <RadioGroupItem id={`${id}-${o.value}`} value={o.value} ref={i === 0 ? input.ref : undefined} aria-invalid={invalid} className="mt-0.5 size-5 bg-background shadow-none" />
@@ -235,7 +235,7 @@ function Choice({ field, data, id, input, onAnswer, invalid, describedBy }: Cont
 
 function Multi({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
   const options = getOptionsFor(field, data);
-  const chosen: string[] = input.value ?? [];
+  const chosen = Array.isArray(input.value) ? input.value : [];
   const exclusive = options.filter((o) => o.exclusive).map((o) => o.value);
   const toggle = (option: Option, on: boolean) => {
     const rest = chosen.filter((v) => v !== option.value && !option.exclusive && !exclusive.includes(v));
@@ -293,4 +293,12 @@ function Quick({ label, getAnswers, data }: { label: string; getAnswers: (data: 
       </Button>
     </div>
   );
+}
+
+/** The text a text-like control shows for an answer: empty when there is none or when it is not text. */
+function readText(
+  /** The answer held by the control. */
+  controlAnswer: Value,
+): string {
+  return typeof controlAnswer === 'string' ? controlAnswer : '';
 }

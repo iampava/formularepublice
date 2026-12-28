@@ -6,6 +6,7 @@
 // Not supported, so left out of layout.json: motorcycles (they fit in more than one table), tractors, buses, vehicles that are only
 // registered by the city, more than two vehicles of a kind, and the block for companies.
 
+import { getText } from '@formulare/engine/answers';
 import { createAddressFields, isAlwaysTrue, combineConditions, has, mirrorFieldsFrom, showOnlyWhen, createOption, createWrittenField } from '@formulare/engine/kit';
 import { parseAmount } from '@formulare/engine/amounts';
 import type { Data, Field, Form, Section, Step, When } from '@formulare/engine/types';
@@ -19,7 +20,7 @@ const createTickedField = (key: string, label: string, pdf: string, when: When):
 
 const VEHICLES = [1, 2] as const;
 const isDeclared = (n: number): When => (d) => n === 1 || Boolean(d.second);
-const isKind = (n: number, ...kinds: string[]): When => (d) => kinds.includes(d[`vehicle${n}_kind`]);
+const isKind = (n: number, ...kinds: string[]): When => (d) => kinds.includes(getText(d, `vehicle${n}_kind`) ?? '');
 const hasEngine = (n: number) => isKind(n, 'car', 'van');
 const isPower = (n: number, power: string): When => (d) => hasEngine(n)(d) && d[`vehicle${n}_power`] === power;
 
@@ -27,8 +28,8 @@ const isPower = (n: number, power: string): When => (d) => hasEngine(n)(d) && d[
 const CAR_TABLES: [string, number][] = [['car1600', 1600], ['car2000', 2000], ['car2600', 2600], ['car3000', 3000], ['carOver3000', Infinity]];
 const getTableFor = (d: Data, n: number): string | null => {
   if (!isDeclared(n)(d)) return null;
-  const kind = d[`vehicle${n}_kind`];
-  if (kind !== 'car') return kind;
+  const vehicleKind = getText(d, `vehicle${n}_kind`);
+  if (vehicleKind !== 'car') return vehicleKind;
   if (isPower(n, 'electric')(d)) return 'car1600'; // no engine capacity, so within "up to 1600 cm³"
   const capacity = parseAmount(String(d[`vehicle${n}_capacity`] ?? ''));
   if (capacity == null) return null;
@@ -43,8 +44,8 @@ const createCell = (table: string, row: number, column: string, answer: string, 
   createWrittenField(`${table}_${row}_${column}`, `${table}_${row}_${column}`, (d) => {
     const n = getVehicleAt(d, table, row);
     if (!n || !applies(n)(d)) return null;
-    const value = d[`vehicle${n}_${answer}`];
-    return answer === 'acquiredOn' ? formatDate(value) : value;
+    const cellText = getText(d, `vehicle${n}_${answer}`);
+    return answer === 'acquiredOn' ? formatDate(cellText ?? '') : cellText;
   }, { label: column });
 const createTableRow = (table: string, row: number): Field[] => {
   const shared = [createCell(table, row, 'make', 'make'), createCell(table, row, 'acquired_on', 'acquiredOn'), createCell(table, row, 'chassis', 'chassis'), createCell(table, row, 'year', 'year')];
@@ -205,7 +206,7 @@ const form: Form = {
       sections: [{ title: 'Ultimul detaliu', fields: [
         { key: 'signingToday', type: 'quick', label: 'Semnez astăzi', set: () => ({ signingDate: getToday() }) },
         { key: 'signingDate', label: 'Data semnării', type: 'date', long: true, req: true, pdf: 'signing_date' },
-        createWrittenField('signerName', 'signer_name', (d) => d.owner1_name, { label: 'Subsemnatul' }),
+        createWrittenField('signerName', 'signer_name', (d) => getText(d, 'owner1_name'), { label: 'Subsemnatul' }),
       ] }],
     },
   ],

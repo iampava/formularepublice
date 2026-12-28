@@ -3,6 +3,7 @@
 // The list of papers and the ways to submit come from .../persoane-fizice on the same site.
 // The words in italics on the paper (from "Subscrisa" to "reprezentată prin") are for companies only. Printed words to choose from are underlined.
 
+import { getLabelledAnswer, getText } from '@formulare/engine/answers';
 import { formatReadableDate, getToday } from '@formulare/engine/dates';
 import { ID_TYPES, isAlwaysTrue, getBankFromIban, has, is, isFilled, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import { fillLines, joinParts } from '@formulare/engine/text';
@@ -19,10 +20,14 @@ const REASONS: Record<string, string> = {
   tooMuch: 'am plătit mai mult decât datoram',
   mistake: 'am plătit din greșeală',
 };
-const getReason = (d: Data): string | null => (d.reason === 'other' ? d.otherReason : REASONS[d.reason] ?? null);
+const getReason = (d: Data): string | null => {
+  const refundReason = getText(d, 'reason');
+  return refundReason === 'other' ? getText(d, 'otherReason') : REASONS[refundReason ?? ''] ?? null;
+};
 
 const getPaymentText = (d: Data) => {
-  const document = joinParts([d.paymentNumber && `nr. ${d.paymentNumber}`, formatReadableDate(d.paymentDate) && `din ${formatReadableDate(d.paymentDate)}`], ' ');
+  const paymentDate = formatReadableDate(getText(d, 'paymentDate'));
+  const document = joinParts([getLabelledAnswer(d, 'paymentNumber', 'nr.'), paymentDate && `din ${paymentDate}`], ' ');
   return d.paidBy === 'online' ? joinParts(['plată online cu cardul', document], ' ') : document;
 };
 
@@ -35,10 +40,13 @@ const PAPERS: [value: string, label: string, hint: string | undefined, attach: s
 ];
 const getPapers = (d: Data): string[] => PAPERS
   .filter(([value, , , , show]) => has(d, 'papers', value) && (!show || show(d)))
-  .map(([value, , , attach]) => (value === 'other' ? d.otherPaper ?? '' : attach)).filter(Boolean);
+  .map(([value, , , attach]) => (value === 'other' ? getText(d, 'otherPaper') ?? '' : attach)).filter(Boolean);
 
-const getHomeLine = (d: Data) => joinParts([getStreetLine('home', d), d.home_sector && /^bucure/i.test(`${d.home_county ?? ''}`) ? `sector ${d.home_sector}` : d.home_village,
-  /^bucure/i.test(`${d.home_county ?? ''}`) ? 'București' : d.home_city, !/^bucure/i.test(`${d.home_county ?? ''}`) && d.home_county && `jud. ${d.home_county}`]);
+const getHomeLine = (d: Data) => {
+  const isHomeInBucharest = /^bucure/i.test(getText(d, 'home_county') ?? '');
+  return joinParts([getStreetLine('home', d), (isHomeInBucharest ? getLabelledAnswer(d, 'home_sector', 'sector') : null) ?? getText(d, 'home_village'),
+    isHomeInBucharest ? 'București' : getText(d, 'home_city'), !isHomeInBucharest && getLabelledAnswer(d, 'home_county', 'jud.')]);
+};
 
 const TAX_LINES = [44, 82];
 const PAPER_LINES = [52, 82, 82, 82];
@@ -61,7 +69,7 @@ const form: Form = {
       sections: [{ fields: [
         { key: 'amount', label: 'Suma (lei)', w: 3, req: true, check: 'amount', pdf: 'amount', hint: 'Ex.: 250' },
         { key: 'tax', label: 'Ce ați plătit?', req: true, hint: 'Ex.: impozit pe clădire pentru anul 2026' },
-        ...TAX_LINES.map((_, i) => createWrittenPlaceField(`tax_line${i + 1}`, (d) => fillLines(d.tax ?? '', TAX_LINES).at(i) ?? null)),
+        ...TAX_LINES.map((_, i) => createWrittenPlaceField(`tax_line${i + 1}`, (d) => fillLines(getText(d, 'tax') ?? '', TAX_LINES).at(i) ?? null)),
         { key: 'reason', type: 'choice', label: 'De ce vi se cuvin înapoi?', req: true, options: [
           createOption('twice', 'Am plătit de două ori'), createOption('tooMuch', 'Am plătit mai mult decât datoram'), createOption('mistake', 'Am plătit din greșeală'), createOption('other', 'Alt motiv')] },
         { key: 'otherReason', label: 'Care este motivul?', req: true, show: is('reason', 'other'), hint: 'Pe scurt: pe formular are un singur rând.' },
