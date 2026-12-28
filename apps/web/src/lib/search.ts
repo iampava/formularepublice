@@ -8,13 +8,13 @@ export const CITIES = ['București', 'Cluj-Napoca', 'Iași', 'Constanța', 'Timi
 const normalizeText = (text: string) => removeDiacritics(text).toLowerCase();
 
 export interface Filter { query: string; city: string; institution: string }
-export type Listed = Pick<Meta, 'title' | 'description' | 'institution' | 'keywords'> & { cities?: string[] };
+export type Listed = Pick<Meta, 'title' | 'description' | 'institution' | 'keywords' | 'cities'>;
 
 /** A chosen city keeps the nationwide forms: people there need those too. */
 export const isListed = (form: Listed, { query, city, institution }: Filter) =>
   (!institution || form.institution === institution)
-  && (!city || !form.cities?.length || form.cities.includes(city))
-  && matches(query, form.title, form.description, form.institution, form.keywords, ...(form.cities ?? []));
+  && (!city || form.cities.length === 0 || form.cities.includes(city))
+  && matches(query, form.title, form.description, form.institution, form.keywords, ...form.cities);
 
 /** Checks that every typed word appears somewhere in the texts. */
 function matches(
