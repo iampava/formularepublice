@@ -63,7 +63,7 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
             // One answer can suggest others (bank from IBAN), so apply whatever it changed.
             const before = getValues();
             const after = applyAnswer(field, value, before);
-            for (const key of Object.keys(after)) if (key !== field.key && after[key] !== before[key]) setValue(key, after[key]);
+            for (const [key, suggestedAnswer] of Object.entries(after)) if (key !== field.key && suggestedAnswer !== before[key]) setValue(key, suggestedAnswer);
             input.onChange(value);
           },
         };

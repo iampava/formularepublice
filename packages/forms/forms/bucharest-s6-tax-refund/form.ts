@@ -43,11 +43,9 @@ const getPapers = (d: Data): string[] => PAPERS
   .map(([value, , , attach]) => (value === 'other' ? getText(d, 'otherPaper') ?? '' : attach)).filter(Boolean);
 
 const getHomeLine = (d: Data) => {
-  const homeCounty = getText(d, 'home_county') ?? '';
-  const homeSector = getText(d, 'home_sector');
-  const isHomeInBucharest = /^bucure/i.test(homeCounty);
-  return joinParts([getStreetLine('home', d), homeSector && isHomeInBucharest ? `sector ${homeSector}` : getText(d, 'home_village'),
-    isHomeInBucharest ? 'București' : getText(d, 'home_city'), !isHomeInBucharest && homeCounty && `jud. ${homeCounty}`]);
+  const isHomeInBucharest = /^bucure/i.test(getText(d, 'home_county') ?? '');
+  return joinParts([getStreetLine('home', d), (isHomeInBucharest ? getLabelledAnswer(d, 'home_sector', 'sector') : null) ?? getText(d, 'home_village'),
+    isHomeInBucharest ? 'București' : getText(d, 'home_city'), !isHomeInBucharest && getLabelledAnswer(d, 'home_county', 'jud.')]);
 };
 
 const TAX_LINES = [44, 82];

@@ -6,7 +6,7 @@
 // who can't read or write, the tax number and agricultural register, and what the tax office fills in (zone, rank, officer).
 // The paper has room for three owners; with more, it asks for a second declaration.
 
-import { getLabelledAnswer, getList, getText } from '@formulare/engine/answers';
+import { getFlag, getLabelledAnswer, getList, getText } from '@formulare/engine/answers';
 import { COUNTIES, ROMANIAN_IDS, isAlwaysTrue, has, showOnlyWhen, createOption } from '@formulare/engine/kit';
 import type { Data, Field, Form, Option, Step, When } from '@formulare/engine/types';
 import { getToday } from '@formulare/engine/dates';
@@ -37,7 +37,7 @@ export interface Office {
 
 export const isBuilt: When = (d) => d.origin === 'built';
 export const isHouse: When = (d) => d.kind === 'house';
-export const isRepresented: When = (d) => Boolean(d.represented);
+export const isRepresented: When = (d) => getFlag(d, 'represented');
 export const isExempt: When = (d) => d.exempt === 'yes';
 export const livesAbroad: When = (d) => d.owner1_lives === 'abroad';
 export const negateCondition = (when: When): When => (d) => !when(d);
@@ -136,7 +136,7 @@ const table = Object.entries(COLUMNS).flatMap(([column, { what, applies }]) => [
 export function createBuildingTaxForm(office: Office): Form {
   const getHomeAddress = (d: Data): Address => {
     const { street, number, ...flat } = getTypedStreet(d, 'home');
-    return { street, number, ...(isFlat(d) ? flat : {}), postcode: undefined, city: office.city, county: office.county };
+    return { street, number, ...(isFlat(d) ? flat : {}), postcode: null, city: office.city, county: office.county };
   };
 
   // ---- Owners

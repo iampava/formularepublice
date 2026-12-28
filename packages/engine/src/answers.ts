@@ -28,7 +28,7 @@ export function getLabelledAnswer(
   return textAnswer ? `${label} ${textAnswer}` : null;
 }
 
-/** Reads the answer to a 'multi' question: the chosen option values, or an empty list when nothing is chosen. */
+/** Reads the answer to a 'multi' question: the chosen option values. Gives an empty list, not `null`, when nothing is chosen, since that is what "nothing chosen" means. */
 export function getList(
   /** The user's answers. */
   answers: Data,
@@ -39,7 +39,7 @@ export function getList(
   return Array.isArray(storedAnswer) ? storedAnswer : [];
 }
 
-/** Reads the answer to a 'check' question: whether it is ticked. */
+/** Reads the answer to a 'check' question: whether it is ticked. Gives `false`, not `null`, when it is not answered, since an unanswered tick box is not ticked. */
 export function getFlag(
   /** The user's answers. */
   answers: Data,

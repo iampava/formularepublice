@@ -133,8 +133,7 @@ const form: Form = {
           }),
       ]).concat(createWrittenField('buyerCountyOrSector', 'buyer_county_or_sector', (d) => {
         if (!isSold(d)) return null;
-        const buyerSector = getText(d, 'buyer_sector');
-        return isInBucharest('buyer')(d) && buyerSector ? `Sector ${buyerSector}` : getText(d, 'buyer_county');
+        return (isInBucharest('buyer')(d) ? getLabelledAnswer(d, 'buyer_sector', 'Sector') : null) ?? getText(d, 'buyer_county');
       }, { label: 'Județul/sectorul' })) }],
     },
     {
