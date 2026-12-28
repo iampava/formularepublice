@@ -258,5 +258,7 @@
   "Check Box105": {"page": 4, "check": [101.1, 233.9, 2.8]},
   "Check Box106": {"page": 4, "check": [483.9, 154.2, 2.8]},
   "Check Box107": {"page": 4, "check": [526.4, 154.2, 2.8]},
-  "Check Box94": {"page": 4, "check": [174.8, 695.7, 4]}
+  "Check Box94": {"page": 4, "check": [174.8, 695.7, 4]},
+  "applicant_country_line": {"page": 0, "x": 350, "y": 462.1, "w": 164},
+  "payment_other_line": {"page": 3, "x": 94, "y": 719, "w": 392}
 }

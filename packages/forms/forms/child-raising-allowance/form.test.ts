@@ -1,12 +1,15 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import form from './form';
 import { applyAnswer, getErrorFor, isVisible, resolve } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { validators as v } from '@formulare/engine/validators';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('child-raising-allowance'), 'the form child-raising-allowance');
 
 const findField = (key: string) => getFieldByKey(form, key);
 const getTextAt = (data: Data, target: string) => planMarks(form, data).find((m) => m.target === target)?.text;
@@ -83,7 +86,8 @@ test('suggestions follow the source until the user changes them', () => {
   data = applyAnswer(findField('child1_lastName'), 'Ionescu', data);
   data = applyAnswer(findField('applicant_lastName'), 'Popescu', data);
   assert.equal(data.child1_lastName, 'Ionescu');
-  data = applyAnswer(findField('iban'), 'RO49 BTRL 1B31 0075 9384 0000', data);
+  // The IBAN is asked once payment to an account is chosen.
+  data = applyAnswer(findField('iban'), 'RO49 BTRL 1B31 0075 9384 0000', { ...data, paymentMethod: 'account' });
   assert.equal(data.bank, 'Banca Transilvania');
 });
 

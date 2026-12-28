@@ -81,6 +81,8 @@ export const expressionSchema = z.union([
   z.strictObject({ today: z.tuple([]) }),
   // [isoDate, months]
   z.strictObject({ get addMonths() { return createBinaryOperandsSchema(); } }),
+  // [isoDate, days]: the date that many days later, or earlier when negative
+  z.strictObject({ get addDays() { return createBinaryOperandsSchema(); } }),
   // [isoDate, format]
   z.strictObject({ get formatDate() { return z.tuple([expressionSchema, dateFormatSchema]); } }),
   z.strictObject({ get parseAmount() { return createUnaryOperandsSchema(); } }),

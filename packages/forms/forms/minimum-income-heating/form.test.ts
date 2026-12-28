@@ -1,11 +1,14 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import form from './form';
 import { isVisible, getOptionsFor } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('minimum-income-heating'), 'the form minimum-income-heating');
 
 const getMarks = (data: Data) => planMarks(form, { ...form.defaults(), ...data });
 const getTextAt = (data: Data, target: string) => getMarks(data).find((m) => m.target === target)?.text;

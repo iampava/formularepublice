@@ -7,21 +7,6 @@ export const removeDiacritics = (text: string) => text.normalize('NFD').replace(
 export const convertToSlug = (name: string) => removeDiacritics(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /**
- * Joins the parts that are filled in, each trimmed, skipping the empty and missing ones.
- * @param parts the texts to join; `false`, `null` and `undefined` stand for parts that do not apply
- * @param separator what goes between two parts
- */
-export const joinParts = (parts: (string | false | null | undefined)[], separator = ', ') =>
-  parts.filter((part) => typeof part === 'string').map((part) => part.trim()).filter(Boolean).join(separator);
-
-/**
- * A person's name as Romanian papers write it: last name first. Empty while neither is known.
- * @param lastName the family name ("Popescu")
- * @param firstName the given names ("Ana Maria")
- */
-export const joinFullName = (lastName: string | null, firstName: string | null) => joinParts([lastName, firstName], ' ');
-
-/**
  * Splits a text over lines of the given lengths, never dropping a word. When the words do not fit, every line is let grow a little, until they do.
  * @param text the text to split
  * @param lineLengths how many characters fit on each line, in order
