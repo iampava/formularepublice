@@ -2,7 +2,7 @@
 // The types in types.ts are derived from these, so the two cannot drift apart.
 // Functions can only be checked to be functions: their arguments and results are typed here, not checked at runtime.
 import { z } from 'zod';
-import { textSpotSchema } from './schemas';
+import { textSpotSchema, writtenAsSchema } from './schemas';
 import type { Data, Value, When } from './types';
 import { validators } from './validators';
 
@@ -82,7 +82,7 @@ export const stepSchema = z.strictObject({
 
 /** Something put on the paper that is not simply an answer: text worked out from the answers, or a tick no option makes. */
 export const printedSchema = z.union([
-  z.strictObject({ pdf: targetSchema, get: createFunctionSchema<(data: Data) => Value>() }),
+  z.strictObject({ pdf: targetSchema, get: createFunctionSchema<(data: Data) => Value>(), writtenAs: writtenAsSchema.optional() }),
   z.strictObject({ tick: z.string(), when: whenSchema }),
 ]);
 

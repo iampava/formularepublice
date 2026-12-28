@@ -1,0 +1,638 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul persoanei cu dizabilitate sau, pentru un copil, certificatul de naștere", "Certificatul de încadrare în grad de handicap", "Dacă cereți cardul pentru altcineva: buletinul dvs. și actul care arată că reprezentați persoana"],
+  "fileName": { "join": [["cerere-card-parcare", { "var": ["personAnswer_name"] }], "-"] },
+  "defaults": { "self_county": "Iași", "self_city": "Iași", "person_county": "Iași", "person_city": "Iași", "representative_county": "Iași", "representative_city": "Iași", "signingDate": { "today": [] } },
+  "calculations": {
+    "selfInBucharest": { "or": [{ "match": [{ "var": ["self_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["self_city"] }, "^\\s*bucure"] }] },
+    "personInBucharest": { "or": [{ "match": [{ "var": ["person_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["person_city"] }, "^\\s*bucure"] }] },
+    "representativeInBucharest": { "or": [{ "match": [{ "var": ["representative_county"] }, "^\\s*bucure"] }, { "match": [{ "var": ["representative_city"] }, "^\\s*bucure"] }] },
+    "personAnswer_name": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_name"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_name"] }, null] },
+    "personAnswer_cnp": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_cnp"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_cnp"] }, null] },
+    "personAnswer_phone": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_phone"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_phone"] }, null] },
+    "personAnswer_email": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_email"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_email"] }, null] },
+    "personAnswer_certificateNumber": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_certificateNumber"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_certificateNumber"] }, null] },
+    "personAnswer_certificateSeries": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_certificateSeries"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_certificateSeries"] }, null] },
+    "personAnswer_certificateDate": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_certificateDate"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_certificateDate"] }, null] },
+    "certificateLine": {
+      "if": [
+        {
+          "or": [
+            { "filled": [{ "var": ["personAnswer_certificateNumber"] }] },
+            { "filled": [{ "var": ["personAnswer_certificateSeries"] }] },
+            { "filled": [{ "formatDate": [{ "var": ["personAnswer_certificateDate"] }, "DD.MM.YYYY"] }] }
+          ]
+        },
+        {
+          "cat": [
+            { "if": [{ "filled": [{ "var": ["personAnswer_certificateNumber"] }] }, { "var": ["personAnswer_certificateNumber"] }, "-"] },
+            " / ",
+            { "if": [{ "filled": [{ "var": ["personAnswer_certificateSeries"] }] }, { "var": ["personAnswer_certificateSeries"] }, "-"] },
+            " / ",
+            {
+              "if": [{ "filled": [{ "formatDate": [{ "var": ["personAnswer_certificateDate"] }, "DD.MM.YYYY"] }] }, { "formatDate": [{ "var": ["personAnswer_certificateDate"] }, "DD.MM.YYYY"] }, "-"]
+            }
+          ]
+        },
+        null
+      ]
+    },
+    "actText": {
+      "if": [
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["act"] }] },
+        { "join": [[{ "var": ["act"] }, { "if": [{ "var": ["actValidity"] }, { "cat": ["valabil: ", { "var": ["actValidity"] }] }, null] }], ", "] },
+        null
+      ]
+    },
+    "personPlace_city": {
+      "if": [
+        { "===": [{ "var": ["applyingFor"] }, "self"] },
+        { "if": [{ "var": ["selfInBucharest"] }, "București", { "var": ["self_city"] }] },
+        { "===": [{ "var": ["applyingFor"] }, "other"] },
+        { "if": [{ "var": ["personInBucharest"] }, "București", { "var": ["person_city"] }] },
+        null
+      ]
+    },
+    "personPlace_county": {
+      "if": [
+        { "===": [{ "var": ["applyingFor"] }, "self"] },
+        { "if": [{ "var": ["selfInBucharest"] }, { "if": [{ "filled": [{ "var": ["self_sector"] }] }, { "cat": ["Sector ", { "var": ["self_sector"] }] }, ""] }, { "var": ["self_county"] }] },
+        { "===": [{ "var": ["applyingFor"] }, "other"] },
+        { "if": [{ "var": ["personInBucharest"] }, { "if": [{ "filled": [{ "var": ["person_sector"] }] }, { "cat": ["Sector ", { "var": ["person_sector"] }] }, ""] }, { "var": ["person_county"] }] },
+        null
+      ]
+    },
+    "personPlace_street": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_street"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_street"] }, null] },
+    "personPlace_number": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_number"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_number"] }, null] },
+    "personPlace_building": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_building"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_building"] }, null] },
+    "personPlace_entrance": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_entrance"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_entrance"] }, null] },
+    "personPlace_floor": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_floor"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_floor"] }, null] },
+    "personPlace_apartment": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_apartment"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_apartment"] }, null] },
+    "personPlace_postcode": { "if": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["self_postcode"] }, { "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["person_postcode"] }, null] },
+    "personLongParts": {
+      "join": [
+        [
+          { "if": [{ ">": [{ "length": [{ "var": ["personPlace_city"] }] }, 11] }, { "cat": ["localitatea ", { "var": ["personPlace_city"] }] }, null] },
+          { "if": [{ ">": [{ "length": [{ "var": ["personPlace_county"] }] }, 8] }, { "cat": ["județul ", { "var": ["personPlace_county"] }] }, null] },
+          { "if": [{ ">": [{ "length": [{ "var": ["personPlace_street"] }] }, 10] }, { "cat": ["str. ", { "var": ["personPlace_street"] }] }, null] },
+          { "if": [{ ">": [{ "length": [{ "var": ["personPlace_number"] }] }, 3] }, { "cat": ["nr. ", { "var": ["personPlace_number"] }] }, null] },
+          { "if": [{ ">": [{ "length": [{ "var": ["personPlace_building"] }] }, 4] }, { "cat": ["bl. ", { "var": ["personPlace_building"] }] }, null] }
+        ],
+        ", "
+      ]
+    },
+    "representativePlace_city": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "if": [{ "var": ["personInBucharest"] }, "București", { "var": ["person_city"] }] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        { "if": [{ "var": ["representativeInBucharest"] }, "București", { "var": ["representative_city"] }] },
+        null
+      ]
+    },
+    "representativePlace_county": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "if": [{ "var": ["personInBucharest"] }, { "if": [{ "filled": [{ "var": ["person_sector"] }] }, { "cat": ["Sector ", { "var": ["person_sector"] }] }, ""] }, { "var": ["person_county"] }] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        {
+          "if": [
+            { "var": ["representativeInBucharest"] },
+            { "if": [{ "filled": [{ "var": ["representative_sector"] }] }, { "cat": ["Sector ", { "var": ["representative_sector"] }] }, ""] },
+            { "var": ["representative_county"] }
+          ]
+        },
+        null
+      ]
+    },
+    "representativePlace_street": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "var": ["person_street"] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        { "var": ["representative_street"] },
+        null
+      ]
+    },
+    "representativePlace_number": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "var": ["person_number"] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        { "var": ["representative_number"] },
+        null
+      ]
+    },
+    "representativePlace_building": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "var": ["person_building"] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        { "var": ["representative_building"] },
+        null
+      ]
+    },
+    "representativePlace_entrance": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "var": ["person_entrance"] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        { "var": ["representative_entrance"] },
+        null
+      ]
+    },
+    "representativePlace_floor": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "var": ["person_floor"] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        { "var": ["representative_floor"] },
+        null
+      ]
+    },
+    "representativePlace_apartment": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "var": ["person_apartment"] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        { "var": ["representative_apartment"] },
+        null
+      ]
+    },
+    "representativePlace_postcode": {
+      "if": [
+        {
+          "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] }, { "===": [{ "var": ["representative_sameAddress"] }, "yes"] }]
+        },
+        { "var": ["person_postcode"] },
+        { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "filled": [{ "var": ["representative_sameAddress"] }] }] },
+        { "var": ["representative_postcode"] },
+        null
+      ]
+    },
+    "representativeLongParts": {
+      "join": [
+        [
+          { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_city"] }] }, 7] }, { "cat": ["localitatea ", { "var": ["representativePlace_city"] }] }, null] },
+          { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_county"] }] }, 8] }, { "cat": ["județul ", { "var": ["representativePlace_county"] }] }, null] },
+          { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_street"] }] }, 9] }, { "cat": ["str. ", { "var": ["representativePlace_street"] }] }, null] },
+          { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_number"] }] }, 4] }, { "cat": ["nr. ", { "var": ["representativePlace_number"] }] }, null] },
+          { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_building"] }] }, 4] }, { "cat": ["bl. ", { "var": ["representativePlace_building"] }] }, null] }
+        ],
+        ", "
+      ]
+    }
+  },
+  "steps": [
+    {
+      "group": "Pentru cine",
+      "title": "Pentru cine cereți cardul?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "applyingFor",
+              "label": "Cer cardul",
+              "required": true,
+              "options": [
+                { "value": "self", "label": "Pentru mine", "hint": "Eu am certificatul de încadrare în grad de handicap." },
+                { "value": "other", "label": "Pentru altcineva", "hint": "Pentru copilul meu, cineva din familie sau o persoană pe care o îngrijesc ori o reprezint." }
+              ]
+            },
+            {
+              "type": "note",
+              "key": "otherNote",
+              "text": "Pe formular, partea pentru familie, asistent personal, însoțitor sau tutore este prevăzută pentru persoane cu handicap grav sau accentuat.",
+              "show": { "===": [{ "var": ["applyingFor"] }, "other"] }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Cine sunteți?",
+      "show": { "===": [{ "var": ["applyingFor"] }, "self"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "self_name",
+              "label": "Numele și prenumele",
+              "hint": "Ca în buletin sau în certificatul de naștere",
+              "show": { "===": [{ "var": ["applyingFor"] }, "self"] },
+              "required": true,
+              "autocomplete": "name"
+            },
+            { "type": "text", "key": "self_cnp", "label": "CNP", "show": { "===": [{ "var": ["applyingFor"] }, "self"] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "self_phone",
+              "label": "Telefon",
+              "width": 3,
+              "show": { "===": [{ "var": ["applyingFor"] }, "self"] },
+              "required": true,
+              "validate": "phone",
+              "inputMode": "tel",
+              "autocomplete": "tel"
+            },
+            { "type": "text", "key": "self_email", "label": "E-mail", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "self"] }, "validate": "email", "autocomplete": "email" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde locuiți?",
+      "intro": "Adresa din buletin.",
+      "show": { "===": [{ "var": ["applyingFor"] }, "self"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "self_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "===": [{ "var": ["applyingFor"] }, "self"] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
+            },
+            {
+              "type": "text",
+              "key": "self_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "!": [{ "match": [{ "var": ["self_county"] }, "^\\s*bucure"] }] }] },
+              "required": true
+            },
+            {
+              "type": "text",
+              "key": "self_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "self"] }, { "var": ["selfInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "self_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "===": [{ "var": ["applyingFor"] }, "self"] },
+              "autocomplete": "address-line1"
+            },
+            { "type": "text", "key": "self_number", "label": "Nr.", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "self"] } },
+            { "type": "text", "key": "self_building", "label": "Bloc", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "self"] } },
+            { "type": "text", "key": "self_entrance", "label": "Scara", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "self"] } },
+            { "type": "text", "key": "self_floor", "label": "Etaj", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "self"] } },
+            { "type": "text", "key": "self_apartment", "label": "Apart.", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "self"] } },
+            { "type": "text", "key": "self_postcode", "label": "Cod poștal", "width": 4, "show": { "===": [{ "var": ["applyingFor"] }, "self"] }, "inputMode": "numeric" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Ce scrie pe certificatul dvs.?",
+      "intro": "Certificatul de încadrare în grad de handicap.",
+      "show": { "===": [{ "var": ["applyingFor"] }, "self"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "self_certificateNumber", "label": "Numărul", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "self"] }, "required": true },
+            { "type": "text", "key": "self_certificateSeries", "label": "Seria", "hint": "Dacă are", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "self"] } },
+            { "type": "date", "key": "self_certificateDate", "label": "Data certificatului", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "self"] }, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoana cu dizabilitate",
+      "title": "Cine este persoana cu dizabilitate?",
+      "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "person_name",
+              "label": "Numele și prenumele",
+              "hint": "Ca în buletin sau în certificatul de naștere",
+              "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+              "required": true
+            },
+            { "type": "text", "key": "person_cnp", "label": "CNP", "show": { "===": [{ "var": ["applyingFor"] }, "other"] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "person_phone",
+              "label": "Telefon",
+              "width": 3,
+              "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+              "required": false,
+              "validate": "phone",
+              "inputMode": "tel"
+            },
+            { "type": "text", "key": "person_email", "label": "E-mail", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "other"] }, "validate": "email" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoana cu dizabilitate",
+      "title": "Unde locuiește persoana cu dizabilitate?",
+      "intro": "Adresa din buletin.",
+      "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "text",
+              "key": "person_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
+            },
+            {
+              "type": "text",
+              "key": "person_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "!": [{ "match": [{ "var": ["person_county"] }, "^\\s*bucure"] }] }] },
+              "required": true
+            },
+            {
+              "type": "text",
+              "key": "person_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["personInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            { "type": "text", "key": "person_street", "label": "Strada", "hint": "Lăsați gol dacă localitatea nu are străzi.", "width": 4, "show": { "===": [{ "var": ["applyingFor"] }, "other"] } },
+            { "type": "text", "key": "person_number", "label": "Nr.", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "other"] } },
+            { "type": "text", "key": "person_building", "label": "Bloc", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "other"] } },
+            { "type": "text", "key": "person_entrance", "label": "Scara", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "other"] } },
+            { "type": "text", "key": "person_floor", "label": "Etaj", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "other"] } },
+            { "type": "text", "key": "person_apartment", "label": "Apart.", "width": 2, "show": { "===": [{ "var": ["applyingFor"] }, "other"] } },
+            { "type": "text", "key": "person_postcode", "label": "Cod poștal", "width": 4, "show": { "===": [{ "var": ["applyingFor"] }, "other"] }, "inputMode": "numeric" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoana cu dizabilitate",
+      "title": "Ce scrie pe certificatul ei?",
+      "intro": "Certificatul de încadrare în grad de handicap.",
+      "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "person_certificateNumber", "label": "Numărul", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "other"] }, "required": true },
+            { "type": "text", "key": "person_certificateSeries", "label": "Seria", "hint": "Dacă are", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "other"] } },
+            { "type": "date", "key": "person_certificateDate", "label": "Data certificatului", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "other"] }, "required": true }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Acum, datele dvs.",
+      "intro": "Ale celui care cere cardul pentru persoana cu dizabilitate.",
+      "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "representative_name", "label": "Numele și prenumele dvs.", "show": { "===": [{ "var": ["applyingFor"] }, "other"] }, "required": true, "autocomplete": "name" },
+            {
+              "type": "text",
+              "key": "representative_phone",
+              "label": "Telefon",
+              "width": 3,
+              "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+              "required": true,
+              "validate": "phone",
+              "inputMode": "tel",
+              "autocomplete": "tel"
+            },
+            { "type": "text", "key": "representative_email", "label": "E-mail", "width": 3, "show": { "===": [{ "var": ["applyingFor"] }, "other"] }, "validate": "email", "autocomplete": "email" }
+          ]
+        },
+        {
+          "title": "Actul care arată că o reprezentați",
+          "fields": [
+            {
+              "type": "text",
+              "key": "act",
+              "label": "Ce act aveți?",
+              "hint": "Scrieți și numărul, dacă are. Ex.: Certificat de naștere nr. 123456",
+              "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+              "required": true,
+              "suggestions": ["Certificat de naștere", "Certificat de căsătorie", "Hotărâre judecătorească", "Contract de muncă ca asistent personal"]
+            },
+            { "type": "text", "key": "actValidity", "label": "Până când este valabil?", "hint": "Ex.: permanent sau 31.12.2027", "show": { "===": [{ "var": ["applyingFor"] }, "other"] } }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Unde locuiți dvs.?",
+      "intro": "Adresa din buletinul dvs.",
+      "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "representative_sameAddress",
+              "label": "Aveți aceeași adresă ca persoana cu dizabilitate?",
+              "show": { "===": [{ "var": ["applyingFor"] }, "other"] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu" }]
+            },
+            {
+              "type": "text",
+              "key": "representative_county",
+              "label": "Județul",
+              "width": 3,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] },
+              "required": true,
+              "suggestions": ["Alba", "Arad", "Argeș", "Bacău", "Bihor", "Bistrița-Năsăud", "Botoșani", "Brașov", "Brăila", "București", "Buzău", "Caraș-Severin", "Călărași", "Cluj", "Constanța", "Covasna", "Dâmbovița", "Dolj", "Galați", "Giurgiu", "Gorj", "Harghita", "Hunedoara", "Ialomița", "Iași", "Ilfov", "Maramureș", "Mehedinți", "Mureș", "Neamț", "Olt", "Prahova", "Satu Mare", "Sălaj", "Sibiu", "Suceava", "Teleorman", "Timiș", "Tulcea", "Vaslui", "Vâlcea", "Vrancea"]
+            },
+            {
+              "type": "text",
+              "key": "representative_city",
+              "label": "Localitatea",
+              "width": 3,
+              "show": {
+                "and": [
+                  { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] },
+                  { "!": [{ "match": [{ "var": ["representative_county"] }, "^\\s*bucure"] }] }
+                ]
+              },
+              "required": true
+            },
+            {
+              "type": "text",
+              "key": "representative_sector",
+              "label": "Sectorul",
+              "width": 3,
+              "show": { "and": [{ "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] }, { "var": ["representativeInBucharest"] }] },
+              "required": true,
+              "validate": "sector",
+              "inputMode": "numeric"
+            },
+            {
+              "type": "text",
+              "key": "representative_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] },
+              "autocomplete": "address-line1"
+            },
+            {
+              "type": "text",
+              "key": "representative_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] }
+            },
+            {
+              "type": "text",
+              "key": "representative_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] }
+            },
+            {
+              "type": "text",
+              "key": "representative_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] }
+            },
+            {
+              "type": "text",
+              "key": "representative_floor",
+              "label": "Etaj",
+              "width": 2,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] }
+            },
+            {
+              "type": "text",
+              "key": "representative_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] }
+            },
+            {
+              "type": "text",
+              "key": "representative_postcode",
+              "label": "Cod poștal",
+              "width": 4,
+              "show": { "and": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "===": [{ "var": ["representative_sameAddress"] }, "no"] }] },
+              "inputMode": "numeric"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați cererea",
+      "final": true,
+      "sections": [
+        {
+          "title": "Înainte să semnați",
+          "fields": [
+            {
+              "type": "note",
+              "key": "declarationNote",
+              "text": "Prin semnătură declarați pe propria răspundere că nu ați ridicat cardul de parcare de la altă autoritate și sunteți de acord cu prelucrarea datelor personale. Textul este deja tipărit pe cerere."
+            },
+            { "type": "date", "key": "signingDate", "label": "Data semnării", "width": 3, "required": true, "format": "line", "pdf": "signing_date" }
+          ]
+        }
+      ]
+    }
+  ],
+  "printed": [
+    { "pdf": "person_name", "value": { "var": ["personAnswer_name"] } },
+    { "pdf": "person_cnp", "value": { "var": ["personAnswer_cnp"] } },
+    { "pdf": "person_city", "value": { "if": [{ ">": [{ "length": [{ "var": ["personPlace_city"] }] }, 11] }, "*", { "var": ["personPlace_city"] }] } },
+    { "pdf": "person_county", "value": { "if": [{ ">": [{ "length": [{ "var": ["personPlace_county"] }] }, 8] }, "*", { "var": ["personPlace_county"] }] } },
+    { "pdf": "person_street", "value": { "if": [{ ">": [{ "length": [{ "var": ["personPlace_street"] }] }, 10] }, "*", { "var": ["personPlace_street"] }] } },
+    { "pdf": "person_number", "value": { "if": [{ ">": [{ "length": [{ "var": ["personPlace_number"] }] }, 3] }, "*", { "var": ["personPlace_number"] }] } },
+    { "pdf": "person_building", "value": { "if": [{ ">": [{ "length": [{ "var": ["personPlace_building"] }] }, 4] }, "*", { "var": ["personPlace_building"] }] } },
+    { "pdf": "person_entrance", "value": { "var": ["personPlace_entrance"] } },
+    { "pdf": "person_floor", "value": { "var": ["personPlace_floor"] } },
+    { "pdf": "person_apartment", "value": { "var": ["personPlace_apartment"] } },
+    { "pdf": "person_postcode", "value": { "var": ["personPlace_postcode"] } },
+    { "pdf": "person_address_note", "value": { "if": [{ "var": ["personLongParts"] }, { "cat": ["* ", { "var": ["personLongParts"] }] }, null] } },
+    { "pdf": "person_phone", "value": { "var": ["personAnswer_phone"] }, "writtenAs": "phone" },
+    { "pdf": "person_email", "value": { "var": ["personAnswer_email"] }, "writtenAs": "email" },
+    { "pdf": "certificate", "value": { "var": ["certificateLine"] } },
+    { "pdf": "representative_name", "value": { "if": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["representative_name"] }, null] } },
+    { "pdf": "representative_city", "value": { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_city"] }] }, 7] }, "*", { "var": ["representativePlace_city"] }] } },
+    { "pdf": "representative_county", "value": { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_county"] }] }, 8] }, "*", { "var": ["representativePlace_county"] }] } },
+    { "pdf": "representative_street", "value": { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_street"] }] }, 9] }, "*", { "var": ["representativePlace_street"] }] } },
+    { "pdf": "representative_number", "value": { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_number"] }] }, 4] }, "*", { "var": ["representativePlace_number"] }] } },
+    { "pdf": "representative_building", "value": { "if": [{ ">": [{ "length": [{ "var": ["representativePlace_building"] }] }, 4] }, "*", { "var": ["representativePlace_building"] }] } },
+    { "pdf": "representative_entrance", "value": { "var": ["representativePlace_entrance"] } },
+    { "pdf": "representative_floor", "value": { "var": ["representativePlace_floor"] } },
+    { "pdf": "representative_apartment", "value": { "var": ["representativePlace_apartment"] } },
+    { "pdf": "representative_postcode", "value": { "var": ["representativePlace_postcode"] } },
+    { "pdf": "representative_address_note", "value": { "if": [{ "var": ["representativeLongParts"] }, { "cat": ["* ", { "var": ["representativeLongParts"] }] }, null] } },
+    { "pdf": "representative_phone", "value": { "if": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["representative_phone"] }, null] }, "writtenAs": "phone" },
+    { "pdf": "representative_email", "value": { "if": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, { "var": ["representative_email"] }, null] }, "writtenAs": "email" },
+    { "pdf": "representative_act", "value": { "if": [{ ">": [{ "length": [{ "var": ["actText"] }] }, 13] }, "*", { "var": ["actText"] }] } },
+    { "pdf": "representative_act_note", "value": { "if": [{ ">": [{ "length": [{ "var": ["actText"] }] }, 13] }, { "cat": ["* actul: ", { "var": ["actText"] }] }, null] } }
+  ],
+  "attachments": [
+    { "text": "O fotografie 3/4 cm, tip buletin, a persoanei cu dizabilitate" },
+    { "text": "Copie după certificatul de încadrare în grad de handicap" },
+    { "text": "Copie după actul de identitate al persoanei cu dizabilitate sau, pentru un copil, după certificatul de naștere", "when": { "===": [{ "var": ["applyingFor"] }, "other"] } },
+    { "text": "Copie după actul de identitate", "when": { "!": [{ "===": [{ "var": ["applyingFor"] }, "other"] }] } }
+  ],
+  "after": [
+    { "text": "Tipăriți cererea și semnați-o." },
+    { "text": "Depuneți-o la Serviciul Administrare Parcări din Primăria Iași, împreună cu actele de mai jos." },
+    {
+      "text": {
+        "cat": [
+          "Luați la dvs. originalele: actul de identitate și certificatul de încadrare în grad de handicap",
+          { "if": [{ "===": [{ "var": ["applyingFor"] }, "other"] }, ", plus buletinul dvs. și actul de reprezentare", ""] },
+          ". Dacă trimiteți cererea electronic, le arătați când ridicați cardul."
+        ]
+      }
+    }
+  ],
+  "unused": ["office_registration_number", "office_registration_date", "person_city_rest", "representative_city_rest", "signature"]
+}

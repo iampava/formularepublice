@@ -1,0 +1,536 @@
+{
+  "specVersion": 1,
+  "prepare": ["Buletinul", "Numele și CNP-ul fiecărei persoane care locuiește acolo, inclusiv ale copiilor"],
+  "fileName": { "cat": ["taxa-salubrizare-", { "or": [{ "var": ["name"] }, "declaratie"] }] },
+  "defaults": {},
+  "calculations": {
+    "othersCount": {
+      "if": [
+        { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "filled": [{ "var": ["livesThere"] }] }] },
+        { "-": [{ "if": [{ "===": [{ "var": ["count"] }, "more"] }, 4, { "var": ["count"] }] }, { "if": [{ "===": [{ "var": ["livesThere"] }, "yes"] }, 1, 0] }] },
+        0
+      ]
+    },
+    "capacityLine": {
+      "if": [
+        { "===": [{ "var": ["capacity"] }, "owner"] },
+        "Proprietar",
+        { "===": [{ "var": ["capacity"] }, "coowner"] },
+        "Coproprietar",
+        { "===": [{ "var": ["capacity"] }, "tenant"] },
+        "Chiriaș",
+        { "===": [{ "var": ["capacity"] }, "other"] },
+        { "var": ["capacityOther"] },
+        null
+      ]
+    }
+  },
+  "steps": [
+    {
+      "group": "Locuința",
+      "title": "Pentru ce locuință declarați?",
+      "intro": "Doar locuințe din municipiul Constanța. Dacă aveți mai multe, completați câte o declarație pentru fiecare.",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "property_street", "label": "Strada", "width": 4, "required": true, "pdf": "property_street" },
+            { "type": "text", "key": "property_number", "label": "Nr.", "width": 2, "pdf": "property_number" },
+            { "type": "text", "key": "property_building", "label": "Bloc", "width": 2, "pdf": "property_building" },
+            { "type": "text", "key": "property_entrance", "label": "Scara", "width": 2, "pdf": "property_entrance" },
+            { "type": "text", "key": "property_floor", "label": "Etaj", "width": 2, "pdf": "property_floor" },
+            { "type": "text", "key": "property_apartment", "label": "Apart.", "width": 2, "pdf": "property_apartment" },
+            {
+              "type": "choice",
+              "key": "sameAddress",
+              "label": "Aceasta este și adresa din buletinul dvs.?",
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu" }]
+            }
+          ]
+        },
+        {
+          "title": "Adresa din buletin",
+          "fields": [
+            {
+              "type": "text",
+              "key": "domicile_city",
+              "label": "Localitatea",
+              "hint": "Dacă nu este în județul Constanța, scrieți și județul.",
+              "show": { "===": [{ "var": ["sameAddress"] }, "no"] },
+              "required": true,
+              "calculate": { "when": { "!": [{ "===": [{ "var": ["sameAddress"] }, "no"] }] }, "value": { "if": [{ "===": [{ "var": ["sameAddress"] }, "yes"] }, "Constanța", null] } },
+              "pdf": "domicile_city"
+            },
+            {
+              "type": "text",
+              "key": "domicile_street",
+              "label": "Strada",
+              "hint": "Lăsați gol dacă localitatea nu are străzi.",
+              "width": 4,
+              "show": { "===": [{ "var": ["sameAddress"] }, "no"] },
+              "required": false,
+              "calculate": { "when": { "===": [{ "var": ["sameAddress"] }, "yes"] }, "value": { "var": ["property_street"] } },
+              "autocomplete": "address-line1",
+              "pdf": "domicile_street"
+            },
+            {
+              "type": "text",
+              "key": "domicile_number",
+              "label": "Nr.",
+              "width": 2,
+              "show": { "===": [{ "var": ["sameAddress"] }, "no"] },
+              "calculate": { "when": { "===": [{ "var": ["sameAddress"] }, "yes"] }, "value": { "var": ["property_number"] } },
+              "pdf": "domicile_number"
+            },
+            {
+              "type": "text",
+              "key": "domicile_building",
+              "label": "Bloc",
+              "width": 2,
+              "show": { "===": [{ "var": ["sameAddress"] }, "no"] },
+              "calculate": { "when": { "===": [{ "var": ["sameAddress"] }, "yes"] }, "value": { "var": ["property_building"] } },
+              "pdf": "domicile_building"
+            },
+            {
+              "type": "text",
+              "key": "domicile_entrance",
+              "label": "Scara",
+              "width": 2,
+              "show": { "===": [{ "var": ["sameAddress"] }, "no"] },
+              "calculate": { "when": { "===": [{ "var": ["sameAddress"] }, "yes"] }, "value": { "var": ["property_entrance"] } },
+              "pdf": "domicile_entrance"
+            },
+            {
+              "type": "text",
+              "key": "domicile_floor",
+              "label": "Etaj",
+              "width": 2,
+              "show": { "===": [{ "var": ["sameAddress"] }, "no"] },
+              "calculate": { "when": { "===": [{ "var": ["sameAddress"] }, "yes"] }, "value": { "var": ["property_floor"] } },
+              "pdf": "domicile_floor"
+            },
+            {
+              "type": "text",
+              "key": "domicile_apartment",
+              "label": "Apart.",
+              "width": 2,
+              "show": { "===": [{ "var": ["sameAddress"] }, "no"] },
+              "calculate": { "when": { "===": [{ "var": ["sameAddress"] }, "yes"] }, "value": { "var": ["property_apartment"] } },
+              "pdf": "domicile_apartment"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Cine sunteți?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "name", "label": "Numele și prenumele", "hint": "Ca în buletin", "required": true, "autocomplete": "name", "pdf": "declarant_name" },
+            { "type": "text", "key": "cnp", "label": "CNP", "required": true, "validate": "cnp", "inputMode": "numeric", "pdf": "declarant_cnp" },
+            { "type": "text", "key": "phone", "label": "Telefon", "width": 3, "validate": "phone", "inputMode": "tel", "autocomplete": "tel", "pdf": "phone" },
+            { "type": "text", "key": "email", "label": "E-mail", "width": 3, "validate": "email", "autocomplete": "email", "pdf": "email" },
+            {
+              "type": "choice",
+              "key": "capacity",
+              "label": "Ce sunteți pentru această locuință?",
+              "required": true,
+              "options": [{ "value": "owner", "label": "Proprietar" }, { "value": "coowner", "label": "Coproprietar" }, { "value": "tenant", "label": "Chiriaș" }, { "value": "other", "label": "Altceva" }]
+            },
+            { "type": "text", "key": "capacityOther", "label": "Ce anume?", "hint": "Ex.: uzufructuar, moștenitor", "show": { "===": [{ "var": ["capacity"] }, "other"] }, "required": true }
+          ]
+        },
+        {
+          "fields": [
+            {
+              "type": "check",
+              "key": "represented",
+              "label": "Completez pentru altcineva, ca împuternicit",
+              "hint": "Scrieți peste tot datele persoanei pentru care completați. De la dvs. avem nevoie doar de nume."
+            },
+            { "type": "text", "key": "representativeName", "label": "Numele și prenumele împuternicitului", "show": { "var": ["represented"] }, "required": true, "pdf": "representative_name" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Datele dvs.",
+      "title": "Ce scrie pe buletin?",
+      "sections": [
+        {
+          "fields": [
+            { "type": "text", "key": "idSeries", "label": "Seria", "hint": "Ex.: KZ", "width": 2, "required": true, "pdf": "id_series" },
+            { "type": "text", "key": "idNumber", "label": "Numărul", "hint": "Ex.: 123456", "width": 4, "required": true, "pdf": "id_number" },
+            { "type": "text", "key": "idIssuedBy", "label": "Emis de", "hint": "Ex.: SPCLEP Constanța", "width": 3, "required": true, "pdf": "id_issued_by" },
+            { "type": "date", "key": "idIssuedOn", "label": "Data emiterii", "hint": "Prima dată de la „Valabilitate”", "width": 3, "required": true, "format": "line", "pdf": "id_issued_on" }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoanele",
+      "title": "Câte persoane locuiesc acolo?",
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "choice",
+              "key": "count",
+              "label": "Câte sunt în total?",
+              "hint": "Cu tot cu dvs., dacă locuiți acolo, și cu tot cu copiii.",
+              "required": true,
+              "options": [
+                { "value": "1", "label": "1" },
+                { "value": "2", "label": "2" },
+                { "value": "3", "label": "3" },
+                { "value": "4", "label": "4" },
+                { "value": "more", "label": "Mai multe" },
+                { "value": "0", "label": "Niciuna" }
+              ]
+            },
+            { "type": "text", "key": "exactCount", "label": "Câte?", "width": 3, "show": { "===": [{ "var": ["count"] }, "more"] }, "required": true, "validate": "amount", "inputMode": "numeric" },
+            {
+              "type": "choice",
+              "key": "livesThere",
+              "label": "Locuiți și dvs. acolo?",
+              "show": { "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] },
+              "required": true,
+              "options": [{ "value": "yes", "label": "Da" }, { "value": "no", "label": "Nu" }]
+            },
+            {
+              "type": "date",
+              "key": "since",
+              "label": "De la ce dată este valabil acest număr?",
+              "hint": "De exemplu, data mutării sau ziua în care s-a schimbat numărul de persoane.",
+              "required": true,
+              "format": "line",
+              "pdf": "since"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Persoanele",
+      "title": "Cine mai locuiește acolo?",
+      "show": { ">": [{ "var": ["othersCount"] }, 0] },
+      "sections": [
+        {
+          "fields": [
+            {
+              "type": "note",
+              "key": "tableIsFull",
+              "text": "Tabelul de pe formular are loc doar pentru 4 persoane. Completați aici cât încape, iar pe celelalte le adăugați pe o foaie separată.",
+              "show": { "===": [{ "var": ["count"] }, "more"] }
+            }
+          ]
+        },
+        {
+          "fields": [
+            { "type": "heading", "key": "person1_heading", "label": "Persoana 1", "show": { "and": [{ "<=": [1, { "var": ["othersCount"] }] }, { ">": [{ "var": ["othersCount"] }, 1] }] } },
+            { "type": "text", "key": "person1_name", "label": "Numele și prenumele", "show": { "<=": [1, { "var": ["othersCount"] }] }, "required": true },
+            { "type": "text", "key": "person1_cnp", "label": "CNP", "width": 3, "show": { "<=": [1, { "var": ["othersCount"] }] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "person1_relation",
+              "label": "Ce este pentru proprietar?",
+              "hint": "Ex.: soție, fiu, chiriaș",
+              "width": 3,
+              "show": { "<=": [1, { "var": ["othersCount"] }] },
+              "required": true,
+              "suggestions": ["Soț", "Soție", "Fiu", "Fiică", "Mamă", "Tată", "Rudă", "Chiriaș", "Coproprietar", "Proprietar"]
+            }
+          ]
+        },
+        {
+          "fields": [
+            { "type": "heading", "key": "person2_heading", "label": "Persoana 2", "show": { "and": [{ "<=": [2, { "var": ["othersCount"] }] }, { ">": [{ "var": ["othersCount"] }, 1] }] } },
+            { "type": "text", "key": "person2_name", "label": "Numele și prenumele", "show": { "<=": [2, { "var": ["othersCount"] }] }, "required": true },
+            { "type": "text", "key": "person2_cnp", "label": "CNP", "width": 3, "show": { "<=": [2, { "var": ["othersCount"] }] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "person2_relation",
+              "label": "Ce este pentru proprietar?",
+              "hint": "Ex.: soție, fiu, chiriaș",
+              "width": 3,
+              "show": { "<=": [2, { "var": ["othersCount"] }] },
+              "required": true,
+              "suggestions": ["Soț", "Soție", "Fiu", "Fiică", "Mamă", "Tată", "Rudă", "Chiriaș", "Coproprietar", "Proprietar"]
+            }
+          ]
+        },
+        {
+          "fields": [
+            { "type": "heading", "key": "person3_heading", "label": "Persoana 3", "show": { "and": [{ "<=": [3, { "var": ["othersCount"] }] }, { ">": [{ "var": ["othersCount"] }, 1] }] } },
+            { "type": "text", "key": "person3_name", "label": "Numele și prenumele", "show": { "<=": [3, { "var": ["othersCount"] }] }, "required": true },
+            { "type": "text", "key": "person3_cnp", "label": "CNP", "width": 3, "show": { "<=": [3, { "var": ["othersCount"] }] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "person3_relation",
+              "label": "Ce este pentru proprietar?",
+              "hint": "Ex.: soție, fiu, chiriaș",
+              "width": 3,
+              "show": { "<=": [3, { "var": ["othersCount"] }] },
+              "required": true,
+              "suggestions": ["Soț", "Soție", "Fiu", "Fiică", "Mamă", "Tată", "Rudă", "Chiriaș", "Coproprietar", "Proprietar"]
+            }
+          ]
+        },
+        {
+          "fields": [
+            { "type": "heading", "key": "person4_heading", "label": "Persoana 4", "show": { "and": [{ "<=": [4, { "var": ["othersCount"] }] }, { ">": [{ "var": ["othersCount"] }, 1] }] } },
+            { "type": "text", "key": "person4_name", "label": "Numele și prenumele", "show": { "<=": [4, { "var": ["othersCount"] }] }, "required": true },
+            { "type": "text", "key": "person4_cnp", "label": "CNP", "width": 3, "show": { "<=": [4, { "var": ["othersCount"] }] }, "required": true, "validate": "cnp", "inputMode": "numeric" },
+            {
+              "type": "text",
+              "key": "person4_relation",
+              "label": "Ce este pentru proprietar?",
+              "hint": "Ex.: soție, fiu, chiriaș",
+              "width": 3,
+              "show": { "<=": [4, { "var": ["othersCount"] }] },
+              "required": true,
+              "suggestions": ["Soț", "Soție", "Fiu", "Fiică", "Mamă", "Tată", "Rudă", "Chiriaș", "Coproprietar", "Proprietar"]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": "Gata",
+      "title": "Descărcați declarația",
+      "final": true,
+      "sections": [
+        {
+          "title": "Ultimul detaliu",
+          "fields": [
+            { "type": "quick", "key": "signingToday", "label": "Semnez astăzi", "set": { "signingDate": { "today": [] } } },
+            { "type": "date", "key": "signingDate", "label": "Data semnării", "required": true, "format": "line", "pdf": "signing_date" }
+          ]
+        }
+      ]
+    }
+  ],
+  "printed": [
+    { "pdf": "capacity", "value": { "var": ["capacityLine"] } },
+    { "pdf": "person_count", "value": { "if": [{ "===": [{ "var": ["count"] }, "more"] }, { "var": ["exactCount"] }, { "var": ["count"] }] } },
+    {
+      "pdf": "person1_index",
+      "value": {
+        "if": [
+          {
+            "filled": [
+              {
+                "if": [
+                  { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+                  { "var": ["name"] },
+                  { "var": ["person1_name"] }
+                ]
+              }
+            ]
+          },
+          "1",
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "person1_name",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["name"] },
+          { "var": ["person1_name"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person1_cnp",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["cnp"] },
+          { "var": ["person1_cnp"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person1_relation",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["capacityLine"] },
+          { "var": ["person1_relation"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person2_index",
+      "value": {
+        "if": [
+          {
+            "filled": [
+              {
+                "if": [
+                  { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+                  { "var": ["person1_name"] },
+                  { "var": ["person2_name"] }
+                ]
+              }
+            ]
+          },
+          "2",
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "person2_name",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person1_name"] },
+          { "var": ["person2_name"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person2_cnp",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person1_cnp"] },
+          { "var": ["person2_cnp"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person2_relation",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person1_relation"] },
+          { "var": ["person2_relation"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person3_index",
+      "value": {
+        "if": [
+          {
+            "filled": [
+              {
+                "if": [
+                  { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+                  { "var": ["person2_name"] },
+                  { "var": ["person3_name"] }
+                ]
+              }
+            ]
+          },
+          "3",
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "person3_name",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person2_name"] },
+          { "var": ["person3_name"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person3_cnp",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person2_cnp"] },
+          { "var": ["person3_cnp"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person3_relation",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person2_relation"] },
+          { "var": ["person3_relation"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person4_index",
+      "value": {
+        "if": [
+          {
+            "filled": [
+              {
+                "if": [
+                  { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+                  { "var": ["person3_name"] },
+                  { "var": ["person4_name"] }
+                ]
+              }
+            ]
+          },
+          "4",
+          null
+        ]
+      }
+    },
+    {
+      "pdf": "person4_name",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person3_name"] },
+          { "var": ["person4_name"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person4_cnp",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person3_cnp"] },
+          { "var": ["person4_cnp"] }
+        ]
+      }
+    },
+    {
+      "pdf": "person4_relation",
+      "value": {
+        "if": [
+          { "and": [{ "and": [{ "filled": [{ "var": ["count"] }] }, { "!==": [{ "var": ["count"] }, "0"] }] }, { "===": [{ "var": ["livesThere"] }, "yes"] }] },
+          { "var": ["person3_relation"] },
+          { "var": ["person4_relation"] }
+        ]
+      }
+    },
+    { "pdf": "signer_name", "value": { "if": [{ "var": ["represented"] }, { "var": ["representativeName"] }, { "var": ["name"] }] } }
+  ],
+  "attachments": [
+    { "text": "Cărțile de identitate" },
+    { "text": "Certificatele de naștere, unde este cazul" },
+    { "text": "Împuternicirea și cartea de identitate a împuternicitului", "when": { "var": ["represented"] } },
+    {
+      "text": "Dacă declarați mai puține persoane decât înainte: o dovadă, de exemplu adeverința asociației de proprietari cu persoanele care locuiesc efectiv acolo, contractul de închiriere înregistrat, dovada că taxa se plătește în altă localitate sau certificatul de deces"
+    },
+    { "text": "Pentru documentele într-o limbă străină: traducerea certificată în română" }
+  ],
+  "after": [
+    { "text": "Tipăriți declarația și semnați-o jos, în stânga." },
+    { "text": "Scrieți pe o foaie separată numele, CNP-ul și legătura cu proprietarul pentru persoanele care nu au încăput în tabel.", "when": { "===": [{ "var": ["count"] }, "more"] } },
+    { "text": "Depuneți-o la Serviciul Public de Impozite și Taxe (SPIT) Constanța, împreună cu documentele de mai jos." },
+    { "text": "Lăsați goală partea B. Este pentru firme." }
+  ],
+  "unused": ["declarant_company_id", "signature"]
+}

@@ -3,9 +3,12 @@ import { test } from 'vitest';
 import { getStepErrors } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { compareText } from '@formulare/engine/sorting';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('bucharest-s6-tax-refund'), 'the form bucharest-s6-tax-refund');
 
 const typical: Data = {
   ...form.defaults(), amount: '250', tax: 'Impozit pe clădire 2026', reason: 'twice', paidBy: 'receipt', paymentNumber: '55', paymentDate: '2026-02-10',

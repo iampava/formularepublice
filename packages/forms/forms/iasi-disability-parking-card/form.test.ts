@@ -3,8 +3,11 @@ import { test } from 'vitest';
 import { isVisible } from '@formulare/engine/model';
 import { planMarks } from '@formulare/engine/pdf';
 import type { Data } from '@formulare/engine/types';
-import form from './form';
 import { getFieldByKey } from '../../test/fields';
+import { requireValue } from '@formulare/engine/required';
+import { loadForm } from '../../load-form';
+
+const { form } = requireValue(await loadForm('iasi-disability-parking-card'), 'the form iasi-disability-parking-card');
 
 const createDetails = (who: string, name: string) => ({ [`${who}_name`]: name, [`${who}_street`]: 'Florilor', [`${who}_number`]: '12' });
 const self: Data = {

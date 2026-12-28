@@ -3,6 +3,7 @@
  * Definition of each form as a plain JSON. Anything that depends on the answers is an {@link Expression}, based on JSON Logic (https://jsonlogic.com).
  */
 import { z } from 'zod';
+import { writtenAsSchema } from './schemas';
 import type { validators } from './validators';
 
 // ---- Expressions
@@ -50,6 +51,8 @@ export const expressionSchema = z.union([
   z.strictObject({ get '-'() { return createBinaryOperandsSchema(); } }),
   // Text
   z.strictObject({ get cat() { return z.array(expressionSchema); } }),
+  // [text]: how many characters it has, without the spaces around it
+  z.strictObject({ get length() { return createUnaryOperandsSchema(); } }),
   // [text, pattern]: whether the text matches a regular expression, letters in either case, like `"^\\s*bucure"` for "București" typed in any way
   z.strictObject({ get match() { return z.tuple([expressionSchema, createPatternSchema()]); } }),
   // [text, [length, length, …]]: the text split over printed lines that hold this many characters each, never dropping a word
@@ -306,6 +309,8 @@ export const printedTextSchema = z.strictObject({
   pdf: layoutSpotNameSchema,
   /** What is written. `null` writes nothing. */
   value: expressionSchema,
+  /** How it is written. Default: in capitals. */
+  writtenAs: writtenAsSchema.optional(),
 });
 
 /** A box ticked on the paper that no option ticks, like one the paper wants ticked whenever a line next to it is filled in. */
