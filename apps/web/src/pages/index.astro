@@ -1,6 +1,6 @@
 ---
 import { catalog } from '@formulare/forms';
-import { FormCard } from '@/components/FormCard';
+import { FormGrid } from '@/components/FormCard';
 import PaperPreview from '@/components/PaperPreview.astro';
 import { SuggestForm } from '@/components/SuggestForm';
 import Base from '@/layouts/Base.astro';
@@ -33,9 +33,9 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
       </div>
     </section>
 
-    <section id="formulare" class="mx-auto max-w-6xl scroll-mt-6 px-5 pt-24" aria-labelledby="formulare-titlu">
+    <section class="mx-auto max-w-6xl px-5 pt-24" aria-labelledby="formulare-titlu">
       <h2 id="formulare-titlu" class="text-4xl font-bold sm:text-5xl">Ce aveți de completat?</h2>
-      <ul class="mt-8 grid gap-5 md:grid-cols-2">{featuredForms.map((f) => <li><FormCard form={f} /></li>)}</ul>
+      <FormGrid forms={featuredForms} />
       <a href={formsPath} class="mt-8 inline-flex h-14 items-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground transition hover:bg-primary/90">Vedeți toate formularele ({catalog.length})</a>
     </section>
 

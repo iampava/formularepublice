@@ -1,14 +1,14 @@
 ---
 import { catalog } from '@formulare/forms';
 import Crumbs from '@/components/Crumbs.astro';
+import { pickSearchableForm } from '@/components/FormCard';
 import { FormFinder } from '@/components/FormFinder';
 import Base from '@/layouts/Base.astro';
 
-// Only what a card and the search need, so the page does not ship every form's texts.
-const searchableForms = catalog.map(({ id, slug, title, description, institution, cities, preview, keywords }) => ({ id, slug, title, description, institution, cities, preview, keywords }));
+const searchableForms = catalog.map(pickSearchableForm);
 ---
 <Base
-  title="Toate formularele – Formulare Publice"
+  title="Toate formularele | Formulare Publice"
   description="Căutați formularul de care aveți nevoie, după nume, oraș sau instituție. Îl completați online, gratuit și fără cont, apoi descărcați PDF-ul gata de semnat."
 >
   <Crumbs trail={[]} />
