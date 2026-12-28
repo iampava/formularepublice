@@ -1,7 +1,7 @@
 ---
 import Crumbs from '@/components/Crumbs.astro';
 import Base from '@/layouts/Base.astro';
-import { homePath, privacyPath, repository } from '@/lib/paths';
+import { privacyPath, repository, suggestFormPath } from '@/lib/paths';
 
 const link = 'font-semibold text-primary underline underline-offset-4';
 ---
@@ -34,7 +34,7 @@ const link = 'font-semibold text-primary underline underline-offset-4';
         <h2 class="text-2xl font-bold">Ce ajunge totuși pe internet</h2>
         <p class="mt-3">Ca la orice site, firma care ne găzduiește primește date tehnice când deschideți o pagină, cum ar fi adresa IP și ce pagină ați cerut. Răspunsurile din formulare nu sunt printre ele.</p>
         <p class="mt-3">Numărăm vizitele cu Cloudflare Web Analytics. Nu folosește cookie-uri și nu ne spune cine sunteți: vedem doar câte persoane au deschis fiecare pagină, din ce țară, de pe ce site au venit și de pe ce fel de dispozitiv.</p>
-        <p class="mt-3">Caseta <a class={link} href={`${homePath}#propune`}>Propuneți un formular</a> este separată: ce scrieți acolo este un mesaj pentru noi. Adresa de e-mail este opțională.</p>
+        <p class="mt-3">Caseta <a class={link} href={suggestFormPath}>Propuneți un formular</a> este separată: ce scrieți acolo este un mesaj pentru noi. Adresa de e-mail este opțională.</p>
         <p class="mt-3">Unele linkuri duc la site-uri oficiale, de exemplu la ANAF. Acolo se aplică regulile lor.</p>
       </section>
       <section>

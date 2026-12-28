@@ -1,0 +1,21 @@
+---
+import { catalog } from '@formulare/forms';
+import Crumbs from '@/components/Crumbs.astro';
+import { pickSearchableForm } from '@/components/FormCard';
+import { FormFinder } from '@/components/FormFinder';
+import Base from '@/layouts/Base.astro';
+
+const searchableForms = catalog.map(pickSearchableForm);
+---
+<Base
+  title="Toate formularele | Formulare Publice"
+  description="Căutați formularul de care aveți nevoie, după nume, oraș sau instituție. Îl completați online, gratuit și fără cont, apoi descărcați PDF-ul gata de semnat."
+>
+  <Crumbs trail={[]} />
+  <main>
+    <section class="mx-auto max-w-6xl px-5 pt-8" aria-labelledby="formulare-titlu">
+      <h1 id="formulare-titlu" class="text-4xl font-bold sm:text-5xl">Toate formularele</h1>
+      <FormFinder client:load forms={searchableForms} />
+    </section>
+  </main>
+</Base>

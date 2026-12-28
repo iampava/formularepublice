@@ -1,9 +1,9 @@
 ---
-import { homePath } from '@/lib/paths';
+import { formsPath } from '@/lib/paths';
 
-/** Links from the home page down to here, also as structured data for search results. */
+/** Links from the list of forms down to here, also as structured data for search results. */
 interface Props { trail: { name: string; path: string }[] }
-const trail = [{ name: 'Formulare', path: homePath }, ...Astro.props.trail];
+const trail = [{ name: 'Formulare', path: formsPath }, ...Astro.props.trail];
 const data = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
