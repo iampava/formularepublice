@@ -3,7 +3,8 @@
 const rows = [
   { label: 'Nume', text: 'POPESCU', cells: 12 },
   { label: 'Prenume', text: 'ȘTEFANIA', cells: 12 },
-  { label: 'CNP', text: '2910504220010', cells: 13 },
+  // Cannot belong to anyone: county 00 does not exist and the check digit is wrong.
+  { label: 'CNP', text: '2910504000001', cells: 13 },
 ];
 let order = 0;
 ---
