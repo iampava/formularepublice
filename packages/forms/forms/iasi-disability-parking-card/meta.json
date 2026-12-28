@@ -4,6 +4,7 @@
   "description": "Cardul-legitimație de parcare pentru o persoană cu dizabilitate, cerut de ea sau de cineva care o reprezintă.",
   "institution": "Primărie",
   "source": "Formularul Serviciului Administrare Parcări din Primăria Iași, varianta 2024",
+  "sourceUrl": "https://www.primaria-iasi.ro/dm_iasi/portal.nsf/pagini/serviciul+administrare+parcari-00014686?Open",
   "keywords": "card legitimație parcare dizabilitate dizabilități persoană cu handicap certificat încadrare grad loc albastru mașină copil însoțitor asistent personal",
   "cities": [
     "Iași"
@@ -17,10 +18,6 @@
     {
       "question": "Ce fotografie trebuie?",
       "answer": "Una de 3/4 cm, tip buletin, a persoanei cu dizabilitate."
-    },
-    {
-      "question": "Vreau și loc de parcare lângă casă. Fac două cereri?",
-      "answer": "Pentru locul de parcare gratuit există altă cerere, care include și cardul."
     }
   ]
 }

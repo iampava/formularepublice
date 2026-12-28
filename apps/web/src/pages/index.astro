@@ -1,16 +1,18 @@
 ---
 import { catalog } from '@formulare/forms';
-import { FormFinder } from '@/components/FormFinder';
+import { FormCard } from '@/components/FormCard';
 import PaperPreview from '@/components/PaperPreview.astro';
 import { SuggestForm } from '@/components/SuggestForm';
 import Base from '@/layouts/Base.astro';
-import { privacyPath } from '@/lib/paths';
+import { formsPath, privacyPath } from '@/lib/paths';
 
 const facts = [
   { title: 'Întrebări, nu rubrici', text: 'Întrebăm pe rând, pe înțelesul tuturor, și doar ce se aplică în cazul dvs.' },
   { title: 'Formularul oficial', text: 'Scriem pe PDF-ul instituției, literă cu literă în căsuțe. Îl tipăriți, îl semnați și îl depuneți.' },
   { title: 'Datele rămân la dvs.', text: 'CNP-ul, adresa și restul nu pleacă de pe dispozitiv. Se șterg când închideți pagina.', link: { text: 'Ce se întâmplă cu datele dvs.', href: privacyPath } },
 ];
+// A few forms to start from; the rest, with search, are on the list of forms.
+const featuredForms = catalog.slice(0, 4);
 const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Formulare Publice', url: Astro.site });
 ---
 <Base
@@ -22,10 +24,10 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
     <section class="mx-auto max-w-7xl sm:px-5">
       <div class="grid items-center gap-14 overflow-hidden bg-primary px-6 py-14 text-primary-foreground sm:rounded-[2rem] sm:px-12 lg:grid-cols-[1.15fr_1fr] lg:px-16 lg:py-20">
         <div class="min-w-0">
-          <h1 class="text-5xl leading-[1.02] font-bold sm:text-6xl xl:text-7xl">Formularele statului, fără bătăi de cap</h1>
+          <h1 class="text-5xl leading-[1.02] font-bold sm:text-6xl xl:text-7xl">Completați ușor formulare oficiale</h1>
           <p class="mt-6 max-w-lg text-xl leading-relaxed">Răspundeți la câteva întrebări simple. Primiți PDF-ul oficial completat, gata de tipărit și semnat.</p>
-          <a href="#formulare" class="mt-9 inline-flex h-16 items-center gap-2 rounded-full bg-white px-9 text-xl font-semibold text-primary transition hover:bg-secondary">Alegeți formularul</a>
-          <p class="mt-5 max-w-lg">Gratuit și fără cont. Suntem un proiect independent, nu o instituție a statului.</p>
+          <a href={formsPath} class="mt-9 inline-flex h-16 items-center gap-2 rounded-full bg-white px-9 text-xl font-semibold text-primary transition hover:bg-secondary">Alegeți formularul</a>
+          <p class="mt-5 max-w-lg">Gratuit, și fără a colecta datele pe care le introduceți. Suntem un proiect independent, nu o instituție a statului.</p>
         </div>
         <PaperPreview />
       </div>
@@ -33,7 +35,8 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
 
     <section id="formulare" class="mx-auto max-w-6xl scroll-mt-6 px-5 pt-24" aria-labelledby="formulare-titlu">
       <h2 id="formulare-titlu" class="text-4xl font-bold sm:text-5xl">Ce aveți de completat?</h2>
-      <FormFinder client:load forms={catalog.map(({ about, faq, seoTitle, source, ...card }) => card)} />
+      <ul class="mt-8 grid gap-5 md:grid-cols-2">{featuredForms.map((f) => <li><FormCard form={f} /></li>)}</ul>
+      <a href={formsPath} class="mt-8 inline-flex h-14 items-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground transition hover:bg-primary/90">Vedeți toate formularele ({catalog.length})</a>
     </section>
 
     <section class="mx-auto grid max-w-6xl gap-10 px-5 pt-28 md:grid-cols-3">

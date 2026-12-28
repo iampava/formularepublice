@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { type CardForm, FormCard } from '@/components/FormCard';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { suggestFormPath } from '@/lib/paths';
 import { CITIES, type Filter, isListed } from '@/lib/search';
 
 /** Kept in the address, so a filtered list can be shared. */
@@ -67,7 +68,7 @@ export function FormFinder({ forms }: { forms: (CardForm & { keywords: string })
       {isFiltered && found.length === 0 && (
         <div className="mt-5 rounded-3xl bg-secondary p-8">
           <p className="font-heading text-2xl font-bold">Nu avem încă acest formular.</p>
-          <a href="#propune" className="mt-3 inline-block font-semibold text-primary underline underline-offset-4">Spuneți-ne să-l adăugăm</a>
+          <a href={suggestFormPath} className="mt-3 inline-block font-semibold text-primary underline underline-offset-4">Spuneți-ne să-l adăugăm</a>
         </div>
       )}
     </>

@@ -35,6 +35,8 @@ export const metaSchema = z.strictObject({
   keywords: z.string().min(1),
   /** Which official version this is. */
   source: z.string().min(1),
+  /** Page on the institution's own website where this blank form is published (or the file itself, if no page lists it). */
+  sourceUrl: z.url(),
   /** Title for search engines, about 60 characters, with the words people search for. */
   seoTitle: z.string().min(1).max(65),
   /** What the form is for, one or two paragraphs. Only what the form or the institution says. */
