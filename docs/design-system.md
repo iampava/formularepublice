@@ -31,8 +31,9 @@ A chosen card gets a 2px `ink` border, drawn inside so nothing moves.
 
 ## Light and dark
 
-The theme follows the visitor's system (`prefers-color-scheme`); there is no switch and no script. Both sets of colours are in
-`global.css`, so a component that uses the tokens works in both without knowing about it. Avoid `dark:`, and literal colours except
+The theme follows the visitor's system unless they choose one with `ThemeSwitch`, which puts `data-theme` on `<html>`
+(`apps/web/src/lib/theme.ts`). The `dark` variant in `global.css` covers both cases, so never write `prefers-color-scheme` in a style.
+Both sets of colours are in `global.css`, so a component that uses the tokens works in both without knowing about it. Avoid `dark:`, and literal colours except
 on things that are the same in both: paper, and what sits on the primary blue.
 
 - `primary` is a fill, with white on it. `ink` is the same blue as a letter or a line: links, icons, the border of what is chosen.
@@ -96,6 +97,7 @@ readers, so it is `aria-hidden`; one without text needs an `aria-label`.
 
 - Arrow right: moves forward. On every button or card that leads to the next step. Arrow left: goes back.
 - `CircleAlert`: something is wrong. `FieldError` has it built in; put it on any other error.
+- `Sun`, `Moon`, `Monitor`: the light, dark and system themes.
 - `Info`: worth knowing, nothing is wrong.
 - Chevron: opens a list, in the full `muted-foreground`.
 

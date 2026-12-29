@@ -1,8 +1,10 @@
 ---
 import '@/styles/global.css';
 import { catalog } from '@formulare/forms';
-import { Menu } from 'lucide-react';
+import { Menu, Moon, Sun } from 'lucide-react';
+import ThemeSwitch from '@/components/ThemeSwitch.astro';
 import { aboutPath, formsPath, getCityPath, getInstitutionPath, homePath, privacyPath, repository, suggestFormPath } from '@/lib/paths';
+import { themeStorageKey } from '@/lib/theme';
 
 interface Props { title: string; description: string; /** Picture for shared links, from the site's root. */ image?: string; noindex?: boolean; /** Leaves out the footer's links to cities and institutions, so nothing pulls away someone filling in a form. */ hideFooterNav?: boolean }
 const { title, description, image = 'og/index.png', noindex, hideFooterNav } = Astro.props;
@@ -14,6 +16,9 @@ const cloudflareAnalyticsToken = 'fae614140485429f92e7c03d4f632586';
 const isProductionBuild = import.meta.env.PROD;
 const linkClass = 'inline-flex min-h-11 items-center underline-offset-4 hover:underline';
 const mobileMenuId = 'mobile-menu';
+const themeMenuId = 'theme-menu';
+const iconButtonClass = '-mr-2.5 grid size-11 shrink-0 place-items-center rounded-md hover:bg-muted';
+const menuClass = 'absolute top-18 bottom-auto rounded-lg border bg-popover font-medium text-popover-foreground shadow-lg';
 const mainNavLinks = [
   { label: 'Formulare', path: formsPath },
   { label: 'Despre proiect', path: aboutPath },
@@ -27,8 +32,15 @@ const mainNavLinks = [
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     {/* Paints the page and the browser's own bars in the right theme before the stylesheet arrives. Same values as `--background`. */}
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0c1022" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" data-theme-color="light" />
+    <meta name="theme-color" content="#0c1022" media="(prefers-color-scheme: dark)" data-theme-color="dark" />
+    {/* A chosen theme has to be known before the first paint, or the page flashes in the other one. ThemeSwitch does the rest. */}
+    <script is:inline define:vars={{ themeStorageKey }}>
+      try {
+        const savedTheme = localStorage.getItem(themeStorageKey);
+        if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+      } catch { /* storage blocked: the system's theme stays */ }
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta property="og:site_name" content="Formulare Publice" />
@@ -50,14 +62,22 @@ const mainNavLinks = [
   <body class="flex min-h-dvh flex-col">
     <header class="page-container flex items-center justify-between gap-4 py-5">
       <a href={homePath} class="flex min-h-11 items-center gap-3 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare Publice</a>
-      <nav aria-label="Principală" class="flex gap-6 font-medium max-md:hidden">
-        {mainNavLinks.map((navLink) => <a class={linkClass} href={navLink.path}>{navLink.label}</a>)}
-      </nav>
-      <button type="button" popovertarget={mobileMenuId} aria-label="Meniu" class="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-md hover:bg-muted md:hidden"><Menu aria-hidden="true" /></button>
+      <div class="flex items-center gap-6 max-md:hidden">
+        <nav aria-label="Principală" class="flex gap-6 font-medium">
+          {mainNavLinks.map((navLink) => <a class={linkClass} href={navLink.path}>{navLink.label}</a>)}
+        </nav>
+        <button type="button" popovertarget={themeMenuId} aria-label="Aspect" class:list={[iconButtonClass, 'noscript:hidden']}><Sun className="dark:hidden" aria-hidden="true" /><Moon className="hidden dark:block" aria-hidden="true" /></button>
+      </div>
+      <button type="button" popovertarget={mobileMenuId} aria-label="Meniu" class:list={[iconButtonClass, 'md:hidden']}><Menu aria-hidden="true" /></button>
       {/* A popover opens, closes on Escape or an outside tap, and tells screen readers its state, all without a script. */}
-      <nav id={mobileMenuId} popover aria-label="Principală" class="absolute inset-x-5 top-18 bottom-auto w-auto rounded-lg border bg-popover p-2 font-medium text-popover-foreground shadow-lg md:hidden">
-        {mainNavLinks.map((navLink) => <a class="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" href={navLink.path}>{navLink.label}</a>)}
-      </nav>
+      <div id={mobileMenuId} popover class:list={[menuClass, 'inset-x-5 w-auto p-2 md:hidden']}>
+        <nav aria-label="Principală">
+          {mainNavLinks.map((navLink) => <a class="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" href={navLink.path}>{navLink.label}</a>)}
+        </nav>
+        <div class="mt-2 border-t px-3 pt-4 pb-2 noscript:hidden"><ThemeSwitch groupName="mobile-theme" /></div>
+      </div>
+      {/* Its right edge is the page column's. */}
+      <div id={themeMenuId} popover class:list={[menuClass, 'right-[max(1.25rem,(100%-72rem)/2+1.25rem)] left-auto w-80 p-4 max-md:hidden']}><ThemeSwitch groupName="desktop-theme" /></div>
     </header>
     <div class="flex-1"><slot /></div>
     <footer class="page-container mt-16 pb-12 sm:mt-24 text-sm text-muted-foreground">

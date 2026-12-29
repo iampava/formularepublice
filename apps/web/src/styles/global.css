@@ -4,6 +4,14 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/bricolage-grotesque";
 
+/* Dark is what the visitor chose (`data-theme`, set by lib/theme.ts), or what their system asks for if they chose nothing. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) { @slot; }
+  }
+}
+
 /* Pen-ink blue on white, with the orange of the official forms' frames as the one accent. */
 :root {
   color-scheme: light dark;
@@ -31,10 +39,14 @@
   --success: #12794a;
 }
 
-/* The same at night, when the visitor's system asks for it. Fills get lighter the closer they are to the visitor, where the
+/* What the browser draws itself (lists of options, scrollbars) follows the chosen theme too. */
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+/* The same at night. Fills get lighter the closer they are to the visitor, where the
    light theme gets darker. One blue cannot do both jobs here: white text needs a deep one, and dark pages need a pale one. */
-@media (prefers-color-scheme: dark) {
-  :root {
+:root {
+  @variant dark {
     --background: #0c1022;
     --foreground: #eceffb;
     --card: #161c36;
@@ -122,7 +134,7 @@
 .paper { border-radius: var(--radius-sm); background: #fff; box-shadow: 0 1px 2px rgb(13 20 48 / 0.12), 0 24px 48px -16px rgb(13 20 48 / 0.35); }
 
 /* Paper stays white at night, only a little less bright. */
-@media (prefers-color-scheme: dark) { .paper { filter: brightness(0.9); } }
+.paper { @variant dark { filter: brightness(0.9); } }
 
 /* The one column every page sits in: header, content and footer share its width and side gutter, so they line up. */
 @utility page-container { @apply mx-auto w-full max-w-6xl px-5; }
