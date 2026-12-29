@@ -3,7 +3,7 @@ import { Image } from 'astro:assets';
 import dasIasiInstructions from '@/assets/das-iasi-instructiuni.png';
 import Crumbs from '@/components/Crumbs.astro';
 import Base from '@/layouts/Base.astro';
-import { aboutPath } from '@/lib/paths';
+import { aboutPath, repository } from '@/lib/paths';
 
 const dasIasiAllowancesUrl = 'https://das-iasi.ro/serviciul-alocatii';
 ---
@@ -25,6 +25,7 @@ const dasIasiAllowancesUrl = 'https://das-iasi.ro/serviciul-alocatii';
       </figure>
       <p>JESUS FUCKING CHRIST GUYS! E anul 2026, avem mașini care se conduc singure, iar eu trebuie să-mi pierd vremea să apăs spațiu de N-spe ori ca să încerc să aliniez textul într-un formular, pentru ca mai apoi să dau fail și să ajung să scriu de mână, căci alinierea cu spațiu era imposibilă.</p>
       <p>Aaaaaaanyway, atunci m-am gândit să văd ce e posibil cu AI-ul. I-am dat lui Claude acest formular și i-am zis să-mi facă o interfață modernă și ușor de folosit. După câteva iterații am ajuns la versiunea din fața voastră.</p>
+      <p>E o versiune funcțională, pe care am folosit-o pentru formularul de indemnizație de creștere a copilului. Nu colectează date, deci o puteți folosi fără griji. Și pentru că în ziua de azi nu poți fi niciodată prea sigur, mai ales cu date precum CNP-ul și altele, găsiți codul <a class="font-semibold text-link" href={repository} target="_blank" rel="noopener">pe GitHub</a>, deci puteți verifica și voi exact ce date se transmit.</p>
     </div>
   </main>
 </Base>
