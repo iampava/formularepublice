@@ -6,6 +6,7 @@
 
 /* Pen-ink blue on white, with the orange of the official forms' frames as the one accent. */
 :root {
+  color-scheme: light dark;
   --background: #ffffff;
   --foreground: #0d1430;
   --card: #ffffff;
@@ -14,6 +15,8 @@
   --popover-foreground: #0d1430;
   --primary: #2742e8;
   --primary-foreground: #ffffff;
+  /* The primary blue as a letter or a line instead of a fill: links, icons, the border of what is chosen. */
+  --ink: #2742e8;
   --secondary: #e9edff;
   --secondary-foreground: #0d1430;
   --muted: #f3f5fc;
@@ -26,6 +29,33 @@
   --ring: #2742e8;
   --orange: #ee5a0c;
   --success: #12794a;
+}
+
+/* The same at night, when the visitor's system asks for it. Fills get lighter the closer they are to the visitor, where the
+   light theme gets darker. One blue cannot do both jobs here: white text needs a deep one, and dark pages need a pale one. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0c1022;
+    --foreground: #eceffb;
+    --card: #161c36;
+    --card-foreground: #eceffb;
+    --popover: #161c36;
+    --popover-foreground: #eceffb;
+    --primary: #4259f2;
+    --ink: #a3b0ff;
+    --secondary: #222b50;
+    --secondary-foreground: #eceffb;
+    --muted: #161c36;
+    --muted-foreground: #a9b2d3;
+    --accent: #222b50;
+    --accent-foreground: #eceffb;
+    --destructive: #ff9489;
+    --border: #2c3660;
+    --input: #7f8bb8;
+    --ring: #a3b0ff;
+    --orange: #ff7a33;
+    --success: #5fd39b;
+  }
 }
 
 @theme inline {
@@ -47,6 +77,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-ink: var(--ink);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -90,6 +121,9 @@
 
 .paper { border-radius: var(--radius-sm); background: #fff; box-shadow: 0 1px 2px rgb(13 20 48 / 0.12), 0 24px 48px -16px rgb(13 20 48 / 0.35); }
 
+/* Paper stays white at night, only a little less bright. */
+@media (prefers-color-scheme: dark) { .paper { filter: brightness(0.9); } }
+
 /* The one column every page sits in: header, content and footer share its width and side gutter, so they line up. */
 @utility page-container { @apply mx-auto w-full max-w-6xl px-5; }
 
@@ -112,7 +146,7 @@
 /* Everything the visitor answers with, typed or tapped. The border is what says "this is yours to fill in". */
 @utility control { @apply rounded-lg border border-input bg-muted transition-colors hover:bg-secondary; }
 
-/* The primary blue as a background. The focus mark is that same blue, so it turns white on it. */
+/* The primary blue as a background. The focus mark is a blue too, so it turns white on it. */
 @utility on-primary {
   @apply bg-primary text-primary-foreground;
   --ring: var(--primary-foreground);
@@ -122,7 +156,7 @@
 @utility section-title { @apply text-2xl font-bold; }
 
 /* A link or a button that reads as one. */
-@utility text-link { @apply text-primary underline underline-offset-4 hover:no-underline; }
+@utility text-link { @apply text-ink underline underline-offset-4 hover:no-underline; }
 
 /* The same, in the colour of the text around it: fine print, and links on the primary blue. */
 @utility text-link-quiet { @apply underline underline-offset-4 hover:no-underline; }

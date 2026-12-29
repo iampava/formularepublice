@@ -31,7 +31,7 @@ export function FormCard({ form: f }: { form: CardForm }) {
         <span className="font-medium text-muted-foreground">{f.institution}</span>
         <strong className="mt-1 block font-heading text-2xl leading-tight font-bold">{f.title}</strong>
         <span className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-          <span className="inline-flex items-center gap-2 font-semibold text-primary">Completează<ArrowRight className="size-5 transition group-hover:translate-x-1" aria-hidden /></span>
+          <span className="inline-flex items-center gap-2 font-semibold text-ink">Completează<ArrowRight className="size-5 transition group-hover:translate-x-1" aria-hidden /></span>
           <span className="inline-flex items-center gap-2 text-muted-foreground"><MapPin className="size-5" aria-hidden />{f.cities.length ? f.cities.join(', ') : 'În toată țara'}</span>
         </span>
       </div>

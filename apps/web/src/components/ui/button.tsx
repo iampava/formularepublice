@@ -12,7 +12,7 @@ const buttonVariants = cva(
         /** The one next step of a screen. */
         default: "bg-primary font-semibold text-primary-foreground hover:bg-primary/90",
         /** The one next step, on the primary blue. */
-        inverse: "bg-white font-semibold text-primary hover:bg-secondary",
+        inverse: "bg-white font-semibold text-primary hover:bg-white/90",
         secondary: "bg-secondary font-semibold text-secondary-foreground hover:bg-secondary/80",
         outline: "border border-input bg-background font-medium hover:bg-secondary",
         ghost: "font-medium hover:bg-secondary",

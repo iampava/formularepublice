@@ -27,7 +27,19 @@ Fills: `muted` for a resting surface, `secondary` for hover, selected and inform
 unfinished work.
 
 Borders: `input` for anything that can be operated (at least 3:1 against every fill it sits on), `border` only for lines that separate.
-A chosen card gets a 2px `primary` border, drawn inside so nothing moves.
+A chosen card gets a 2px `ink` border, drawn inside so nothing moves.
+
+## Light and dark
+
+The theme follows the visitor's system (`prefers-color-scheme`); there is no switch and no script. Both sets of colours are in
+`global.css`, so a component that uses the tokens works in both without knowing about it. Avoid `dark:`, and literal colours except
+on things that are the same in both: paper, and what sits on the primary blue.
+
+- `primary` is a fill, with white on it. `ink` is the same blue as a letter or a line: links, icons, the border of what is chosen.
+  They are one colour in the light theme and two in the dark one, so using the wrong one only shows at night.
+- Paper stays white in the dark (`paper` dims it a little), because the real one is.
+- A new or changed colour needs 4.5:1 for text and 3:1 for borders and icons, in both themes and on every fill it sits on.
+- The two `theme-color` values in `Base.astro` repeat `--background`. Change them together.
 
 ## Corners
 

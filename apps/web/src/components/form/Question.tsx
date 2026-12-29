@@ -31,7 +31,7 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
 
   switch (field.type) {
     case 'heading': return <h3 className="col-span-6 mt-2 -mb-2 text-xl font-semibold">{field.label}</h3>;
-    case 'note': return <p className="col-span-6 notice flex gap-3 bg-secondary"><Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{field.text?.(data) ?? field.label}</p>;
+    case 'note': return <p className="col-span-6 notice flex gap-3 bg-secondary"><Info className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />{field.text?.(data) ?? field.label}</p>;
     // A quick button without answers to fill in has nothing to do. The forms' tests make sure there is none.
     case 'quick': return field.set == null ? null : <Quick label={field.label} getAnswers={field.set} data={data} />;
     // Questions the user answers, rendered below.
@@ -206,7 +206,7 @@ function OptionCard({ id, label, hint, children }: { id: string; label: string; 
   return (
     <label
       htmlFor={id}
-      className="control flex cursor-pointer items-start gap-3 p-4 text-lg leading-6 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-aria-invalid:border-destructive has-data-[state=checked]:border-primary has-data-[state=checked]:bg-secondary has-data-[state=checked]:ring-1 has-data-[state=checked]:ring-primary has-data-[state=checked]:ring-inset [&_button]:outline-none"
+      className="control flex cursor-pointer items-start gap-3 p-4 text-lg leading-6 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-aria-invalid:border-destructive has-data-[state=checked]:border-ink has-data-[state=checked]:bg-secondary has-data-[state=checked]:ring-1 has-data-[state=checked]:ring-ink has-data-[state=checked]:ring-inset [&_button]:outline-none"
     >
       {children}
       <span>{label}{hint && <span className="mt-1 block text-base text-muted-foreground">{hint}</span>}</span>

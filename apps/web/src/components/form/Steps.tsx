@@ -32,7 +32,7 @@ export function Steps({ pathScreens, currentStepIndex, activeGroup, visited, dat
             <li key={group} className="min-w-0 flex-1">
               <button type="button" aria-current={isActive ? 'step' : undefined} onClick={() => { if (firstStepIndex != null) onSelect(firstStepIndex); }} className="group w-full rounded-sm py-3 text-left">
                 <span className="block h-1.5 overflow-hidden rounded-full bg-secondary transition group-hover:bg-border">
-                  <span className={cn('block h-full rounded-full bg-primary transition-[width] duration-500', missing && 'bg-orange')} style={{ width: `${(100 * done) / groupStepIndexes.length}%` }} />
+                  <span className={cn('block h-full rounded-full bg-ink transition-[width] duration-500', missing && 'bg-orange')} style={{ width: `${(100 * done) / groupStepIndexes.length}%` }} />
                 </span>
                 <span className={cn('mt-2 block text-sm leading-tight text-muted-foreground max-md:sr-only', isActive && 'font-semibold text-foreground')}>
                   {group}{missing && <span className="block text-destructive">de completat</span>}

@@ -23,11 +23,11 @@ const { id, slug, title, institution, preview } = entry;
   <main>
     <div class="page-container page-top grid items-center gap-12 lg:grid-cols-[1.35fr_1fr]">
       <div>
-        <p class="font-semibold text-primary">{institution}</p>
+        <p class="font-semibold text-ink">{institution}</p>
         <h1 class="mt-2 text-4xl leading-[1.08] font-bold sm:text-5xl">{title}</h1>
         <h2 class="mt-8 section-title">Să aveți la îndemână</h2>
         <ul class="mt-4 grid gap-3">
-          {form.prepare.map((item) => <li class="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />{item}</li>)}
+          {form.prepare.map((item) => <li class="flex gap-3"><Check className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden />{item}</li>)}
         </ul>
         <StartFormButton formId={id} fillPath={getFormFillPath(slug)} client:load />
         <p class="mt-6 flex gap-2 text-muted-foreground"><Lock className="mt-0.5 size-5 shrink-0" aria-hidden /><span>Datele rămân pe dispozitivul dvs. și dispar când închideți pagina. <a class="text-link-quiet" href={privacyPath}>Ce se întâmplă cu datele dvs.</a></span></p>
