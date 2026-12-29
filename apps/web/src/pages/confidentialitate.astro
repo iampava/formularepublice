@@ -3,26 +3,26 @@ import Crumbs from '@/components/Crumbs.astro';
 import Base from '@/layouts/Base.astro';
 import { privacyPath, repository } from '@/lib/paths';
 
-const link = 'font-semibold text-primary underline underline-offset-4';
+const link = 'font-semibold text-link';
 ---
 <Base
   title="Ce se întâmplă cu datele dvs. | Formulare Publice"
   description="Ce scrieți în formulare rămâne pe dispozitivul dvs. Nu avem cont sau cookie-uri, iar codul site-ului este public."
 >
   <Crumbs trail={[{ name: 'Ce se întâmplă cu datele dvs.', path: privacyPath }]} />
-  <main class="page-container pt-8">
+  <main class="page-container page-top">
     <h1 class="max-w-3xl text-4xl font-bold sm:text-5xl">Ce scrieți în formulare nu ajunge la noi</h1>
-    <p class="mt-5 max-w-prose text-xl leading-relaxed text-muted-foreground">CNP-ul, adresa și restul răspunsurilor rămân pe telefonul sau calculatorul dvs. PDF-ul se creează tot acolo, în browser.</p>
+    <p class="mt-4 max-w-prose text-xl leading-relaxed text-muted-foreground">CNP-ul, adresa și restul răspunsurilor rămân pe telefonul sau calculatorul dvs. PDF-ul se creează tot acolo, în browser.</p>
 
-    <div class="mt-14 grid max-w-prose gap-12 text-lg">
+    <div class="mt-12 grid max-w-prose gap-12 text-lg">
       <section>
-        <h2 class="text-2xl font-bold">Cât timp rămân datele</h2>
+        <h2 class="section-title">Cât timp rămân datele</h2>
         <p class="mt-3">Browserul ține minte răspunsurile cât timp fila este deschisă, ca să nu le pierdeți dacă reîncărcați pagina. Când închideți fila, se șterg. Le puteți șterge și mai devreme, cu butonul „Șterge datele introduse” de sub fiecare formular.</p>
-        <p class="mt-3">PDF-ul descărcat rămâne la dvs., de obicei în dosarul „Descărcări”. </p>
+        <p class="mt-3">PDF-ul descărcat rămâne la dvs., de obicei în dosarul „Descărcări”.</p>
       </section>
       <section>
-        <h2 class="text-2xl font-bold">Ce nu facem</h2>
-        <ul class="mt-3 list-disc space-y-1.5 pl-6">
+        <h2 class="section-title">Ce nu facem</h2>
+        <ul class="mt-3 list-disc space-y-2 pl-6">
           <li>Nu vă cerem cont.</li>
           <li>Nu avem o bază de date cu ce completați în formulare.</li>
           <li>Nu folosim cookie-uri, reclame sau programe care vă urmăresc.</li>
@@ -30,7 +30,7 @@ const link = 'font-semibold text-primary underline underline-offset-4';
         </ul>
       </section>
       <section>
-        <h2 class="text-2xl font-bold">Nu trebuie să ne credeți pe cuvânt</h2>
+        <h2 class="section-title">Nu trebuie să ne credeți pe cuvânt</h2>
         <p class="mt-3">Codul site-ului este public: oricine poate verifica ce face cu datele. Îl găsiți pe <a class={link} href={repository} target="_blank" rel="noopener">GitHub</a>.</p>
       </section>
     </div>

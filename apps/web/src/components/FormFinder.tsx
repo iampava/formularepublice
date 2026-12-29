@@ -46,23 +46,23 @@ export function FormFinder({ forms }: { forms: SearchableForm[] }) {
             value={filter.query}
             onChange={(e) => changeFilter({ query: e.target.value })}
             placeholder="Căutați: alocație, impozit, încălzire…"
-            className="h-14 rounded-xl bg-muted pl-12 text-lg shadow-none focus-visible:bg-background md:text-lg"
+            className="pl-12"
           />
         </label>
         <Choice label="Orașul" all="Toate orașele" options={CITIES} value={filter.city} onChange={(city) => changeFilter({ city })} />
         <Choice label="Instituția" all="Toate instituțiile" options={institutions} value={filter.institution} onChange={(institution) => changeFilter({ institution })} />
       </div>
-      <p role="status" className="mt-4 min-h-6 text-muted-foreground">
+      <p role="status" className="mt-2 flex min-h-11 flex-wrap items-center text-muted-foreground">
         {isFiltered && (found.length === 1 ? 'Un formular găsit.' : `${found.length} ${found.length >= 20 ? 'de ' : ''}formulare găsite.`)}
         {onlyNationwide && ` Pentru ${filter.city} avem deocamdată doar formulare valabile în toată țara.`}
-        {isFiltered && <button type="button" className="ml-3 font-medium text-foreground underline underline-offset-4" onClick={() => changeFilter(empty)}>Arată tot</button>}
+        {isFiltered && <button type="button" className="ml-3 min-h-11 font-medium text-link" onClick={() => changeFilter(empty)}>Arată tot</button>}
       </p>
 
       {found.length > 0 && <FormGrid forms={found} />}
       {isFiltered && found.length === 0 && (
-        <div className="mt-5 rounded-3xl bg-secondary p-8">
+        <div className="panel mt-4 bg-secondary">
           <p className="font-heading text-2xl font-bold">Nu avem încă acest formular.</p>
-          <a href={suggestFormPath} className="mt-3 inline-block font-semibold text-primary underline underline-offset-4">Spuneți-ne să-l adăugăm</a>
+          <a href={suggestFormPath} className="mt-2 inline-flex min-h-11 items-center font-semibold text-link">Spuneți-ne să-l adăugăm</a>
         </div>
       )}
     </>
@@ -73,12 +73,10 @@ interface ChoiceProps { label: string; all: string; options: string[]; value: st
 
 function Choice({ label, all, options, value, onChange }: ChoiceProps) {
   return (
-    <div className="[&>div]:w-full">
-      <NativeSelect aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="h-14 rounded-xl bg-muted pl-4 text-lg shadow-none md:max-w-64">
-        <NativeSelectOption value="">{all}</NativeSelectOption>
-        {options.map((o) => <NativeSelectOption key={o} value={o}>{o}</NativeSelectOption>)}
-      </NativeSelect>
-    </div>
+    <NativeSelect aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="md:max-w-64">
+      <NativeSelectOption value="">{all}</NativeSelectOption>
+      {options.map((o) => <NativeSelectOption key={o} value={o}>{o}</NativeSelectOption>)}
+    </NativeSelect>
   );
 }
 

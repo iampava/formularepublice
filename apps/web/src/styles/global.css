@@ -4,9 +4,17 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/bricolage-grotesque";
 
+/* Dark is what the visitor chose (`data-theme`, set by lib/theme.ts), or what their system asks for if they chose nothing. */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) { @slot; }
+  }
+}
+
 /* Pen-ink blue on white, with the orange of the official forms' frames as the one accent. */
 :root {
-  --radius: 0.9rem;
+  color-scheme: light dark;
   --background: #ffffff;
   --foreground: #0d1430;
   --card: #ffffff;
@@ -15,6 +23,8 @@
   --popover-foreground: #0d1430;
   --primary: #2742e8;
   --primary-foreground: #ffffff;
+  /* The primary blue as a letter or a line instead of a fill: links, icons, the border of what is chosen. */
+  --ink: #2742e8;
   --secondary: #e9edff;
   --secondary-foreground: #0d1430;
   --muted: #f3f5fc;
@@ -23,19 +33,54 @@
   --accent-foreground: #0d1430;
   --destructive: #c4261d;
   --border: #dfe3f1;
-  --input: #8791b0;
+  --input: #75809f;
   --ring: #2742e8;
-  --orange: #ff6a1f;
+  --orange: #ee5a0c;
   --success: #12794a;
+}
+
+/* What the browser draws itself (lists of options, scrollbars) follows the chosen theme too. */
+[data-theme="light"] { color-scheme: light; }
+[data-theme="dark"] { color-scheme: dark; }
+
+/* The same at night. Fills get lighter the closer they are to the visitor, where the
+   light theme gets darker. One blue cannot do both jobs here: white text needs a deep one, and dark pages need a pale one. */
+:root {
+  @variant dark {
+    --background: #0c1022;
+    --foreground: #eceffb;
+    --card: #161c36;
+    --card-foreground: #eceffb;
+    --popover: #161c36;
+    --popover-foreground: #eceffb;
+    --primary: #4259f2;
+    --ink: #a3b0ff;
+    --secondary: #222b50;
+    --secondary-foreground: #eceffb;
+    --muted: #161c36;
+    --muted-foreground: #a9b2d3;
+    --accent: #222b50;
+    --accent-foreground: #eceffb;
+    --destructive: #ff9489;
+    --border: #2c3660;
+    --input: #7f8bb8;
+    --ring: #a3b0ff;
+    --orange: #ff7a33;
+    --success: #5fd39b;
+  }
 }
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-heading: "Bricolage Grotesque Variable", "Inter Variable", system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* The only corners there are: Tailwind's own are cleared, so a radius outside this list does nothing.
+     docs/design-system.md says what each one is for. */
+  --radius-*: initial;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -44,6 +89,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-ink: var(--ink);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -59,7 +105,10 @@
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
+  * { @apply border-border; }
+  /* One focus mark for everything that takes focus. The gap keeps it visible on any background. */
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  button:not(:disabled), select:not(:disabled) { cursor: pointer; }
   html { scroll-behavior: smooth; }
   body { @apply bg-background text-foreground font-sans antialiased; }
   h1, h2, h3 { @apply font-heading tracking-tight text-balance; }
@@ -82,7 +131,44 @@
   html:has(.actions) { scroll-padding-bottom: 7rem; }
 }
 
-.paper { background: #fff; box-shadow: 0 1px 2px rgb(13 20 48 / 0.12), 0 24px 48px -16px rgb(13 20 48 / 0.35); }
+.paper { border-radius: var(--radius-sm); background: #fff; box-shadow: 0 1px 2px rgb(13 20 48 / 0.12), 0 24px 48px -16px rgb(13 20 48 / 0.35); }
+
+/* Paper stays white at night, only a little less bright. */
+.paper { @variant dark { filter: brightness(0.9); } }
 
 /* The one column every page sits in: header, content and footer share its width and side gutter, so they line up. */
 @utility page-container { @apply mx-auto w-full max-w-6xl px-5; }
+
+/* The top of a page's content, below the header or the breadcrumbs. */
+@utility page-top { @apply pt-8 sm:pt-12; }
+
+/* The space before the next part of a page. Much larger than any space inside a part, so parts read as separate. */
+@utility page-section { @apply pt-16 sm:pt-24; }
+
+/* A full-width coloured part of a page. On phones it runs edge to edge (its container drops the gutter), and its own
+   padding is that gutter, so its text lines up with the rest of the page. */
+@utility band { @apply px-5 py-12 sm:rounded-2xl sm:px-12 lg:px-16 lg:py-16; }
+
+/* A box that sets some content apart. */
+@utility panel { @apply rounded-xl p-6 sm:p-8; }
+
+/* One short message next to what it is about. */
+@utility notice { @apply rounded-lg px-4 py-3; }
+
+/* Everything the visitor answers with, typed or tapped. The border is what says "this is yours to fill in". */
+@utility control { @apply rounded-lg border border-input bg-muted transition-colors hover:bg-secondary; }
+
+/* The primary blue as a background. The focus mark is a blue too, so it turns white on it. */
+@utility on-primary {
+  @apply bg-primary text-primary-foreground;
+  --ring: var(--primary-foreground);
+}
+
+/* The heading of a section, on every page. Only the parts of the home page have larger ones. */
+@utility section-title { @apply text-2xl font-bold; }
+
+/* A link or a button that reads as one. */
+@utility text-link { @apply text-ink underline underline-offset-4 hover:no-underline; }
+
+/* The same, in the colour of the text around it: fine print, and links on the primary blue. */
+@utility text-link-quiet { @apply underline underline-offset-4 hover:no-underline; }

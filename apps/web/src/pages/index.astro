@@ -1,7 +1,9 @@
 ---
+import { ArrowRight } from 'lucide-react';
 import { catalog } from '@formulare/forms';
 import PaperPreview from '@/components/PaperPreview.astro';
 import { SuggestForm } from '@/components/SuggestForm';
+import { buttonVariants } from '@/components/ui/button';
 import Base from '@/layouts/Base.astro';
 import { formsPath, privacyPath } from '@/lib/paths';
 
@@ -24,37 +26,37 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
   <script type="application/ld+json" is:inline set:html={siteData} />
   <main>
     <section class="page-container max-sm:px-0">
-      <div class="grid items-center gap-14 overflow-hidden bg-primary px-6 py-14 text-primary-foreground sm:rounded-[2rem] sm:px-12 lg:grid-cols-[1.15fr_1fr] lg:px-16 lg:py-20">
+      <div class="band on-primary grid items-center gap-12 overflow-hidden lg:grid-cols-[1.15fr_1fr]">
         <div class="min-w-0">
           <h1 class="text-5xl leading-[1.02] font-bold sm:text-6xl xl:text-7xl">Completați ușor formulare oficiale</h1>
           <p class="mt-6 max-w-lg text-xl leading-relaxed">Răspundeți la câteva întrebări simple. Primiți PDF-ul oficial completat, gata de tipărit și semnat.</p>
-          <a href={formsPath} class="mt-9 inline-flex h-16 items-center gap-2 rounded-full bg-white px-9 text-xl font-semibold text-primary transition hover:bg-secondary">Alegeți formularul</a>
-          <p class="mt-5 max-w-lg">Gratuit, și <a class="underline underline-offset-4 hover:no-underline" href={privacyPath}>fără a colecta datele</a> pe care le introduceți. Suntem un proiect independent, nu o instituție a statului.</p>
+          <a href={formsPath} class={buttonVariants({ variant: 'inverse', size: 'lg', className: 'mt-8' })}>Alegeți formularul<ArrowRight className="size-6" aria-hidden /></a>
+          <p class="mt-6 max-w-lg">Gratuit, și <a class="text-link-quiet" href={privacyPath}>fără a colecta datele</a> pe care le introduceți. Suntem un proiect independent, nu o instituție a statului.</p>
         </div>
         <PaperPreview />
       </div>
     </section>
 
-    <section class="page-container pt-24" aria-labelledby="cum-functioneaza-titlu">
+    <section class="page-container page-section" aria-labelledby="cum-functioneaza-titlu">
       <h2 id="cum-functioneaza-titlu" class="text-4xl font-bold sm:text-5xl">Cum funcționează</h2>
-      <ol class="mt-10 grid gap-10 md:grid-cols-3">
+      <ol class="mt-8 grid gap-12 md:grid-cols-3 md:gap-8">
         {howItWorksSteps.map((step, stepIndex) => (
           <li>
             <span class="grid size-12 place-items-center rounded-full bg-primary font-heading text-xl font-bold text-primary-foreground" aria-hidden="true">{stepIndex + 1}</span>
-            <h3 class="mt-5 text-2xl font-bold">{step.title}</h3>
+            <h3 class="mt-4 text-2xl font-bold">{step.title}</h3>
             <p class="mt-2 text-lg text-muted-foreground">{step.text}</p>
-            {step.link && <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4" href={step.link.href}>{step.link.text}</a>}
+            {step.link && <a class="mt-2 inline-flex min-h-11 items-center font-semibold text-link" href={step.link.href}>{step.link.text}</a>}
           </li>
         ))}
       </ol>
-      <a href={formsPath} class="mt-12 inline-flex h-14 items-center rounded-full bg-primary px-8 text-lg font-semibold text-primary-foreground transition hover:bg-primary/90">Vedeți toate formularele ({catalog.length})</a>
+      <a href={formsPath} class={buttonVariants({ className: 'mt-12' })}>Vedeți toate formularele ({catalog.length})<ArrowRight aria-hidden /></a>
     </section>
 
-    <section id="propune" class="page-container scroll-mt-6 pt-28 max-sm:px-0">
-      <div class="grid gap-10 bg-secondary px-5 py-14 sm:rounded-[2rem] sm:px-12 lg:grid-cols-2 lg:px-16 lg:py-20">
+    <section id="propune" class="page-container page-section max-sm:px-0">
+      <div class="band grid gap-12 bg-secondary lg:grid-cols-2">
         <div>
           <h2 class="text-4xl font-bold sm:text-5xl">Propune un formular</h2>
-          <p class="mt-5 max-w-md text-xl leading-relaxed text-muted-foreground">Dacă aveți nevoie de un formular care lipsește aici, completați detaliile și vom încerca să-l adăugăm cât de repede putem.</p>
+          <p class="mt-4 max-w-md text-xl leading-relaxed text-muted-foreground">Dacă aveți nevoie de un formular care lipsește aici, completați detaliile și vom încerca să-l adăugăm cât de repede putem.</p>
         </div>
         <SuggestForm client:idle />
       </div>

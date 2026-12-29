@@ -55,16 +55,16 @@ export function SuggestForm() {
 
   if (isSubmitSuccessful) {
     return (
-      <div role="status" className="rounded-3xl bg-background p-6 sm:p-8">
+      <div role="status" className="panel bg-background">
           <p className="font-heading text-2xl font-bold">Mulțumim! Am primit sugestia.</p>
-          <Button variant="outline" className="mt-5 h-12 rounded-full px-6 text-base" onClick={() => reset(createEmptySuggestion(pickHumanCheckQuestionId()))}>Propune încă unul</Button>
+          <Button variant="outline" size="quiet" className="mt-6" onClick={() => reset(createEmptySuggestion(pickHumanCheckQuestionId()))}>Propune încă unul</Button>
       </div>
     );
   }
   return (
-    <div className="rounded-3xl bg-background p-6 sm:p-8">
+    <div className="panel bg-background">
         <form noValidate onSubmit={handleSubmit(sendSuggestion)}>
-          <FieldGroup className="gap-5">
+          <FieldGroup>
             <TextField label="Ce formular?" hint="De exemplu: cerere pentru cartea de identitate" fieldError={errors.formName} registeredInput={register('formName')} />
             <TextField label="Instituția" optional fieldError={errors.institution} registeredInput={register('institution')} />
             <TextField
@@ -79,8 +79,8 @@ export function SuggestForm() {
             />
             <div className="hidden" aria-hidden><input ref={honeypotInput} name="website" tabIndex={-1} autoComplete="off" /></div>
             {/* The question id has no field of its own, so its message shows here, with errors that belong to no field. */}
-            {formErrorMessage != null && <p role="alert" className="text-destructive">{formErrorMessage}</p>}
-            <Button type="submit" className="h-14 rounded-full px-8 text-lg font-semibold sm:self-start" disabled={isSubmitting}>{isSubmitting ? 'Se trimite…' : 'Trimite sugestia'}</Button>
+            {formErrorMessage != null && <FieldError>{formErrorMessage}</FieldError>}
+            <Button type="submit" className="sm:self-start" disabled={isSubmitting}>{isSubmitting ? 'Se trimite…' : 'Trimite sugestia'}</Button>
           </FieldGroup>
         </form>
     </div>
@@ -92,9 +92,9 @@ interface TextFieldProps { label: string; hint?: string; optional?: boolean; typ
 function TextField({ label, hint, optional, type = 'text', fieldError, registeredInput }: TextFieldProps) {
   const inputId = useId();
   return (
-    <Field className="gap-1.5" data-invalid={Boolean(fieldError)}>
-      <FieldLabel htmlFor={inputId} className="text-base font-semibold text-foreground">{label}{optional && <span className="font-normal text-muted-foreground">(opțional)</span>}</FieldLabel>
-      <Input id={inputId} type={type} aria-invalid={Boolean(fieldError)} className="h-14 rounded-xl bg-muted px-4 text-lg shadow-none focus-visible:bg-background md:text-lg" {...registeredInput} />
+    <Field data-invalid={Boolean(fieldError)}>
+      <FieldLabel htmlFor={inputId}>{label}{optional && <span className="font-normal text-muted-foreground">(opțional)</span>}</FieldLabel>
+      <Input id={inputId} type={type} aria-invalid={Boolean(fieldError)} {...registeredInput} />
       {hint && <FieldDescription>{hint}</FieldDescription>}
       {fieldError && <FieldError>{fieldError.message}</FieldError>}
     </Field>

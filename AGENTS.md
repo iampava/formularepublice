@@ -23,6 +23,10 @@ default: {
 - name a variable after what it holds, never after how you got it or a generic word. Prefer minimum 2 words with camelCase. Examples: `logFile`, `firstName`, `githubCursor`, `githubEventStreamDurableObject`. If a field or variable needs a comment to say what kind of thing it is (a URL, a path, an id, a count), rename it instead and drop the comment. Do not be cheap when it comes to naming things.
 - when commenting a function, put a general description of what it does above the function, then put a JSDoc-style comment above each param to say what it does or means
 
+## Design
+
+- before changing how anything looks, read `docs/design-system.md`. Use its utilities and the components in `apps/web/src/components/ui`; do not restyle them where they are used
+
 ## Linting
 
 - `pnpm lint` runs Biome. It enforces most of the rules above; the ones Biome lacks are GritQL plugins in `biome-plugins/`

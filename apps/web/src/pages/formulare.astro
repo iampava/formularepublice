@@ -13,7 +13,7 @@ const searchableForms = catalog.map(pickSearchableForm);
 >
   <Crumbs trail={[]} />
   <main>
-    <section class="page-container pt-8" aria-labelledby="formulare-titlu">
+    <section class="page-container page-top" aria-labelledby="formulare-titlu">
       <h1 id="formulare-titlu" class="text-4xl font-bold sm:text-5xl">Formulare disponibile</h1>
       <FormFinder client:load forms={searchableForms} />
     </section>

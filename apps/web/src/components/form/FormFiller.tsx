@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, CircleAlert, LoaderCircle } from 'lucide-react';
 import { keepFittingAnswers } from '@formulare/engine/model';
 import type { Form } from '@formulare/engine/types';
 import { type Entry, type LoadedForm, loadForm } from '@formulare/forms';
@@ -46,7 +46,7 @@ export function FormFiller({ entry, formPath }: {
     }
     case 'loading':
       return (
-        <main className="page-container flex items-center gap-3 pt-14 text-lg text-muted-foreground">
+        <main className="page-container page-top flex items-center gap-3 text-lg text-muted-foreground">
           <LoaderCircle className="size-6 animate-spin" aria-hidden />Se încarcă formularul…
         </main>
       );
@@ -70,9 +70,9 @@ function FillerProblem({ formPath, message }: {
   message: string;
 }) {
   return (
-    <main className="page-container pt-14">
-      <p role="alert" className="text-lg text-destructive">{message}</p>
-      <a className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline underline-offset-4" href={formPath}>
+    <main className="page-container page-top">
+      <p role="alert" className="flex gap-2 text-lg text-destructive"><CircleAlert className="mt-1 size-5 shrink-0" aria-hidden />{message}</p>
+      <a className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-link" href={formPath}>
         <ArrowLeft className="size-5" aria-hidden />Înapoi la formular
       </a>
     </main>

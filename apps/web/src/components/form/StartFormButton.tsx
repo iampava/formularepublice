@@ -23,7 +23,7 @@ export function StartFormButton({ formId, fillPath }: {
   }, [formId]);
 
   return (
-    <Button asChild className="mt-10 h-16 rounded-full text-xl font-semibold has-[>svg]:px-10">
+    <Button asChild size="lg" className="mt-8">
       <a href={fillPath}>{hasProgress ? 'Continuă' : 'Începe'}<ArrowRight className="size-6" /></a>
     </Button>
   );

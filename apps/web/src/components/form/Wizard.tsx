@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleAlert } from 'lucide-react';
 import { isVisible, getStepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout, Step } from '@formulare/engine/types';
 import type { FillerEntry } from './FormFiller';
@@ -86,8 +86,8 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
   const sections = step.sections.map((section, i) => section.fields.some((f) => isVisible(f, data)) && (
     // biome-ignore lint/suspicious/noArrayIndexKey: a step's sections are fixed, they never move or change
     <section key={i}>
-      {section.title && <h2 className="mb-5 text-2xl font-semibold">{section.title}</h2>}
-      <FieldGroup className="grid grid-cols-6 gap-x-4 gap-y-7">
+      {section.title && <h2 className="mb-6 section-title">{section.title}</h2>}
+      <FieldGroup className="grid grid-cols-6 gap-x-4">
         {section.fields.filter((f) => isVisible(f, data)).map((f) => <Question key={f.key} field={f} data={data} />)}
       </FieldGroup>
     </section>
@@ -95,28 +95,28 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
   return (
     <FormProvider {...rhf}>
       <Steps pathScreens={pathScreens} currentStepIndex={current} activeGroup={step.group} visited={visited} data={data} onSelect={go} />
-      <main key={current} className="screen page-container pt-10 sm:pt-14">
+      <main key={current} className="screen page-container page-top">
         <div className="max-w-2xl">
           <h1 ref={heading} tabIndex={-1} className="text-4xl leading-[1.1] font-bold outline-none sm:text-5xl">{step.title}</h1>
           {step.intro && <p className="mt-4 text-lg text-muted-foreground">{step.intro}</p>}
-          <form noValidate className="mt-9 grid gap-12" onSubmit={rhf.handleSubmit(goNext)}>
+          <form noValidate className="mt-8 grid gap-12" onSubmit={rhf.handleSubmit(goNext)}>
             {step.final ? <Review entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} pathScreens={pathScreens} onFix={go}>{sections}</Review> : sections}
             <div className={step.final ? undefined : 'actions'}>
               {problems > 0 && (
-                <div role="alert" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-destructive/8 px-4 py-3">
-                  <span>{problems === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${problems} câmpuri de completat sau corectat.`}</span>
-                  <button type="button" className="min-h-11 font-semibold underline underline-offset-4" onClick={goNext}>Completez mai târziu</button>
+                <div role="alert" className="notice mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 bg-destructive/8">
+                  <span className="flex gap-3"><CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />{problems === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${problems} câmpuri de completat sau corectat.`}</span>
+                  <button type="button" className="min-h-11 font-semibold text-link" onClick={goNext}>Completez mai târziu</button>
                 </div>
               )}
               <div className="flex justify-between gap-3">
-                <Button type="button" variant="ghost" aria-label="Înapoi" className="h-14 rounded-full text-base has-[>svg]:px-5 max-sm:w-14 max-sm:bg-secondary max-sm:has-[>svg]:px-0 sm:-ml-5" onClick={goBack}><ArrowLeft className="size-5" /><span className="max-sm:hidden">Înapoi</span></Button>
-                {!step.final && <Button type="submit" className="h-14 rounded-full text-lg font-semibold has-[>svg]:px-8 max-sm:flex-1">Continuă<ArrowRight className="size-5" /></Button>}
+                <Button type="button" variant="ghost" size="quiet" aria-label="Înapoi" className="max-sm:w-14 max-sm:bg-secondary max-sm:px-0 sm:-ml-6" onClick={goBack}><ArrowLeft /><span className="max-sm:hidden">Înapoi</span></Button>
+                {!step.final && <Button type="submit" className="max-sm:flex-1">Continuă<ArrowRight /></Button>}
               </div>
             </div>
           </form>
           <button
             type="button"
-            className="mt-8 min-h-11 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
+            className="mt-8 min-h-11 text-muted-foreground text-link-quiet"
             onClick={() => window.confirm('Ștergeți toate datele introduse?') && onReset()}
           >
             Șterge datele introduse

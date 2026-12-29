@@ -5,7 +5,7 @@ import { FormGrid } from '@/components/FormCard';
 interface Props { title: string; forms: Entry[] }
 const { title, forms } = Astro.props;
 ---
-<section class="page-container pt-14">
-  <h2 class="text-3xl font-bold">{title}</h2>
+<section class="page-container pt-12">
+  <h2 class="section-title">{title}</h2>
   <FormGrid forms={forms} />
 </section>

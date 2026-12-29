@@ -1,0 +1,40 @@
+---
+import { Monitor, Moon, Sun } from 'lucide-react';
+import type { Theme } from '@/lib/theme';
+
+/** Lets the visitor choose the theme. A page can have several: they all show the same choice. */
+interface Props { /** Tells this switch's radio buttons apart from those of another switch on the page. */ groupName: string }
+const { groupName } = Astro.props;
+const themeOptions: { theme: Theme; label: string; Icon: typeof Sun }[] = [
+  { theme: 'system', label: 'Sistem', Icon: Monitor },
+  { theme: 'light', label: 'Luminos', Icon: Sun },
+  { theme: 'dark', label: 'Întunecat', Icon: Moon },
+];
+---
+<fieldset class="noscript:hidden">
+  <legend class="mb-2 font-medium">Aspect</legend>
+  <div class="flex gap-2">
+    {themeOptions.map(({ theme, label, Icon }) => (
+      <label class="control relative flex flex-auto cursor-pointer flex-col items-center gap-1 rounded-md px-1 py-2 has-checked:border-ink has-checked:bg-secondary has-checked:ring-1 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring">
+        <input class="sr-only" type="radio" name={groupName} value={theme} checked={theme === 'system'} data-theme-radio />
+        <Icon className="size-5" aria-hidden />{label}
+      </label>
+    ))}
+  </div>
+</fieldset>
+
+<script>
+  import { applyTheme, loadTheme, parseTheme, saveTheme } from '@/lib/theme';
+
+  applyTheme(loadTheme());
+  document.addEventListener('change', ({ target }) => {
+    if (!(target instanceof HTMLInputElement) || target.dataset.themeRadio == null) return;
+    const chosenTheme = parseTheme(target.value);
+    if (chosenTheme == null) return;
+    saveTheme(chosenTheme);
+    applyTheme(chosenTheme);
+  });
+  // The choice may have changed in another tab, or on a later page before the visitor came back to this one.
+  window.addEventListener('storage', () => applyTheme(loadTheme()));
+  window.addEventListener('pageshow', () => applyTheme(loadTheme()));
+</script>
