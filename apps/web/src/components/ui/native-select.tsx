@@ -14,13 +14,13 @@ function NativeSelect({
       <select
         data-slot="native-select"
         className={cn(
-          "control h-14 w-full min-w-0 appearance-none pr-10 pl-4 text-lg focus-visible:bg-background disabled:pointer-events-none aria-invalid:border-destructive",
+          "control h-14 w-full min-w-0 appearance-none pr-12 pl-4 text-lg focus-visible:bg-background disabled:pointer-events-none aria-invalid:border-destructive",
           className
         )}
         {...props}
       />
       <ChevronDownIcon
-        className="pointer-events-none absolute top-1/2 right-4 size-4 -translate-y-1/2 text-muted-foreground opacity-50 select-none"
+        className="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2 text-muted-foreground select-none"
         aria-hidden="true"
         data-slot="native-select-icon"
       />

@@ -28,11 +28,11 @@ export function FormCard({ form: f }: { form: CardForm }) {
   return (
     <a href={getFormPath(f.slug)} className="group flex h-full flex-col overflow-hidden rounded-xl bg-muted transition-colors hover:bg-secondary">
       <div className="flex-1 p-6 pb-0 sm:p-8 sm:pb-0">
-        <span className="text-sm font-medium text-muted-foreground">{f.institution}</span>
+        <span className="font-medium text-muted-foreground">{f.institution}</span>
         <strong className="mt-1 block font-heading text-2xl leading-tight font-bold">{f.title}</strong>
         <span className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
           <span className="inline-flex items-center gap-2 font-semibold text-primary">Completează<ArrowRight className="size-5 transition group-hover:translate-x-1" aria-hidden /></span>
-          <span className="inline-flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="size-4" aria-hidden />{f.cities.length ? f.cities.join(', ') : 'În toată țara'}</span>
+          <span className="inline-flex items-center gap-2 text-muted-foreground"><MapPin className="size-5" aria-hidden />{f.cities.length ? f.cities.join(', ') : 'În toată țara'}</span>
         </span>
       </div>
       {f.preview && (

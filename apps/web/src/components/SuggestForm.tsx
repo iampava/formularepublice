@@ -79,7 +79,7 @@ export function SuggestForm() {
             />
             <div className="hidden" aria-hidden><input ref={honeypotInput} name="website" tabIndex={-1} autoComplete="off" /></div>
             {/* The question id has no field of its own, so its message shows here, with errors that belong to no field. */}
-            {formErrorMessage != null && <p role="alert" className="text-destructive">{formErrorMessage}</p>}
+            {formErrorMessage != null && <FieldError>{formErrorMessage}</FieldError>}
             <Button type="submit" className="sm:self-start" disabled={isSubmitting}>{isSubmitting ? 'Se trimite…' : 'Trimite sugestia'}</Button>
           </FieldGroup>
         </form>

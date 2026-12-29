@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download as DownloadIcon, LoaderCircle } from 'lucide-react';
+import { CircleAlert, Download as DownloadIcon, LoaderCircle } from 'lucide-react';
 import fontUrl from '@formulare/engine/font.ttf?url';
 import { getStepErrors } from '@formulare/engine/model';
 import { removeDiacritics } from '@formulare/common/text';
@@ -35,13 +35,13 @@ export function Review({ pathScreens, onFix, children, ...props }: ReviewProps) 
     <>
       {problems.length > 0 && (
         <section className="panel bg-orange/10">
-          <h2 className="text-2xl font-semibold">Mai lipsește ceva</h2>
+          <h2 className="section-title">Mai lipsește ceva</h2>
           <p className="mt-2">Puteți descărca documentul și așa și completa restul de mână.</p>
           <ul className="mt-4 grid gap-4">
             {problems.map(({ stepIndex, step, errors, firstError }) => (
               <li key={stepIndex}>
                 <button type="button" className="min-h-11 text-left font-semibold text-link" onClick={() => onFix(stepIndex, firstError.field.key)}>{step.title}</button>
-                <span className="block text-sm text-muted-foreground">{errors.map((e) => formatForSentence(e.field.label)).join(', ')}</span>
+                <span className="block text-muted-foreground">{errors.map((e) => formatForSentence(e.field.label)).join(', ')}</span>
               </li>
             ))}
           </ul>
@@ -87,7 +87,7 @@ function Download({ entry, form, layout, templateUrl, data, complete }: Download
     <section className="relative overflow-hidden panel on-primary">
       {entry.preview && <img src={entry.preview} alt="" className="paper absolute top-8 -right-10 w-52 rotate-6 max-sm:hidden" />}
       <div className="relative sm:max-w-[60%]">
-        <h2 className="text-3xl font-bold">{complete ? 'Documentul e gata' : 'Documentul, cât ați completat'}</h2>
+        <h2 className="section-title">{complete ? 'Documentul e gata' : 'Documentul, cât ați completat'}</h2>
         <p className="mt-2 text-lg">Formularul oficial, cu răspunsurile dvs.</p>
         <Button type="button" variant="inverse" className="mt-6" disabled={downloadState.status === 'working'} onClick={run}>
           {downloadState.status === 'working' ? <LoaderCircle className="animate-spin" /> : <DownloadIcon />}Descarcă PDF-ul
@@ -111,7 +111,7 @@ function renderDownloadStatus(
     case 'idle':
     case 'working': return null;
     case 'done': return <>PDF-ul a fost descărcat. <a className="font-semibold text-link-quiet" href={downloadState.url} target="_blank" rel="noreferrer">Deschideți-l într-o filă nouă</a></>;
-    case 'failed': return 'PDF-ul nu a putut fi generat. Verificați conexiunea la internet și încercați din nou.';
+    case 'failed': return <span className="flex gap-2"><CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />PDF-ul nu a putut fi generat. Verificați conexiunea la internet și încercați din nou.</span>;
     default: {
       const unhandledState = downloadState satisfies never;
       console.error({ state: unhandledState }, 'Forgot to render a download state');

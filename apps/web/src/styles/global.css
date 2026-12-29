@@ -118,6 +118,9 @@
   --ring: var(--primary-foreground);
 }
 
+/* The heading of a section, on every page. Only the parts of the home page have larger ones. */
+@utility section-title { @apply text-2xl font-bold; }
+
 /* A link or a button that reads as one. */
 @utility text-link { @apply text-primary underline underline-offset-4 hover:no-underline; }
 

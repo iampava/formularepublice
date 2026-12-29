@@ -35,7 +35,7 @@ export function Steps({ pathScreens, currentStepIndex, activeGroup, visited, dat
                   <span className={cn('block h-full rounded-full bg-primary transition-[width] duration-500', missing && 'bg-orange')} style={{ width: `${(100 * done) / groupStepIndexes.length}%` }} />
                 </span>
                 <span className={cn('mt-2 block text-sm leading-tight text-muted-foreground max-md:sr-only', isActive && 'font-semibold text-foreground')}>
-                  {group}{missing && <span className="block text-xs text-destructive">de completat</span>}
+                  {group}{missing && <span className="block text-destructive">de completat</span>}
                 </span>
               </button>
             </li>

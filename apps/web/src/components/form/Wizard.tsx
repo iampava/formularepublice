@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { type FieldErrors, FormProvider, useForm } from 'react-hook-form';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CircleAlert } from 'lucide-react';
 import { isVisible, getStepErrors } from '@formulare/engine/model';
 import type { Data, Form, Layout, Step } from '@formulare/engine/types';
 import type { FillerEntry } from './FormFiller';
@@ -86,7 +86,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
   const sections = step.sections.map((section, i) => section.fields.some((f) => isVisible(f, data)) && (
     // biome-ignore lint/suspicious/noArrayIndexKey: a step's sections are fixed, they never move or change
     <section key={i}>
-      {section.title && <h2 className="mb-6 text-2xl font-semibold">{section.title}</h2>}
+      {section.title && <h2 className="mb-6 section-title">{section.title}</h2>}
       <FieldGroup className="grid grid-cols-6 gap-x-4">
         {section.fields.filter((f) => isVisible(f, data)).map((f) => <Question key={f.key} field={f} data={data} />)}
       </FieldGroup>
@@ -104,7 +104,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
             <div className={step.final ? undefined : 'actions'}>
               {problems > 0 && (
                 <div role="alert" className="notice mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 bg-destructive/8">
-                  <span>{problems === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${problems} câmpuri de completat sau corectat.`}</span>
+                  <span className="flex gap-3"><CircleAlert className="mt-0.5 size-5 shrink-0 text-destructive" aria-hidden />{problems === 1 ? 'Mai e un câmp de completat sau corectat.' : `Mai sunt ${problems} câmpuri de completat sau corectat.`}</span>
                   <button type="button" className="min-h-11 font-semibold text-link" onClick={goNext}>Completez mai târziu</button>
                 </div>
               )}
@@ -116,7 +116,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
           </form>
           <button
             type="button"
-            className="mt-8 min-h-11 text-sm text-muted-foreground text-link-quiet"
+            className="mt-8 min-h-11 text-muted-foreground text-link-quiet"
             onClick={() => window.confirm('Ștergeți toate datele introduse?') && onReset()}
           >
             Șterge datele introduse

@@ -209,7 +209,7 @@ function OptionCard({ id, label, hint, children }: { id: string; label: string; 
       className="control flex cursor-pointer items-start gap-3 p-4 text-lg leading-6 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring has-aria-invalid:border-destructive has-data-[state=checked]:border-primary has-data-[state=checked]:bg-secondary has-data-[state=checked]:ring-1 has-data-[state=checked]:ring-primary has-data-[state=checked]:ring-inset [&_button]:outline-none"
     >
       {children}
-      <span>{label}{hint && <span className="mt-1 block text-sm leading-snug text-muted-foreground">{hint}</span>}</span>
+      <span>{label}{hint && <span className="mt-1 block text-base text-muted-foreground">{hint}</span>}</span>
     </label>
   );
 }

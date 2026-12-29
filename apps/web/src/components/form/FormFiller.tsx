@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, LoaderCircle } from 'lucide-react';
+import { ArrowLeft, CircleAlert, LoaderCircle } from 'lucide-react';
 import { keepFittingAnswers } from '@formulare/engine/model';
 import type { Form } from '@formulare/engine/types';
 import { type Entry, type LoadedForm, loadForm } from '@formulare/forms';
@@ -71,7 +71,7 @@ function FillerProblem({ formPath, message }: {
 }) {
   return (
     <main className="page-container page-top">
-      <p role="alert" className="text-lg text-destructive">{message}</p>
+      <p role="alert" className="flex gap-2 text-lg text-destructive"><CircleAlert className="mt-1 size-5 shrink-0" aria-hidden />{message}</p>
       <a className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-link" href={formPath}>
         <ArrowLeft className="size-5" aria-hidden />Înapoi la formular
       </a>

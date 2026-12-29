@@ -1,4 +1,5 @@
 ---
+import { ArrowRight } from 'lucide-react';
 import { catalog } from '@formulare/forms';
 import PaperPreview from '@/components/PaperPreview.astro';
 import { SuggestForm } from '@/components/SuggestForm';
@@ -29,7 +30,7 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
         <div class="min-w-0">
           <h1 class="text-5xl leading-[1.02] font-bold sm:text-6xl xl:text-7xl">Completați ușor formulare oficiale</h1>
           <p class="mt-6 max-w-lg text-xl leading-relaxed">Răspundeți la câteva întrebări simple. Primiți PDF-ul oficial completat, gata de tipărit și semnat.</p>
-          <a href={formsPath} class={buttonVariants({ variant: 'inverse', size: 'lg', className: 'mt-8' })}>Alegeți formularul</a>
+          <a href={formsPath} class={buttonVariants({ variant: 'inverse', size: 'lg', className: 'mt-8' })}>Alegeți formularul<ArrowRight className="size-6" aria-hidden /></a>
           <p class="mt-6 max-w-lg">Gratuit, și <a class="text-link-quiet" href={privacyPath}>fără a colecta datele</a> pe care le introduceți. Suntem un proiect independent, nu o instituție a statului.</p>
         </div>
         <PaperPreview />
@@ -48,7 +49,7 @@ const siteData = JSON.stringify({ '@context': 'https://schema.org', '@type': 'We
           </li>
         ))}
       </ol>
-      <a href={formsPath} class={buttonVariants({ className: 'mt-12' })}>Vedeți toate formularele ({catalog.length})</a>
+      <a href={formsPath} class={buttonVariants({ className: 'mt-12' })}>Vedeți toate formularele ({catalog.length})<ArrowRight aria-hidden /></a>
     </section>
 
     <section id="propune" class="page-container page-section max-sm:px-0">

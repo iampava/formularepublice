@@ -62,6 +62,33 @@ control's own padding so its text lines up with the column.
 
 A hint stands above a group of answers, where it is read before choosing, and below a single input, so inputs side by side line up.
 
+## Type
+
+Bricolage Grotesque for headings, Inter for everything else.
+
+| Text | Size |
+| --- | --- |
+| a page's title, and the parts of the home page | 36px, 48px from `sm`, bold (the home page's own title is larger) |
+| a section's heading (`section-title`) and a form card's title | 24px, bold |
+| a heading between questions | 20px, semibold |
+| the line under a page's title, answers, main buttons | 18px or 20px |
+| labels, hints, errors and other text | 16px |
+| breadcrumbs, footer and the names of a form's stages | 14px |
+
+14px is only for finding one's way around. What someone needs in order to answer is never smaller than 16px.
+
+## Icons
+
+Lucide, 20px (`size-5`) next to text, 24px in an `lg` button and the menu button. An icon next to text is decoration for screen
+readers, so it is `aria-hidden`; one without text needs an `aria-label`.
+
+- Arrow right: moves forward. On every button or card that leads to the next step. Arrow left: goes back.
+- `CircleAlert`: something is wrong. `FieldError` has it built in; put it on any other error.
+- `Info`: worth knowing, nothing is wrong.
+- Chevron: opens a list, in the full `muted-foreground`.
+
+Links that open a new tab have no icon.
+
 ## Buttons and links
 
 `Button`, or `buttonVariants()` on an `<a>` in an `.astro` file.
