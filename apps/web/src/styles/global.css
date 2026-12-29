@@ -6,7 +6,6 @@
 
 /* Pen-ink blue on white, with the orange of the official forms' frames as the one accent. */
 :root {
-  --radius: 0.9rem;
   --background: #ffffff;
   --foreground: #0d1430;
   --card: #ffffff;
@@ -23,19 +22,23 @@
   --accent-foreground: #0d1430;
   --destructive: #c4261d;
   --border: #dfe3f1;
-  --input: #8791b0;
+  --input: #75809f;
   --ring: #2742e8;
-  --orange: #ff6a1f;
+  --orange: #ee5a0c;
   --success: #12794a;
 }
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --font-heading: "Bricolage Grotesque Variable", "Inter Variable", system-ui, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* The only corners there are: Tailwind's own are cleared, so a radius outside this list does nothing.
+     docs/design-system.md says what each one is for. */
+  --radius-*: initial;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -59,7 +62,10 @@
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
+  * { @apply border-border; }
+  /* One focus mark for everything that takes focus. The gap keeps it visible on any background. */
+  :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  button:not(:disabled), select:not(:disabled) { cursor: pointer; }
   html { scroll-behavior: smooth; }
   body { @apply bg-background text-foreground font-sans antialiased; }
   h1, h2, h3 { @apply font-heading tracking-tight text-balance; }
@@ -82,7 +88,38 @@
   html:has(.actions) { scroll-padding-bottom: 7rem; }
 }
 
-.paper { background: #fff; box-shadow: 0 1px 2px rgb(13 20 48 / 0.12), 0 24px 48px -16px rgb(13 20 48 / 0.35); }
+.paper { border-radius: var(--radius-sm); background: #fff; box-shadow: 0 1px 2px rgb(13 20 48 / 0.12), 0 24px 48px -16px rgb(13 20 48 / 0.35); }
 
 /* The one column every page sits in: header, content and footer share its width and side gutter, so they line up. */
 @utility page-container { @apply mx-auto w-full max-w-6xl px-5; }
+
+/* The top of a page's content, below the header or the breadcrumbs. */
+@utility page-top { @apply pt-8 sm:pt-12; }
+
+/* The space before the next part of a page. Much larger than any space inside a part, so parts read as separate. */
+@utility page-section { @apply pt-16 sm:pt-24; }
+
+/* A full-width coloured part of a page. On phones it runs edge to edge (its container drops the gutter), and its own
+   padding is that gutter, so its text lines up with the rest of the page. */
+@utility band { @apply px-5 py-12 sm:rounded-2xl sm:px-12 lg:px-16 lg:py-16; }
+
+/* A box that sets some content apart. */
+@utility panel { @apply rounded-xl p-6 sm:p-8; }
+
+/* One short message next to what it is about. */
+@utility notice { @apply rounded-lg px-4 py-3; }
+
+/* Everything the visitor answers with, typed or tapped. The border is what says "this is yours to fill in". */
+@utility control { @apply rounded-lg border border-input bg-muted transition-colors hover:bg-secondary; }
+
+/* The primary blue as a background. The focus mark is that same blue, so it turns white on it. */
+@utility on-primary {
+  @apply bg-primary text-primary-foreground;
+  --ring: var(--primary-foreground);
+}
+
+/* A link or a button that reads as one. */
+@utility text-link { @apply text-primary underline underline-offset-4 hover:no-underline; }
+
+/* The same, in the colour of the text around it: fine print, and links on the primary blue. */
+@utility text-link-quiet { @apply underline underline-offset-4 hover:no-underline; }

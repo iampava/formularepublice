@@ -46,7 +46,7 @@ export function FormFiller({ entry, formPath }: {
     }
     case 'loading':
       return (
-        <main className="page-container flex items-center gap-3 pt-14 text-lg text-muted-foreground">
+        <main className="page-container page-top flex items-center gap-3 text-lg text-muted-foreground">
           <LoaderCircle className="size-6 animate-spin" aria-hidden />Se încarcă formularul…
         </main>
       );
@@ -70,9 +70,9 @@ function FillerProblem({ formPath, message }: {
   message: string;
 }) {
   return (
-    <main className="page-container pt-14">
+    <main className="page-container page-top">
       <p role="alert" className="text-lg text-destructive">{message}</p>
-      <a className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-primary underline underline-offset-4" href={formPath}>
+      <a className="mt-6 inline-flex min-h-11 items-center gap-2 font-semibold text-link" href={formPath}>
         <ArrowLeft className="size-5" aria-hidden />Înapoi la formular
       </a>
     </main>

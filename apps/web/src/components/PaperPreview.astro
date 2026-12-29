@@ -9,10 +9,10 @@ const rows = [
 let order = 0;
 ---
 <div class="relative mx-auto w-full max-w-lg pb-6" aria-hidden="true">
-  <div class="paper rotate-2 rounded-sm p-5 pb-16 font-serif text-black sm:p-8 sm:pb-20">
+  <div class="paper rotate-2 p-5 pb-16 font-serif text-black sm:p-8 sm:pb-20">
     <p class="text-sm font-bold underline sm:text-base">A1. DATE PERSONALE ALE SOLICITANTULUI</p>
     {rows.map((row) => (
-      <div class="mt-5 flex items-end gap-2">
+      <div class="mt-6 flex items-end gap-2">
         <span class="w-16 shrink-0 text-sm font-bold">{row.label}</span>
         <span class="flex">
           {Array.from({ length: row.cells }, (_, i) => (
@@ -22,9 +22,9 @@ let order = 0;
       </div>
     ))}
   </div>
-  <div class="absolute -bottom-2 left-0 w-60 -rotate-2 rounded-2xl bg-white p-4 text-foreground shadow-2xl sm:-left-8 sm:w-72">
+  <div class="absolute -bottom-2 left-0 w-60 -rotate-2 rounded-lg bg-white p-4 text-foreground shadow-2xl sm:-left-8 sm:w-72">
     <p class="font-heading text-lg font-semibold">Cum vă numiți?</p>
-    <p class="mt-2 rounded-lg border border-input bg-muted px-3 py-2">Popescu</p>
+    <p class="mt-2 rounded-md border border-input bg-muted px-3 py-2">Popescu</p>
   </div>
 </div>
 

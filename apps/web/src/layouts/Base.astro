@@ -45,26 +45,26 @@ const mainNavLinks = [
   </head>
   <body class="flex min-h-dvh flex-col">
     <header class="page-container flex items-center justify-between gap-4 py-5">
-      <a href={homePath} class="flex min-h-11 items-center gap-2.5 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare Publice</a>
+      <a href={homePath} class="flex min-h-11 items-center gap-3 font-heading text-lg font-bold"><img src={`${homePath}favicon.svg`} alt="" width="32" height="32" />Formulare Publice</a>
       <nav aria-label="Principală" class="flex gap-6 font-medium max-md:hidden">
         {mainNavLinks.map((navLink) => <a class={linkClass} href={navLink.path}>{navLink.label}</a>)}
       </nav>
-      <button type="button" popovertarget={mobileMenuId} aria-label="Meniu" class="-mr-2.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-muted md:hidden"><Menu aria-hidden="true" /></button>
+      <button type="button" popovertarget={mobileMenuId} aria-label="Meniu" class="-mr-2.5 grid size-11 shrink-0 place-items-center rounded-md hover:bg-muted md:hidden"><Menu aria-hidden="true" /></button>
       {/* A popover opens, closes on Escape or an outside tap, and tells screen readers its state, all without a script. */}
       <nav id={mobileMenuId} popover aria-label="Principală" class="absolute inset-x-5 top-18 bottom-auto w-auto rounded-lg border bg-popover p-2 font-medium text-popover-foreground shadow-lg md:hidden">
         {mainNavLinks.map((navLink) => <a class="flex min-h-11 items-center rounded-md px-3 hover:bg-muted" href={navLink.path}>{navLink.label}</a>)}
       </nav>
     </header>
     <div class="flex-1"><slot /></div>
-    <footer class="page-container mt-24 pb-10 text-sm text-muted-foreground">
+    <footer class="page-container mt-16 pb-12 sm:mt-24 text-sm text-muted-foreground">
       {!hideFooterNav && (
         <nav aria-label="Pe orașe și instituții" class="mb-8 grid gap-6 border-t pt-8 sm:grid-cols-2">
-          <div><p class="font-semibold text-foreground">Pe instituții</p><ul class="mt-1 flex flex-wrap gap-x-5">{institutions.map((i) => <li><a class={linkClass} href={getInstitutionPath(i)}>{i}</a></li>)}</ul></div>
-          <div><p class="font-semibold text-foreground">Pe orașe</p><ul class="mt-1 flex flex-wrap gap-x-5">{cities.map((c) => <li><a class={linkClass} href={getCityPath(c)}>{c}</a></li>)}</ul></div>
+          <div><p class="font-semibold text-foreground">Pe instituții</p><ul class="mt-1 flex flex-wrap gap-x-6">{institutions.map((i) => <li><a class={linkClass} href={getInstitutionPath(i)}>{i}</a></li>)}</ul></div>
+          <div><p class="font-semibold text-foreground">Pe orașe</p><ul class="mt-1 flex flex-wrap gap-x-6">{cities.map((c) => <li><a class={linkClass} href={getCityPath(c)}>{c}</a></li>)}</ul></div>
         </nav>
       )}
       <p>Formulare Publice este un proiect independent, fără legătură cu instituțiile statului.</p>
-      <p class="flex gap-x-5"><a class={linkClass} href={privacyPath}>Confidențialitate</a><a class={linkClass} href={repository} target="_blank" rel="noopener">Codul sursă</a></p>
+      <p class="flex gap-x-6"><a class={linkClass} href={privacyPath}>Confidențialitate</a><a class={linkClass} href={repository} target="_blank" rel="noopener">Codul sursă</a></p>
     </footer>
   </body>
 </html>

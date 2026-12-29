@@ -15,5 +15,5 @@ const formPath = getFormPath(entry.slug);
 ---
 <Base title={`Completare: ${title} | Formulare Publice`} description={entry.description} image={`og/${entry.slug}.png`} noindex hideFooterNav>
   <FormFiller entry={{ id, title, institution, preview }} formPath={formPath} client:load />
-  <noscript><p class="page-container py-8">Completarea are nevoie de JavaScript. <a class="font-semibold text-primary underline underline-offset-4" href={formPath}>Pe pagina formularului</a> îl puteți descărca necompletat.</p></noscript>
+  <noscript><p class="page-container py-8">Completarea are nevoie de JavaScript. <a class="font-semibold text-link" href={formPath}>Pe pagina formularului</a> îl puteți descărca necompletat.</p></noscript>
 </Base>
