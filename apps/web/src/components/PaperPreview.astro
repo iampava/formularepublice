@@ -32,7 +32,13 @@ let order = 0;
   .cell { width: clamp(0.95rem, 4.6vw, 1.55rem); height: 1.5rem; display: grid; place-items: end center; border-bottom: 2px solid #000; background: linear-gradient(#000, #000) right bottom / 2px 40% no-repeat; }
   .ink { font: 700 1.05rem/1.3 "Inter Variable", sans-serif; color: var(--primary); }
   @media (prefers-reduced-motion: no-preference) {
-    .ink { animation: write 160ms calc(400ms + var(--i) * 60ms) both; }
-    @keyframes write { from { opacity: 0; transform: translateY(-0.4rem); } }
+    /* Every letter shares the 8s cycle, shifted by its delay, so they are written in order, held, then wiped in
+       the same order. The 32% hidden tail (2.5s) outlasts the 1.6s stagger, so the paper is blank before rewriting. */
+    .ink { animation: write 8s calc(400ms + var(--i) * 60ms) infinite both; }
+    @keyframes write {
+      0% { opacity: 0; transform: translateY(-0.4rem); }
+      2%, 65% { opacity: 1; transform: none; }
+      68%, 100% { opacity: 0; transform: none; }
+    }
   }
 </style>
