@@ -27,7 +27,7 @@ interface Props {
 export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onExit }: Props) {
   const [currentStepIndex, setCurrentStepIndex] = useState(initial.step);
   const [visited, setVisited] = useState(new Set(initial.visited));
-  const headingElement = useRef<HTMLHeadingElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const focusOnArrival = useRef<string>(undefined);
 
   const step = getStepAt(form.steps, currentStepIndex);
@@ -62,7 +62,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
       void reactHookForm.trigger().then(() => reactHookForm.setFocus(focusKey));
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' });
-      headingElement.current?.focus({ preventScroll: true });
+      headingRef.current?.focus({ preventScroll: true });
     }
   }, [currentStepIndex, reactHookForm]);
 
@@ -95,7 +95,7 @@ export function Wizard({ entry, form, layout, templateUrl, initial, onReset, onE
       <Steps pathScreens={pathScreens} currentStepIndex={currentStepIndex} activeGroup={step.group} visited={visited} data={data} onSelect={goToStep} />
       <main key={currentStepIndex} className="screen page-container page-top">
         <div className="max-w-2xl">
-          <h1 ref={headingElement} tabIndex={-1} className="text-4xl leading-[1.1] font-bold outline-none sm:text-5xl">{step.title}</h1>
+          <h1 ref={headingRef} tabIndex={-1} className="text-4xl leading-[1.1] font-bold outline-none sm:text-5xl">{step.title}</h1>
           {step.intro && <p className="mt-4 text-lg text-muted-foreground">{step.intro}</p>}
           <form noValidate className="mt-8 grid gap-12" onSubmit={reactHookForm.handleSubmit(goNext)}>
             {step.final ? <Review entry={entry} form={form} layout={layout} templateUrl={templateUrl} data={data} pathScreens={pathScreens} onFix={goToStep}>{sections}</Review> : sections}
