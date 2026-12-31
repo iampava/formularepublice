@@ -9,15 +9,22 @@ export type Mark = { target: Target; text?: string; tick?: boolean };
 const INK = rgb(0.04, 0.1, 0.45);
 const SIZE = 10.5;
 
-/** What to write where: [{ target, text } | { target, tick: true }]. */
-export function planMarks(form: Form, data: Data): Mark[] {
+/**
+ * What to write where: [{ target, text } | { target, tick: true }].
+ */
+export function planMarks(
+  /** The form the answers belong to. */
+  form: Form,
+  /** The user's answers. */
+  data: Data,
+): Mark[] {
   const marks: Mark[] = [];
   for (const field of getAllFields(form)) {
     const value = resolve(form, field, data);
     if (value == null || value === '') continue;
     if (field.options) {
       const chosen = Array.isArray(value) ? value : [String(value)];
-      for (const o of field.options) if (o.pdf && chosen.includes(o.value)) marks.push({ target: o.pdf, tick: true });
+      for (const option of field.options) if (option.pdf && chosen.includes(option.value)) marks.push({ target: option.pdf, tick: true });
     }
     if (!field.pdf) continue;
     const text = formatForPdf(field, String(value).normalize('NFC').trim());
@@ -46,19 +53,25 @@ export interface FillInput {
   fontBytes: ArrayBuffer | Uint8Array;
 }
 
-export async function fillPdf({ form, title, data, template, layout, fontBytes }: FillInput): Promise<Uint8Array<ArrayBuffer>> {
+/**
+ * Writes the answers onto the blank PDF and returns the filled one.
+ */
+export async function fillPdf(
+  /** The form, the answers, the blank PDF with its layout, and the font to write with. */
+  { form, title, data, template, layout, fontBytes }: FillInput,
+): Promise<Uint8Array<ArrayBuffer>> {
   const doc = await PDFDocument.load(template);
   doc.registerFontkit(fontkit);
   const font = await doc.embedFont(fontBytes);
-  const known = new Set(font.getCharacterSet());
+  const knownCodePoints = new Set(font.getCharacterSet());
   const isKnownLetter = (letter: string) => {
     const codePoint = letter.codePointAt(0);
-    return codePoint != null && known.has(codePoint);
+    return codePoint != null && knownCodePoints.has(codePoint);
   };
-  const replaceUnknownLetters = (s: string) => [...s].map((c) => {
-    if (isKnownLetter(c)) return c;
-    const base = c.normalize('NFD').at(0);
-    return base != null && isKnownLetter(base) ? base : '?';
+  const replaceUnknownLetters = (rawText: string) => [...rawText].map((letter) => {
+    if (isKnownLetter(letter)) return letter;
+    const baseLetter = letter.normalize('NFD').at(0);
+    return baseLetter != null && isKnownLetter(baseLetter) ? baseLetter : '?';
   }).join('');
 
   const pages = doc.getPages();
@@ -66,8 +79,8 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
   for (const page of pages) {
     const annots = page.node.Annots();
     if (!annots) continue;
-    const keep = annots.asArray().filter((ref) => doc.context.lookup(ref, PDFDict).get(PDFName.of('Subtype')) !== PDFName.of('Widget'));
-    page.node.set(PDFName.of('Annots'), doc.context.obj(keep));
+    const keptAnnotations = annots.asArray().filter((annotationRef) => doc.context.lookup(annotationRef, PDFDict).get(PDFName.of('Subtype')) !== PDFName.of('Widget'));
+    page.node.set(PDFName.of('Annots'), doc.context.obj(keptAnnotations));
   }
   doc.catalog.delete(PDFName.of('AcroForm'));
 
@@ -78,35 +91,40 @@ export async function fillPdf({ form, title, data, template, layout, fontBytes }
     if (page == null) throw new Error(`Pagina ${spot.page} nu există în PDF: ${JSON.stringify(target)}`);
     if ('check' in spot) {
       if (!tick) throw new Error('Text pus într-o căsuță de bifat');
-      const [cx, cy, r] = spot.check;
-      for (const s of [1, -1]) {
-        page.drawLine({ start: { x: cx - r, y: cy - r * s }, end: { x: cx + r, y: cy + r * s }, thickness: 1.8, color: INK });
+      const [centerX, centerY, halfSize] = spot.check;
+      for (const slope of [1, -1]) {
+        page.drawLine({
+          start: { x: centerX - halfSize, y: centerY - halfSize * slope },
+          end: { x: centerX + halfSize, y: centerY + halfSize * slope },
+          thickness: 1.8, color: INK,
+        });
       }
       continue;
     }
-    const full = Math.min(spot.size ?? SIZE, SIZE);
-    const str = replaceUnknownLetters(text ?? '');
-    const chars = [...str];
-    const y = spot.y + 2;
-    if (spot.cells && chars.length <= spot.cells) {
-      const pitch = spot.w / spot.cells;
-      const firstCell = spot.align === 'right' ? spot.cells - chars.length : 0;
-      chars.forEach((c, i) => {
-        if (c === ' ') return;
-        page.drawText(c, { x: spot.x + pitch * (firstCell + i + 0.5) - font.widthOfTextAtSize(c, full) / 2, y, size: full, font, color: INK });
+    const fullSize = Math.min(spot.size ?? SIZE, SIZE);
+    const printableText = replaceUnknownLetters(text ?? '');
+    const letters = [...printableText];
+    const baselineY = spot.y + 2;
+    if (spot.cells && letters.length <= spot.cells) {
+      const cellWidth = spot.w / spot.cells;
+      const firstCell = spot.align === 'right' ? spot.cells - letters.length : 0;
+      letters.forEach((letter, letterIndex) => {
+        if (letter === ' ') return;
+        const letterX = spot.x + cellWidth * (firstCell + letterIndex + 0.5) - font.widthOfTextAtSize(letter, fullSize) / 2;
+        page.drawText(letter, { x: letterX, y: baselineY, size: fullSize, font, color: INK });
       });
     } else {
       // Longer than the printed boxes (or a plain line): write continuously, shrinking to fit.
-      const room = spot.w - 4;
-      const max = Math.min(full, spot.cells ? 9 : SIZE);
-      const size = Math.min(max, (SIZE * room) / font.widthOfTextAtSize(str, SIZE));
+      const roomWidth = spot.w - 4;
+      const maxSize = Math.min(fullSize, spot.cells ? 9 : SIZE);
+      const size = Math.min(maxSize, (SIZE * roomWidth) / font.widthOfTextAtSize(printableText, SIZE));
       // Lift it above the little ticks between boxes.
-      page.drawText(str, { x: spot.x + 2, y: spot.cells ? y + 1.8 : y, size, font, color: INK });
+      page.drawText(printableText, { x: spot.x + 2, y: spot.cells ? baselineY + 1.8 : baselineY, size, font, color: INK });
     }
   }
   if (form.pages) {
-    const keep = form.pages(data);
-    for (let i = pages.length - 1; i >= 0; i--) if (!keep.includes(i)) doc.removePage(i);
+    const keptPages = form.pages(data);
+    for (let pageIndex = pages.length - 1; pageIndex >= 0; pageIndex--) if (!keptPages.includes(pageIndex)) doc.removePage(pageIndex);
   }
   doc.setTitle(title);
   // pdf-lib types its bytes as backed by any buffer. A copy is backed by a plain ArrayBuffer, which is what `Blob` takes.

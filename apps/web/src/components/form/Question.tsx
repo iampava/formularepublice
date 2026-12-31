@@ -12,7 +12,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { showDate, typeDate } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 
-const widths = { 1: 'col-span-2 sm:col-span-1', 2: 'col-span-2', 3: 'col-span-6 sm:col-span-3', 4: 'col-span-4', 6: 'col-span-6' };
+const widthClasses = { 1: 'col-span-2 sm:col-span-1', 2: 'col-span-2', 3: 'col-span-6 sm:col-span-3', 4: 'col-span-4', 6: 'col-span-6' };
 
 interface ControlProps {
   field: FieldDefinition;
@@ -50,53 +50,53 @@ export function Question({ field, data }: { field: FieldDefinition; data: Data }
   }
 
   const answerType: AnswerType = field.type ?? 'text';
-  const id = `f-${field.key}`;
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
+  const inputId = `f-${field.key}`;
+  const hintId = `${inputId}-hint`;
+  const errorId = `${inputId}-error`;
   return (
     <Controller
       control={control}
       name={field.key}
       render={({ field: input, fieldState }) => {
         const describedBy = [field.hint && hintId, fieldState.error && errorId].filter(Boolean).join(' ') || undefined;
-        const props: ControlProps = {
-          field, data, id, input, describedBy, invalid: fieldState.invalid,
+        const controlProps: ControlProps = {
+          field, data, id: inputId, input, describedBy, invalid: fieldState.invalid,
           onAnswer: (value) => {
             // One answer can suggest others (bank from IBAN), so apply whatever it changed.
-            const before = getValues();
-            const after = applyAnswer(field, value, before);
-            for (const [key, suggestedAnswer] of Object.entries(after)) if (key !== field.key && suggestedAnswer !== before[key]) setValue(key, suggestedAnswer);
+            const answersBefore = getValues();
+            const answersAfter = applyAnswer(field, value, answersBefore);
+            for (const [key, suggestedAnswer] of Object.entries(answersAfter)) if (key !== field.key && suggestedAnswer !== answersBefore[key]) setValue(key, suggestedAnswer);
             input.onChange(value);
           },
         };
-        const error = fieldState.error && <FieldError id={errorId}>{fieldState.error.message}</FieldError>;
-        const hint = field.hint && <FieldDescription id={hintId}>{field.hint}</FieldDescription>;
+        const errorElement = fieldState.error && <FieldError id={errorId}>{fieldState.error.message}</FieldError>;
+        const hintElement = field.hint && <FieldDescription id={hintId}>{field.hint}</FieldDescription>;
 
-        const answerControl = renderAnswerControl(answerType, props);
+        const answerControl = renderAnswerControl(answerType, controlProps);
 
         switch (answerType) {
           case 'check': return answerControl;
           case 'choice':
           case 'multi':
             return (
-              <FieldSet className={cn(widths[field.w ?? 6], 'gap-0')} id={id} data-invalid={fieldState.invalid}>
+              <FieldSet className={cn(widthClasses[field.w ?? 6], 'gap-0')} id={inputId} data-invalid={fieldState.invalid}>
                 <FieldLegend className="mb-2 font-semibold">{field.label}</FieldLegend>
-                {hint && <div className="mb-2">{hint}</div>}
+                {hintElement && <div className="mb-2">{hintElement}</div>}
                 {answerControl}
-                {error && <div className="mt-2">{error}</div>}
+                {errorElement && <div className="mt-2">{errorElement}</div>}
               </FieldSet>
             );
           case 'text':
           case 'date':
           case 'select':
             return (
-              <Field className={widths[field.w ?? 6]} data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={id}>
+              <Field className={widthClasses[field.w ?? 6]} data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor={inputId}>
                   {field.label}{!isRequired(field, data) && <span className="font-normal text-muted-foreground">(opțional)</span>}
                 </FieldLabel>
                 {answerControl}
-                {hint}
-                {error}
+                {hintElement}
+                {errorElement}
               </Field>
             );
           default: {
@@ -142,7 +142,7 @@ function TextInput({ field, id, input, onAnswer, invalid, describedBy }: Control
         ref={input.ref}
         name={input.name}
         value={readText(input.value)}
-        onChange={(e) => onAnswer(e.target.value)}
+        onChange={(event) => onAnswer(event.target.value)}
         onBlur={input.onBlur}
         type={field.check === 'email' ? 'email' : field.tel ? 'tel' : 'text'}
         inputMode={field.numeric ? 'numeric' : undefined}
@@ -151,7 +151,7 @@ function TextInput({ field, id, input, onAnswer, invalid, describedBy }: Control
         aria-invalid={invalid}
         aria-describedby={describedBy}
       />
-      {field.suggest && <datalist id={`${id}-list`}>{field.suggest.map((s) => <option key={s} value={s} />)}</datalist>}
+      {field.suggest && <datalist id={`${id}-list`}>{field.suggest.map((suggestion) => <option key={suggestion} value={suggestion} />)}</datalist>}
     </>
   );
 }
@@ -167,10 +167,10 @@ function DateInput({ id, input, onAnswer, invalid, describedBy }: ControlProps) 
       inputMode="numeric"
       autoComplete="off"
       placeholder="zz.ll.aaaa"
-      onChange={(e) => {
-        const atEnd = e.target.selectionStart === e.target.value.length;
-        const { shown, value } = typeDate(e.target.value);
-        setDraft(atEnd ? shown : e.target.value);
+      onChange={(event) => {
+        const atEnd = event.target.selectionStart === event.target.value.length;
+        const { shown, value } = typeDate(event.target.value);
+        setDraft(atEnd ? shown : event.target.value);
         onAnswer(value);
       }}
       onBlur={() => { setDraft(null); input.onBlur(); }}
@@ -181,14 +181,14 @@ function DateInput({ id, input, onAnswer, invalid, describedBy }: ControlProps) 
 }
 
 function Select({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
-  const renderOption = (o: Option) => <NativeSelectOption key={o.value} value={o.value}>{o.label}</NativeSelectOption>;
+  const renderOption = (option: Option) => <NativeSelectOption key={option.value} value={option.value}>{option.label}</NativeSelectOption>;
   return (
     <NativeSelect
       id={id}
       ref={input.ref}
       name={input.name}
       value={readText(input.value)}
-      onChange={(e) => onAnswer(e.target.value)}
+      onChange={(event) => onAnswer(event.target.value)}
       onBlur={input.onBlur}
       aria-invalid={invalid}
       aria-describedby={describedBy}
@@ -214,17 +214,13 @@ function OptionCard({ id, label, hint, children }: { id: string; label: string; 
   );
 }
 
-/** Short answers sit side by side; longer ones get a column each. */
-const getOptionGridClass = (options: Option[]) => (options.every((o) => o.label.length < 12 && !o.hint)
-  ? 'flex flex-wrap gap-3 [&>label]:min-w-28' : 'grid gap-3 sm:grid-cols-2');
-
 function Choice({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
   const options = getOptionsFor(field, data);
   return (
     <RadioGroup value={readText(input.value)} onValueChange={onAnswer} onBlur={input.onBlur} aria-invalid={invalid} aria-describedby={describedBy} className={getOptionGridClass(options)}>
-      {options.map((o, i) => (
-        <OptionCard key={o.value} id={`${id}-${o.value}`} label={o.label} hint={o.hint}>
-          <RadioGroupItem id={`${id}-${o.value}`} value={o.value} ref={i === 0 ? input.ref : undefined} aria-invalid={invalid} className="mt-0.5" />
+      {options.map((option, optionIndex) => (
+        <OptionCard key={option.value} id={`${id}-${option.value}`} label={option.label} hint={option.hint}>
+          <RadioGroupItem id={`${id}-${option.value}`} value={option.value} ref={optionIndex === 0 ? input.ref : undefined} aria-invalid={invalid} className="mt-0.5" />
         </OptionCard>
       ))}
     </RadioGroup>
@@ -234,21 +230,21 @@ function Choice({ field, data, id, input, onAnswer, invalid, describedBy }: Cont
 function Multi({ field, data, id, input, onAnswer, invalid, describedBy }: ControlProps) {
   const options = getOptionsFor(field, data);
   const chosen = Array.isArray(input.value) ? input.value : [];
-  const exclusive = options.filter((o) => o.exclusive).map((o) => o.value);
-  const toggle = (option: Option, on: boolean) => {
-    const rest = chosen.filter((v) => v !== option.value && !option.exclusive && !exclusive.includes(v));
-    onAnswer(on ? [...rest, option.value] : rest);
+  const exclusiveValues = options.filter((option) => option.exclusive).map((option) => option.value);
+  const toggleOption = (option: Option, isTicked: boolean) => {
+    const otherValues = chosen.filter((chosenValue) => chosenValue !== option.value && !option.exclusive && !exclusiveValues.includes(chosenValue));
+    onAnswer(isTicked ? [...otherValues, option.value] : otherValues);
   };
   return (
     <div data-slot="checkbox-group" className={getOptionGridClass(options)}>
-      {options.map((o, i) => (
-        <OptionCard key={o.value} id={`${id}-${o.value}`} label={o.label} hint={o.hint}>
+      {options.map((option, optionIndex) => (
+        <OptionCard key={option.value} id={`${id}-${option.value}`} label={option.label} hint={option.hint}>
           <Checkbox
-            id={`${id}-${o.value}`}
-            value={o.value}
-            ref={i === 0 ? input.ref : undefined}
-            checked={chosen.includes(o.value)}
-            onCheckedChange={(on) => toggle(o, on === true)}
+            id={`${id}-${option.value}`}
+            value={option.value}
+            ref={optionIndex === 0 ? input.ref : undefined}
+            checked={chosen.includes(option.value)}
+            onCheckedChange={(checkedState) => toggleOption(option, checkedState === true)}
             aria-invalid={invalid}
             aria-describedby={describedBy}
             className="mt-0.5"
@@ -263,7 +259,7 @@ function SingleCheck({ field, id, input, onAnswer }: ControlProps) {
   return (
     <div className="col-span-6">
       <OptionCard id={id} label={field.label} hint={field.hint}>
-        <Checkbox id={id} ref={input.ref} checked={Boolean(input.value)} onCheckedChange={(on) => onAnswer(on === true)} className="mt-0.5" />
+        <Checkbox id={id} ref={input.ref} checked={Boolean(input.value)} onCheckedChange={(checkedState) => onAnswer(checkedState === true)} className="mt-0.5" />
       </OptionCard>
     </div>
   );
@@ -272,8 +268,8 @@ function SingleCheck({ field, id, input, onAnswer }: ControlProps) {
 /** One tap that fills in several answers. */
 function Quick({ label, getAnswers, data }: { label: string; getAnswers: (data: Data) => Record<string, string>; data: Data }) {
   const { setValue } = useFormContext<Data>();
-  const values = getAnswers(data);
-  const chosen = Object.entries(values).every(([key, value]) => data[key] === value);
+  const quickAnswers = getAnswers(data);
+  const chosen = Object.entries(quickAnswers).every(([key, value]) => data[key] === value);
   return (
     <div className="col-span-6">
       <Button
@@ -282,7 +278,7 @@ function Quick({ label, getAnswers, data }: { label: string; getAnswers: (data: 
         aria-pressed={chosen}
         size="quiet"
         onClick={() => {
-          for (const [key, value] of Object.entries(values)) setValue(key, value, { shouldValidate: true });
+          for (const [key, value] of Object.entries(quickAnswers)) setValue(key, value, { shouldValidate: true });
         }}
       >
         {chosen ? <Check /> : <CalendarCheck />}{label}
@@ -297,4 +293,13 @@ function readText(
   controlAnswer: Value,
 ): string {
   return typeof controlAnswer === 'string' ? controlAnswer : '';
+}
+
+/** Short answers sit side by side; longer ones get a column each. */
+function getOptionGridClass(
+  /** The options offered. */
+  options: Option[],
+): string {
+  return options.every((option) => option.label.length < 12 && !option.hint)
+    ? 'flex flex-wrap gap-3 [&>label]:min-w-28' : 'grid gap-3 sm:grid-cols-2';
 }

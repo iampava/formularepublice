@@ -8,8 +8,8 @@ import { themeStorageKey } from '@/lib/theme';
 
 interface Props { title: string; description: string; /** Picture for shared links, from the site's root. */ image?: string; noindex?: boolean; /** Leaves out the footer's links to cities and institutions, so nothing pulls away someone filling in a form. */ hideFooterNav?: boolean }
 const { title, description, image = 'og/index.png', noindex, hideFooterNav } = Astro.props;
-const institutions = [...new Set(catalog.map((f) => f.institution))].sort();
-const cities = [...new Set(catalog.flatMap((f) => f.cities))].sort((a, b) => a.localeCompare(b, 'ro'));
+const institutions = [...new Set(catalog.map((entry) => entry.institution))].sort();
+const cities = [...new Set(catalog.flatMap((entry) => entry.cities))].sort((firstCity, secondCity) => firstCity.localeCompare(secondCity, 'ro'));
 const canonical = new URL(Astro.url.pathname, Astro.site);
 // Public by design: it ships in every page and only lets the beacon report visits, not read them.
 const cloudflareAnalyticsToken = 'fae614140485429f92e7c03d4f632586';
@@ -83,8 +83,8 @@ const mainNavLinks = [
     <footer class="page-container mt-16 pb-12 sm:mt-24 text-sm text-muted-foreground">
       {!hideFooterNav && (
         <nav aria-label="Pe orașe și instituții" class="mb-8 grid gap-6 border-t pt-8 sm:grid-cols-2">
-          <div><p class="font-semibold text-foreground">Pe instituții</p><ul class="mt-1 flex flex-wrap gap-x-6">{institutions.map((i) => <li><a class={linkClass} href={getInstitutionPath(i)}>{i}</a></li>)}</ul></div>
-          <div><p class="font-semibold text-foreground">Pe orașe</p><ul class="mt-1 flex flex-wrap gap-x-6">{cities.map((c) => <li><a class={linkClass} href={getCityPath(c)}>{c}</a></li>)}</ul></div>
+          <div><p class="font-semibold text-foreground">Pe instituții</p><ul class="mt-1 flex flex-wrap gap-x-6">{institutions.map((institution) => <li><a class={linkClass} href={getInstitutionPath(institution)}>{institution}</a></li>)}</ul></div>
+          <div><p class="font-semibold text-foreground">Pe orașe</p><ul class="mt-1 flex flex-wrap gap-x-6">{cities.map((city) => <li><a class={linkClass} href={getCityPath(city)}>{city}</a></li>)}</ul></div>
         </nav>
       )}
       <p>Formulare Publice este un proiect independent, fără legătură cu instituțiile statului.</p>

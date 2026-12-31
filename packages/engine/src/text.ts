@@ -2,15 +2,25 @@
 
 import { removeDiacritics } from '@formulare/common/text';
 
-/** "Iași" -> "iasi", "Taxe locale (primărie)" -> "taxe-locale-primarie" */
-export const convertToSlug = (name: string) => removeDiacritics(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+/**
+ * A name as it appears in an address: "Iași" -> "iasi", "Taxe locale (primărie)" -> "taxe-locale-primarie".
+ */
+export function convertToSlug(
+  /** The name to convert. */
+  name: string,
+): string {
+  return removeDiacritics(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
 
 /**
  * Splits a text over lines of the given lengths, never dropping a word. When the words do not fit, every line is let grow a little, until they do.
- * @param text the text to split
- * @param lineLengths how many characters fit on each line, in order
  */
-export function fillLines(text: string, lineLengths: number[]): string[] {
+export function fillLines(
+  /** The text to split. */
+  text: string,
+  /** How many characters fit on each line, in order. */
+  lineLengths: number[],
+): string[] {
   if (lineLengths.length === 0 || lineLengths.some((lineLength) => lineLength <= 0)) throw new RangeError(`Lines need room for text: ${lineLengths.join(', ')}`);
   const words = text.split(/\s+/).filter(Boolean);
   for (let scale = 1; ; scale += 0.05) {
